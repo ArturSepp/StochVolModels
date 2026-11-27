@@ -68,6 +68,7 @@ def check_retired_forwarders(members) -> None:
 # Exact distribution contract for the reviewed PDE foundation.
 PDE_FILES = {
     "stochvolmodels/pde_solvers/__init__.py",
+    "stochvolmodels/pde_solvers/_prepared_forward.py",
     "stochvolmodels/pde_solvers/adi.py",
     "stochvolmodels/pde_solvers/boundaries.py",
     "stochvolmodels/pde_solvers/coefficients.py",
@@ -102,7 +103,7 @@ REQUIRED_RUNTIME_FILES = PDE_FILES | {
     "stochvolmodels/pricers/accumulator.py",
     "stochvolmodels/pricers/barrier_reverse_convertible.py",
     "stochvolmodels/pricers/_barrier_monitoring.py",
-    "stochvolmodels/pde_solvers/_prepared_forward.py",
+
     "stochvolmodels/fitters/logsv_backbone.py",
     "stochvolmodels/models/hawkes_jd/params.py",
     "stochvolmodels/models/hawkes_jd/transforms.py",
