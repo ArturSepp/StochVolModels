@@ -39,6 +39,12 @@ QUOTE_KEYS = (
     "strike", "optiontype", "common_forward", "bid_price", "ask_price",
     "ttm_act365", "common_bid_iv", "common_ask_iv", "x",
 )
+# Saved quote tables hold the panel values as pandas <= 3.0 parsed them. That parser kept
+# the first 17 digit characters of a decimal (16 places below one); pandas >= 3.1 rounds
+# correctly. The two parses of one panel entry differ by under 1e-16 absolute or 1e-16
+# relative, plus a few ulps. These bounds admit that truncation and nothing coarser.
+QUOTE_DECIMAL_RTOL = 1e-15
+QUOTE_DECIMAL_ATOL = 1e-16
 
 
 def _read(path, hashes):
@@ -58,12 +64,24 @@ def _csv(path, hashes):
 
 
 def _same_quotes(actual, expected):
-    """Require exact quote identities, ordering and premium conventions."""
+    """Require exact quote identities, ordering and premium conventions.
+
+    Text and integer keys must be equal. Floating keys must agree to the decimal precision
+    of the saved CSV (``QUOTE_DECIMAL_RTOL``/``QUOTE_DECIMAL_ATOL``), so the binding does not
+    depend on which pandas parser read the panel. A change of units, day count, forward or
+    order is many orders of magnitude larger and still fails.
+    """
     if (len(actual) != len(expected) or not actual.contract.is_unique
             or not expected.contract.is_unique):
         raise ValueError("Saved fit must retain every selected quote exactly once")
     for key in QUOTE_KEYS:
-        if not np.array_equal(actual[key].to_numpy(), expected[key].to_numpy()):
+        saved, selected = actual[key].to_numpy(), expected[key].to_numpy()
+        if saved.dtype.kind == selected.dtype.kind == "f":
+            same = np.isclose(saved, selected, rtol=QUOTE_DECIMAL_RTOL,
+                              atol=QUOTE_DECIMAL_ATOL).all()
+        else:
+            same = np.array_equal(saved, selected)
+        if not same:
             raise ValueError(f"Saved fit quote binding differs: {key}")
 
 
