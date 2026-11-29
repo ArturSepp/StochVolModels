@@ -12,7 +12,7 @@ from stochvolmodels.models.lsv.local_vol import LocalVolSurface
 from stochvolmodels.models.lsv import LSVModel, LeverageExtrapolation, LeverageSurface
 from stochvolmodels.pde_solvers import ADIConfig, CoefficientEvaluation, Grid1D, TensorGrid2D
 from stochvolmodels.pricers.local_vol_pde_pricer import LocalVolPdePricer
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 from stochvolmodels.fitters.lsv_projection import (
     LSVProjectionConfig,
@@ -175,7 +175,9 @@ def _archive_prices(chain, params, surface, grid, steps, adi):
         PDEDirection,
     )
     from validation.pde_reference import lsv as old
-    from stochvolmodels.pricers.density_pricer import DensityPricer, DensityState2D, CoordinateSystem
+    from stochvolmodels.data.density import DensityState2D
+    from stochvolmodels.utils.config import CoordinateSystem
+    from stochvolmodels.valuation import DensityPricer
 
     times = chain.ttms
     edges = np.r_[
@@ -213,7 +215,7 @@ def _archive_prices(chain, params, surface, grid, steps, adi):
 def test_archived_sequential_leverage_and_vanilla_replay(stochastic, record_property):
     from validation.pde_reference import local_vol as old_local
     from validation.pde_reference import lsv as old
-    from stochvolmodels.pricers.density_pricer import CoordinateSystem
+    from stochvolmodels.utils.config import CoordinateSystem
 
     x = Grid1D.concentrated(-0.75, 0.75, 101, 0.0, 0.08)
     if stochastic:

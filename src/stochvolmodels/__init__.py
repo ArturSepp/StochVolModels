@@ -58,7 +58,7 @@ _STABLE_EXPORTS = {
     "HestonParams": ("stochvolmodels.pricers.heston_pricer", "HestonParams"),
     "HestonPricer": ("stochvolmodels.pricers.heston_pricer", "HestonPricer"),
     "PreparedHestonGrid": ("stochvolmodels.pricers.heston_pricer", "PreparedHestonGrid"),
-    "LogSvParams": ("stochvolmodels.pricers.logsv.logsv_params", "LogSvParams"),
+    "LogSvParams": ("stochvolmodels.models.logsv.params", "LogSvParams"),
     "LogSVPricer": ("stochvolmodels.pricers.logsv_pricer", "LogSVPricer"),
     "PreparedLogSVGrid": ("stochvolmodels.pricers.logsv_pricer", "PreparedLogSVGrid"),
     "LogsvModelCalibrationType": (
@@ -119,43 +119,43 @@ _STABLE_EXPORTS = {
 
 
 _ADVANCED_EXPORTS = {
-    "ExpansionOrder": ("stochvolmodels.pricers.logsv.affine_expansion", "ExpansionOrder"),
+    "ExpansionOrder": ("stochvolmodels.models.logsv.affine_expansion", "ExpansionOrder"),
     "compute_logsv_a_mgf_grid": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "compute_logsv_a_mgf_grid",
     ),
     "func_a_ode_quadratic_terms": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "func_a_ode_quadratic_terms",
     ),
-    "func_rhs": ("stochvolmodels.pricers.logsv.affine_expansion", "func_rhs"),
-    "func_rhs_jac": ("stochvolmodels.pricers.logsv.affine_expansion", "func_rhs_jac"),
+    "func_rhs": ("stochvolmodels.models.logsv.affine_expansion", "func_rhs"),
+    "func_rhs_jac": ("stochvolmodels.models.logsv.affine_expansion", "func_rhs_jac"),
     "get_expansion_n": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "get_expansion_n",
     ),
     "get_init_conditions_a": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "get_init_conditions_a",
     ),
     "solve_a_ode_grid": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "solve_a_ode_grid",
     ),
     "solve_analytic_ode_for_a": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "solve_analytic_ode_for_a",
     ),
     "solve_analytic_ode_for_a0": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "solve_analytic_ode_for_a0",
     ),
     "solve_analytic_ode_grid_phi": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "solve_analytic_ode_grid_phi",
     ),
     "solve_ode_for_a": (
-        "stochvolmodels.pricers.logsv.affine_expansion",
+        "stochvolmodels.models.logsv.affine_expansion",
         "solve_ode_for_a",
     ),
     "HawkesJDParams": ("stochvolmodels.pricers.hawkes_jd_pricer", "HawkesJDParams"),

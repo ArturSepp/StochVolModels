@@ -36,7 +36,7 @@ from stochvolmodels.pricers.gmm_pricer import GmmPricer
 from stochvolmodels.pricers.heston_pricer import (
     HestonParams, HestonPricer, heston_chain_pricer,
 )
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pricer import (
     ConstraintsType, LogSVPricer, LogsvModelCalibrationType,
 )

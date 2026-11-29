@@ -91,7 +91,7 @@ subpackages; there are no `.py` files at the paper root. Import and run the
 modules through their `replication` paths shown above. The older `empirics/`
 directory retains thin compatibility wrappers for the empirical subpackage.
 Production pricing remains in
-[`src/stochvolmodels/pricers/logsv/affine_expansion.py`](../../src/stochvolmodels/pricers/logsv/affine_expansion.py);
+[`src/stochvolmodels/models/logsv/affine_expansion.py`](../../src/stochvolmodels/models/logsv/affine_expansion.py);
 the reference PDE is repository-only and is not the production calibration engine.
 
 ## Long-maturity pricing and calibration

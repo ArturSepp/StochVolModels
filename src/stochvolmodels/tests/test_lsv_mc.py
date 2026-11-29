@@ -11,7 +11,7 @@ from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.models.lsv import FixedLogForwardJump, LSVModel, LeverageSurface
 from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig, LSVMonteCarloEngine
 from stochvolmodels.pde_solvers import Grid1D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 from stochvolmodels.pricers.lsv_mc_pricer import LSVMonteCarloPricer
 

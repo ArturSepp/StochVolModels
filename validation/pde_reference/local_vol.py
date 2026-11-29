@@ -16,7 +16,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from stochvolmodels.pde_solvers.coefficients import PDE1DCoefficients
-from stochvolmodels.pricers.density_pricer import CoordinateSystem
+from stochvolmodels.utils.config import CoordinateSystem
 from stochvolmodels.pde_solvers.grids import Grid1D
 
 FloatArray = NDArray[np.float64]

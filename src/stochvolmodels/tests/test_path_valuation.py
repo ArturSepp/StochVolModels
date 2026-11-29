@@ -733,7 +733,7 @@ def test_logsv_raw_european_and_variance_values_match_independent_analytics() ->
     """Raw MMA paths reproduce transform prices and the analytic variance moment within four SE."""
     from stochvolmodels.data.option_chain import OptionChain
     from stochvolmodels.models.logsv import LogSvMeasure, LogSvModel
-    from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+    from stochvolmodels.models.logsv.params import LogSvParams
     from stochvolmodels.pricers.logsv.vol_moments_ode import compute_analytic_qvar
     from stochvolmodels.pricers.logsv_pricer import LogSVPricer
 

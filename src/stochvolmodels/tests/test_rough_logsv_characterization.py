@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.models.rough_logsv.rough_kernel import (
     Gaussian_interval,
     Gaussian_parameters,

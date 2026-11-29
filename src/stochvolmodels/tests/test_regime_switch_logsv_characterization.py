@@ -9,7 +9,7 @@ from scipy.linalg import expm
 
 import stochvolmodels.models.regime_logsv as regime_model
 from stochvolmodels.data.option_chain import OptionChain
-from stochvolmodels.pricers.logsv import affine_expansion as scalar_afe
+from stochvolmodels.models.logsv import affine_expansion as scalar_afe
 from stochvolmodels.models.regime_logsv import (
     CrraRiskPremia,
     EquilibriumClosure,

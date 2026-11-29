@@ -4,6 +4,14 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2026-11-28, changed.** Documentation, examples, tests and validation import
+`LogSvParams` from `stochvolmodels.models.logsv.params`, the LogSV expansion from
+`stochvolmodels.models.logsv.affine_expansion`, density states from
+`stochvolmodels.data.density` and `DensityPricer` from `stochvolmodels.valuation`.
+Root `stochvolmodels` exports resolve to the same modules. The former
+`pricers.logsv.logsv_params`, `pricers.logsv.affine_expansion` and
+`pricers.density_pricer` paths still return the same objects.
+
 **2026-11-28, added.** The repository two-name survival example prices first default
 under common and individual exponential jumps. The qualification runner compares
 pure jumps with an exact Poisson/gamma mixture and continuously monitored diffusion

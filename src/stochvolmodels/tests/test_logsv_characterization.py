@@ -4,8 +4,8 @@ import pytest
 from numba.typed import List
 from scipy.stats import norm
 import stochvolmodels.fitters.logsv_smile as smile
-from stochvolmodels.pricers.logsv import affine_expansion as afe
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv import affine_expansion as afe
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv.vol_moments_ode import (
     compute_analytic_qvar,
     compute_analytic_vol_moments,

@@ -22,7 +22,7 @@ from stochvolmodels.pde_solvers.jumps import (
     log_forward_jump_compensator,
 )
 from validation.pde_reference.lsv import LeverageSurface
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]

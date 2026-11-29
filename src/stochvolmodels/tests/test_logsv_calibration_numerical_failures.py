@@ -6,7 +6,7 @@ import pytest
 
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.pricers import logsv_pricer as module
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.model_pricer import CalibrationError
 
 

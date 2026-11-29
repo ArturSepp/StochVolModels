@@ -10,7 +10,7 @@ from scipy.special import ndtr
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.models.lsv import LSVModel
 from stochvolmodels.pde_solvers import Grid1D, TensorGrid2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 
 pytestmark = pytest.mark.repository_only
 

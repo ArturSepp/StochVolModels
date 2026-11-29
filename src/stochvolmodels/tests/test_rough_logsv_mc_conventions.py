@@ -4,7 +4,7 @@ import pytest
 from scipy.integrate import quad
 
 from stochvolmodels.data.option_chain import OptionChain
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pricer import LogSVPricer
 from stochvolmodels.utils.mc_payoffs import compute_conditional_mc_payoff
 

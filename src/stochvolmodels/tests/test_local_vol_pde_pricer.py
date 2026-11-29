@@ -243,7 +243,8 @@ def test_private_local_vol_price_replay(relative):
     # The historical modules remain a local-only verification oracle.
     from stochvolmodels.pde_solvers import BoundaryPair1D, PDE1DSolver, PDEDirection, TimeStepConfig
     from validation.pde_reference import local_vol as old
-    from stochvolmodels.pricers.density_pricer import DensityPricer, DensityState1D
+    from stochvolmodels.data.density import DensityState1D
+    from stochvolmodels.valuation import DensityPricer
 
     chain = _chain(relative)
     x = Grid1D.concentrated(-1.2, 1.2, 301, 0.0, 0.21)

@@ -15,7 +15,7 @@ from stochvolmodels import fitters
 from stochvolmodels.data.sample_option_chains import get_oca_simulated_chain_data
 from stochvolmodels.pricers.gmm_pricer import GmmParams, GmmPricer
 from stochvolmodels.pricers.heston_pricer import HestonParams, HestonPricer
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pricer import LogSVPricer
 
 

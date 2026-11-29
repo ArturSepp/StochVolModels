@@ -6,8 +6,10 @@ from stochvolmodels.pde_solvers.boundaries import BoundaryPair1D
 from stochvolmodels.pde_solvers.grids import Grid1D, TensorGrid2D
 from stochvolmodels.pde_solvers.operators_1d import PDEDirection
 from stochvolmodels.pde_solvers.solver_1d import PDE1DSolver, TimeStepConfig
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
-from stochvolmodels.pricers.density_pricer import CoordinateSystem, DensityPricer, DensityState1D
+from stochvolmodels.models.logsv.params import LogSvParams
+from stochvolmodels.data.density import DensityState1D
+from stochvolmodels.utils.config import CoordinateSystem
+from stochvolmodels.valuation import DensityPricer
 from validation.pde_reference.dupire import CallSurface
 from validation.pde_reference.local_vol import LocalVolCoefficientProvider1D, LocalVolSurface
 from validation.pde_reference.lsv import LSVProjectionConfig

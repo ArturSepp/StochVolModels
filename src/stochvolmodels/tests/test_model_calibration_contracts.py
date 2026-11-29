@@ -12,7 +12,7 @@ import stochvolmodels.pricers.model_pricer as model_pricer_module
 from stochvolmodels import compute_bsm_vanilla_price
 from stochvolmodels.data.option_chain import OptionChain, OptionSlice
 from stochvolmodels.pricers.heston_pricer import HestonParams, HestonPricer
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pricer import (
     CalibrationEngine,
     ConstraintsType,

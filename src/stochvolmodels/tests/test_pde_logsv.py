@@ -16,14 +16,12 @@ from stochvolmodels.pricers.logsv.vol_moments_ode import compute_analytic_vol_mo
 
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.pde_solvers.adi import ADIConfig, ADIScheme
-from stochvolmodels.pricers.density_pricer import (
-    CoordinateSystem,
-    DensityPricer,
-    DensityState2D,
-)
+from stochvolmodels.data.density import DensityState2D
+from stochvolmodels.utils.config import CoordinateSystem
+from stochvolmodels.valuation import DensityPricer
 from stochvolmodels.models.logsv.coefficients import LogSvCoefficientProvider
 from stochvolmodels.pde_solvers.solver_2d import PDE2DADISolver
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pricer import (
     LogSVPricer,
     simulate_logsv_x_vol_terminal,

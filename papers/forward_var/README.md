@@ -210,7 +210,7 @@ $$
 determines $B_i$. Matching the targets exactly in this approximation does not establish an
 exact variance-swap fit for the untruncated diffusion. The moment method and closure are
 implemented in [vol_moments_ode.py](../../src/stochvolmodels/pricers/logsv/vol_moments_ode.py)
-and [LogSvParams](../../src/stochvolmodels/pricers/logsv/logsv_params.py).
+and [LogSvParams](../../src/stochvolmodels/models/logsv/params.py).
 
 ### Outer smile calibration
 

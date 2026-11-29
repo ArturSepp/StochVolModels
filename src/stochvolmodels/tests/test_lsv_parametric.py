@@ -24,7 +24,7 @@ from stochvolmodels.models.lsv.local_vol import (
 )
 from stochvolmodels.models.lsv import LSVModel, LeverageSurface
 from stochvolmodels.pde_solvers import Grid1D, TensorGrid2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 
 
@@ -301,7 +301,7 @@ def test_btc_market_replay_matches_frozen_prices_and_decisions(btc_replay):
 @pytest.mark.pde_reference
 def test_frozen_btc_parameters_surface_and_vanillas(btc_replay, record_property):
     adverse, result, _ = btc_replay
-    from stochvolmodels.pricers.density_pricer import DensityPricer
+    from stochvolmodels.valuation import DensityPricer
     from validation.pde_reference.market_pipeline import (
         LSVMarketPipeline as ArchivedPipeline,
         btc_20211021_reference_config,

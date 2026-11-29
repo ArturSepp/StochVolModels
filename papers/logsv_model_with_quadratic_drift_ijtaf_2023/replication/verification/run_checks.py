@@ -21,7 +21,7 @@ from numpy.polynomial.polynomial import polyadd, polyder, polymul
 from scipy.integrate import quad, solve_ivp
 
 from stochvolmodels import LogSvParams, local_path
-from stochvolmodels.pricers.logsv import affine_expansion as afe
+from stochvolmodels.models.logsv import affine_expansion as afe
 from .fourier import calls_from_transform, gaussian_grid
 from .logvol_pde import PdeGrid, call_prices as pde_calls, logvol_transform
 from .monte_carlo import bridge_normals, call_prices as mc_calls

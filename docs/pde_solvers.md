@@ -218,7 +218,7 @@ from stochvolmodels.pde_solvers import (
     PDE1DCoefficients, PDE2DCoefficients, PDE1DSolver, PDE2DADISolver,
     PDEDirection, StaticCoefficientProvider1D, StaticCoefficientProvider2D,
 )
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 from stochvolmodels.pricers.logsv_pricer import LogSVPricer
 from stochvolmodels import compute_bsm_vanilla_slice_prices

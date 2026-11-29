@@ -12,7 +12,7 @@ from stochvolmodels.fitters.dupire import CallSurface, DupireRecoverer, DupireRe
 from stochvolmodels.models.lsv import FixedLogForwardJump, LSVModel, LeverageSurface
 from stochvolmodels.pde_solvers import Grid1D, TensorGrid2D
 from stochvolmodels.pricers.local_vol_pde_pricer import LocalVolPdePricer
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 
 
@@ -334,7 +334,8 @@ def _compare_inversions(source, policy):
 def _compare_archive_prices(fit, old_vols, old_axis, grid, steps):
     from stochvolmodels.pde_solvers import BoundaryPair1D, PDE1DSolver, PDEDirection, TimeStepConfig
     from validation.pde_reference import local_vol as old
-    from stochvolmodels.pricers.density_pricer import DensityPricer, DensityState1D
+    from stochvolmodels.data.density import DensityState1D
+    from stochvolmodels.valuation import DensityPricer
 
     source = fit.call_surface
     chain = _chain(source)

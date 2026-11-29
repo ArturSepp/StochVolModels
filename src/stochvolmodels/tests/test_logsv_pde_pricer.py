@@ -13,7 +13,7 @@ from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.models.logsv import LogSvMeasure, LogSvModel
 from stochvolmodels.models.logsv.coefficients import LogSvPdeCoefficients
 from stochvolmodels.pde_solvers import Grid1D, TensorGrid2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 from stochvolmodels.utils.config import VariableType
 

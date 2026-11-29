@@ -8,7 +8,7 @@ from scipy.special import ndtr, roots_hermitenorm
 from scipy.stats import t
 
 from stochvolmodels.data.option_chain import OptionChain
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pricer import CalibrationEngine, LogSVPricer
 from stochvolmodels.pricers.rough_logsv import (
     DiscretePdeControl,

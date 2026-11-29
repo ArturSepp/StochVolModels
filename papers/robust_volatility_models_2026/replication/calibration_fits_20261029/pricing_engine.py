@@ -16,7 +16,7 @@ from numba import njit
 from scipy.integrate import solve_ivp
 from scipy.special import roots_legendre, ndtr
 from stochvolmodels import OptionChain, LogSvParams, HestonParams
-from stochvolmodels.pricers.logsv import affine_expansion as afe
+from stochvolmodels.models.logsv import affine_expansion as afe
 from stochvolmodels.pricers.heston_pricer import compute_heston_mgf_grid
 
 

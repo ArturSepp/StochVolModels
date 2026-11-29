@@ -23,11 +23,9 @@ from validation.pde_reference.calibration import (
     LSVParametricCalibrationResult,
     LSVParametricCalibrator,
 )
-from stochvolmodels.pricers.density_pricer import (
-    CoordinateSystem,
-    DensityPricer,
-    DensityState2D,
-)
+from stochvolmodels.data.density import DensityState2D
+from stochvolmodels.utils.config import CoordinateSystem
+from stochvolmodels.valuation import DensityPricer
 from validation.pde_reference.dupire import (
     CallSurface,
     DupireRecoverer,
@@ -56,7 +54,7 @@ from validation.pde_reference.lsv_mc import (
 from stochvolmodels.pde_solvers.operators_1d import PDEDirection
 from stochvolmodels.pde_solvers.solver_1d import DensityPolicy
 from stochvolmodels.pde_solvers.solver_2d import PDE2DADISolver, PDEDiagnostics2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 
 FloatArray = NDArray[np.float64]
 StringArray = NDArray[np.str_]

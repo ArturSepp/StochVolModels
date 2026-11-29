@@ -16,7 +16,7 @@ from stochvolmodels.models import (
     TransformModel,
 )
 from stochvolmodels.models.logsv import LogSvMeasure, LogSvModel
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv.vol_moments_ode import (
     compute_analytic_qvar,
     compute_expected_vol_t,

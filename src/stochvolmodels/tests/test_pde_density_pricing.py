@@ -20,12 +20,9 @@ from stochvolmodels.pde_solvers.operators_1d import PDEDirection
 from stochvolmodels.pde_solvers.solver_1d import PDE1DSolver, TimeStepConfig
 from vanilla_option_pricers import compute_bsm_vanilla_price
 
-from stochvolmodels.pricers.density_pricer import (
-    CoordinateSystem,
-    DensityPricer,
-    DensityState1D,
-    DensityState2D,
-)
+from stochvolmodels.data.density import DensityState1D, DensityState2D
+from stochvolmodels.utils.config import CoordinateSystem
+from stochvolmodels.valuation import DensityPricer
 
 
 def _log_forward_density_state() -> tuple[DensityState1D, float]:

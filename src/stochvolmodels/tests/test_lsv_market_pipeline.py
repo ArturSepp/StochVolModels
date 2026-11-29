@@ -19,7 +19,7 @@ from stochvolmodels.fitters.lsv_parametric import (
 from stochvolmodels.models.lsv.local_vol import LocalVolFamily
 from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig
 from stochvolmodels.pde_solvers import Grid1D, TensorGrid2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 from stochvolmodels.pricers.lsv_mc_pricer import LSVMonteCarloPricer
 

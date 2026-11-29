@@ -14,7 +14,7 @@ from stochvolmodels.pde_solvers import (
     BoundaryPair1D, BoundarySet2D, Grid1D, PDEDirection, TensorGrid2D,
 )
 from stochvolmodels.pde_solvers.operators_2d import SplitOperator2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 
 pytestmark = pytest.mark.repository_only

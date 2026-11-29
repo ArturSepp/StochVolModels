@@ -18,7 +18,7 @@ from numpy.polynomial.polynomial import polyadd, polyder, polymul, polyval
 
 from stochvolmodels import LogSvParams
 from stochvolmodels.data.sample_option_chains import get_btc_test_chain_data
-from stochvolmodels.pricers.logsv import affine_expansion as canonical
+from stochvolmodels.models.logsv import affine_expansion as canonical
 from . import expansion_diagnostics as experimental
 from .expansion_diagnostics import ExpansionConfig
 from .logvol_pde import PdeGrid, call_prices as pde_calls

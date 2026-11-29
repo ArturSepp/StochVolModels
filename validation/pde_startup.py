@@ -29,7 +29,7 @@ from stochvolmodels.models.lsv import (
     FixedLogForwardJump, LeverageExtrapolation, LeverageSurface, LSVModel,
 )
 from stochvolmodels.pde_solvers import ADIConfig, ADIScheme, Grid1D, TensorGrid2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from validation.pde_qualification import (
     CASE_NAMES, ROOT, QualificationCase, Variant, _fmt, _hash, _json_value, _metadata,
     _price_time_method, density_checks, input_snapshot, load_case, price_errors,

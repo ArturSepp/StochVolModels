@@ -22,7 +22,7 @@ from stochvolmodels.pde_solvers import (
     StaticCoefficientProvider2D,
     TensorGrid2D,
 )
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 from stochvolmodels.pricers.lsv_mc_pricer import LSVMonteCarloPricer
 
@@ -214,7 +214,9 @@ def test_jump_propagation_partitions_interior_backbone_and_leverage_dates():
 @pytest.mark.pde_reference
 def test_archived_lsv_jump_solver_and_independent_mc(size, record_property):
     from validation.pde_reference import stress
-    from stochvolmodels.pricers.density_pricer import CoordinateSystem, DensityPricer, DensityState2D
+    from stochvolmodels.data.density import DensityState2D
+    from stochvolmodels.utils.config import CoordinateSystem
+    from stochvolmodels.valuation import DensityPricer
     from stochvolmodels.pde_solvers.jumps import TranslationJump, log_forward_jump_compensator
     from validation.pde_reference.lsv import LSVCoefficientProvider
 

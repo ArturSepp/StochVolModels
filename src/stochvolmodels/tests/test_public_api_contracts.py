@@ -239,6 +239,25 @@ def test_rough_logsv_package_exports_resolve_to_their_implementations() -> None:
         assert getattr(rough_logsv, name) is getattr(rough_logsv_pricer, name)
 
 
+def test_former_module_paths_resolve_to_canonical_objects() -> None:
+    """Released import paths keep resolving to the canonical definitions."""
+    from stochvolmodels.data import density
+    from stochvolmodels.models.logsv import affine_expansion, params
+    from stochvolmodels.pricers import density_pricer
+    from stochvolmodels.pricers.logsv import affine_expansion as former_expansion
+    from stochvolmodels.pricers.logsv import logsv_params
+    from stochvolmodels import valuation
+
+    assert former_expansion is affine_expansion
+    assert logsv_params.LogSvParams is params.LogSvParams
+    for name in ("DensityState1D", "DensityState2D", "CoordinateSystem"):
+        assert getattr(density_pricer, name) is getattr(density, name)
+    for name in ("DensityPricer", "DensityPricingResult"):
+        assert getattr(density_pricer, name) is getattr(valuation, name)
+    assert stochvolmodels.LogSvParams is params.LogSvParams
+    assert stochvolmodels.ExpansionOrder is affine_expansion.ExpansionOrder
+
+
 def test_root_names_remain_discoverable_and_resolvable() -> None:
     """Keep stable and compatibility exports visible and importable by their expected names."""
     actual_names = tuple(sorted(name for name in dir(stochvolmodels) if not name.startswith("_")))

@@ -11,7 +11,7 @@ from typing import Dict, List
 from enum import Enum
 
 import stochvolmodels.utils.plots as plot
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels import local_path as lp
 
 VOLVOL = 1.75

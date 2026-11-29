@@ -30,7 +30,7 @@ from examples.pricers.lsv_production_stress import (
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.models.lsv import LSVModel
 from stochvolmodels.pde_solvers import ADIConfig, ADIScheme, Grid1D, TensorGrid2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 from validation.pde_unsplit import Unsplit2DReference, UnsplitConfig, density_diagnostics
 
@@ -327,9 +327,9 @@ def _price_time_method(case, variant, method, config, *, adi=None, startup=False
     from stochvolmodels.pde_solvers import BoundaryPair1D, BoundarySet2D, PDEDirection
     from stochvolmodels.pde_solvers.adi import adi_step
     from stochvolmodels.pde_solvers.operators_2d import SplitOperator2D
-    from stochvolmodels.pricers.density_pricer import (
-        CoordinateSystem, DensityPricer, DensityState2D,
-    )
+    from stochvolmodels.data.density import DensityState2D
+    from stochvolmodels.utils.config import CoordinateSystem
+    from stochvolmodels.valuation import DensityPricer
     from stochvolmodels.models.lsv.propagation import _interval_time_grid, _step_counts
 
     grid, model, chain = variant.grid, case.model, case.chain

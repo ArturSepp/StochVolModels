@@ -7,7 +7,7 @@ from stochvolmodels.pricers.factor_hjm.rate_affine_expansion import (
     compute_logsv_a_mgf_grid,
     func_a_ode_quadratic_terms,
 )
-from stochvolmodels.pricers.logsv.affine_expansion import ExpansionOrder
+from stochvolmodels.models.logsv.affine_expansion import ExpansionOrder
 
 
 def _mgf_inputs() -> dict:

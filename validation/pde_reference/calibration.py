@@ -21,11 +21,9 @@ from vanilla_option_pricers import (
 
 from stochvolmodels.pde_solvers.adi import ADIConfig
 from stochvolmodels.pde_solvers.boundaries import BoundaryPair1D, BoundarySet2D
-from stochvolmodels.pricers.density_pricer import (
-    CoordinateSystem,
-    DensityPricer,
-    DensityState2D,
-)
+from stochvolmodels.data.density import DensityState2D
+from stochvolmodels.utils.config import CoordinateSystem
+from stochvolmodels.valuation import DensityPricer
 from stochvolmodels.pde_solvers.grids import TensorGrid2D
 from validation.pde_reference.local_vol import (
     LocalVolFamily,
@@ -38,7 +36,7 @@ from validation.pde_reference.lsv import LeverageSurface, LSVCoefficientProvider
 from stochvolmodels.pde_solvers.operators_1d import PDEDirection
 from stochvolmodels.pde_solvers.solver_1d import DensityPolicy
 from stochvolmodels.pde_solvers.solver_2d import PDE2DADISolver, PDEDiagnostics2D
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 
 FloatArray = NDArray[np.float64]
 BoolArray = NDArray[np.bool_]

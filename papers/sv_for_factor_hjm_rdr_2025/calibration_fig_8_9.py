@@ -24,7 +24,7 @@ from stochvolmodels.pricers.factor_hjm.rate_factor_basis import NelsonSiegel
 from stochvolmodels.pricers.factor_hjm.rate_logsv_pricer import RateFutLogSVPricer
 from stochvolmodels.pricers.factor_hjm.rate_affine_expansion import UnderlyingType
 from stochvolmodels.utils.rate_core import generate_ttms_grid
-from stochvolmodels.pricers.logsv.affine_expansion import ExpansionOrder
+from stochvolmodels.models.logsv.affine_expansion import ExpansionOrder
 from stochvolmodels.utils.rate_core import get_futures_start_and_pmt
 from stochvolmodels.pricers.factor_hjm.rate_logsv_pricer import  logsv_chain_de_pricer, Measure, calc_futures_rate, FutSettleType, simulate_logsv_futures_MF2
 from stochvolmodels.pricers.factor_hjm.rate_logsv_ivols import get_delta_at_strikes, infer_strikes_from_deltas, calc_logsv_ivols, fit_logsv_ivols

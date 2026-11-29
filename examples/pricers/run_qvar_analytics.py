@@ -11,7 +11,7 @@ from numba.typed import List
 from stochvolmodels import HestonPricer, HestonParams
 
 import stochvolmodels.utils.mgf_pricer as mgfp
-from stochvolmodels.pricers.logsv import affine_expansion as afe
+from stochvolmodels.models.logsv import affine_expansion as afe
 from stochvolmodels.utils.config import VariableType
 from stochvolmodels.pricers.logsv_pricer import LogSVPricer
 from stochvolmodels import LogSvParams

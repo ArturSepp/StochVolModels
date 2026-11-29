@@ -15,7 +15,12 @@ from scipy.integrate._ivp.ivp import OdeResult
 from typing import Tuple, List
 
 import stochvolmodels.utils.plots as plot
-from stochvolmodels.pricers.logsv.affine_expansion import solve_ode_for_a, ExpansionOrder, func_a_ode_quadratic_terms, get_expansion_n
+from stochvolmodels.models.logsv.affine_expansion import (
+    solve_ode_for_a,
+    ExpansionOrder,
+    func_a_ode_quadratic_terms,
+    get_expansion_n,
+)
 from stochvolmodels import LogSvParams
 from stochvolmodels import local_path as lp
 

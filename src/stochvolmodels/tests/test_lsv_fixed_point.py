@@ -15,7 +15,7 @@ from stochvolmodels.fitters.lsv_fixed_point import (
 from stochvolmodels.models.lsv.local_vol import LocalVolSurface
 from stochvolmodels.pde_solvers import Grid1D, TensorGrid2D
 from stochvolmodels.pricers.local_vol_pde_pricer import LocalVolPdePricer
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 from stochvolmodels.fitters.lsv_projection import LowDensityPolicy
 from stochvolmodels.tests.test_lsv_projection import _archive_prices, _quotes

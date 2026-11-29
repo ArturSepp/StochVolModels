@@ -20,11 +20,9 @@ from stochvolmodels.pde_solvers.grids import Grid1D, TensorGrid2D
 from stochvolmodels.pde_solvers.operators_1d import Operator1D, PDEDirection
 from stochvolmodels.pde_solvers.solver_1d import PDE1DSolver, TimeStepConfig
 
-from stochvolmodels.pricers.density_pricer import (
-    CoordinateSystem,
-    DensityPricer,
-    DensityState1D,
-)
+from stochvolmodels.data.density import DensityState1D
+from stochvolmodels.utils.config import CoordinateSystem
+from stochvolmodels.valuation import DensityPricer
 from stochvolmodels.pde_solvers.jumps import (
     JumpCoordinate,
     TranslationJump,

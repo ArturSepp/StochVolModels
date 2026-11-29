@@ -6,7 +6,7 @@ import numpy as np
 from numpy.polynomial.polynomial import polyadd, polyder, polymul
 import pytest
 
-from stochvolmodels.pricers.logsv import affine_expansion as afe
+from stochvolmodels.models.logsv import affine_expansion as afe
 
 
 @pytest.mark.parametrize("degree", [2, 4])

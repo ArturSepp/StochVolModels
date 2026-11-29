@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from stochvolmodels.data.option_chain import OptionChain
-from stochvolmodels.pricers.logsv.logsv_params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pricer import (
     get_randoms_for_rough_vol_chain_valuation,
     rough_logsv_mc_chain_pricer_split_step,

@@ -23,7 +23,7 @@ from stochvolmodels.pde_solvers import (
     TensorGrid2D,
 )
 from stochvolmodels.products.payoffs import _vanilla_payoff
-from stochvolmodels.pricers.logsv import affine_expansion as afe
+from stochvolmodels.models.logsv import affine_expansion as afe
 from stochvolmodels.pricers.logsv_pricer import set_vol_scaler
 from stochvolmodels.utils import mgf_pricer as mgf
 from stochvolmodels.utils.config import VariableType
