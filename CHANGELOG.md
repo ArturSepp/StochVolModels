@@ -4,6 +4,13 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2026-11-29, fixed.** The rough log-normal SV paper's saved-fit replay again binds
+saved quotes to the option panel under pandas 3.1. pandas 3.0 and earlier kept only
+17 digit characters when parsing a CSV decimal, and the saved quote tables store
+those values. Text keys and quote order must still match exactly. Floating keys may
+differ only by that truncation: relative 1e-15, absolute 1e-16. Replayed prices are
+unchanged.
+
 **2026-11-28, added.** The repository two-name survival example prices first default
 under common and individual exponential jumps. The qualification runner compares
 pure jumps with an exact Poisson/gamma mixture and continuously monitored diffusion

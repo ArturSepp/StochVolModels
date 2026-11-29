@@ -93,6 +93,31 @@ def test_reordered_quotes_do_not_reassign_control_means(replay, saved):
         replay._same_quotes(frame.iloc[::-1], panel.loc[panel.asset.eq("BTC")])
 
 
+def _quote(replay, **decimals):
+    row = {key: 1.0 for key in replay.QUOTE_KEYS}
+    row.update(contract="BTC-7JUL23-30000-C", asset="BTC", optiontype="C",
+               observation_time_utc="2023-06-30T08:00:00Z", expiry="2023-07-07T08:00:00Z",
+               days_to_expiry=7.0, strike=30000.0, common_forward=30470.0)
+    row.update({key: float(text) for key, text in decimals.items()})
+    return pd.DataFrame([row])
+
+
+def test_quote_binding_admits_only_legacy_csv_digit_truncation(replay):
+    # Panel repr against the saved repr of the same value after pandas <= 3.0 kept 17 digits.
+    panel = _quote(replay, bid_price="0.0005000000237487257", ttm_act365="0.019178082191780823",
+                   x="-0.18899272922232668", common_ask_iv="1.0665744744913375")
+    saved = _quote(replay, bid_price="0.0005000000237487", ttm_act365="0.0191780821917808",
+                   x="-0.1889927292223266", common_ask_iv="1.0665744744913377")
+    assert not np.array_equal(saved.bid_price, panel.bid_price)
+    replay._same_quotes(saved, panel)
+    for key, factor in (("bid_price", 1 + 1e-12), ("bid_price", 30470.0),
+                        ("ttm_act365", 365 / 360), ("common_forward", 1 + 1e-12)):
+        changed = saved.copy()
+        changed[key] *= factor
+        with pytest.raises(ValueError, match=f"quote binding differs: {key}"):
+            replay._same_quotes(changed, panel)
+
+
 def test_h020_remains_gated(replay, saved, tmp_path, monkeypatch):
     panel, fit, quotes = saved
     changed = json.loads(fit.read_text())
