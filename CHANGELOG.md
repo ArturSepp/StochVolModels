@@ -8,8 +8,8 @@ Entries start at 1.2.0. For earlier releases see the git log.
 saved quotes to the option panel under pandas 3.1. pandas 3.0 and earlier kept only
 17 digit characters when parsing a CSV decimal, and the saved quote tables store
 those values. Text keys and quote order must still match exactly. Floating keys may
-differ only by that truncation: relative 1e-15, absolute 1e-16. Replayed prices are
-unchanged.
+differ only by that truncation: relative 1e-15, absolute 1e-16. The BTC/ETH smile
+figure applies the same bound to its own quote check. Replayed prices are unchanged.
 
 **2026-11-28, changed.** Documentation, examples, tests and validation import
 `LogSvParams` from `stochvolmodels.models.logsv.params`, the LogSV expansion from

@@ -13,9 +13,9 @@ from scipy.special import ndtr
 from scipy.optimize import brentq
 
 if __package__:
-    from .rough_logsv_saved_fits import replay_fit
+    from .rough_logsv_saved_fits import QUOTE_DECIMAL_ATOL,QUOTE_DECIMAL_RTOL,replay_fit
 else:
-    from rough_logsv_saved_fits import replay_fit
+    from rough_logsv_saved_fits import QUOTE_DECIMAL_ATOL,QUOTE_DECIMAL_RTOL,replay_fit
 
 class Locals(Enum):
     FIGURE="figure"
@@ -40,8 +40,11 @@ def run_local(local,inputs,btc_classical,btc_rough,eth,output,evidence_root=None
         if h==.3:assert fit["qualification"]["calibration_ready"] and fit["independent_confirmation"]
         expected=panel.loc[panel.asset.eq(asset)]
         assert len(q)==len(expected) and q.contract.is_unique and set(q.contract)==set(expected.contract)
+        # Saved quotes hold pandas<=3.0 parses of the panel; admit only that decimal truncation.
         for name in ["common_forward","strike","bid_price","ask_price","ttm_act365"]:
-            assert np.array_equal(q.set_index("contract").loc[expected.contract,name],expected[name])
+            saved=q.set_index("contract").loc[expected.contract,name].to_numpy()
+            assert np.isclose(saved,expected[name].to_numpy(),
+                              rtol=QUOTE_DECIMAL_RTOL,atol=QUOTE_DECIMAL_ATOL).all()
         q["model_iv"]=[brentq(lambda v:black(r.strike/r.common_forward,v*np.sqrt(r.ttm_act365),r.optiontype=="C")-r.price,1e-6,8) for r in q.itertuples()]
         q["H"]=h;tables[(asset,h)]=q;fits[f"{asset}_H{h}"]=fit["parameters"];files.extend([fitfile,qfile])
         for day,g in q.groupby("days_to_expiry"):
