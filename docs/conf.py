@@ -67,6 +67,9 @@ linkcheck_ignore = [
     r"https://doi.org/10.1093/.*",  # Oxford University Press
     r"https://doi.org/10.1111/.*",  # Wiley
     r"https://doi.org/10.2139/.*",  # SSRN
+    # These Crossref-verified DOIs redirect to JSTOR, which returns HTTP 406 to CI.
+    r"https://doi\.org/10\.1086/295634$",
+    r"https://doi\.org/10\.1086/296409$",
     r"https://github.com/ArturSepp/StochVolModels/blob/.*",
 ]
 # a DOI resolves by redirecting to its publisher; a new-issue form redirects to sign-in
