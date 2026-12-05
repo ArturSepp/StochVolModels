@@ -55,6 +55,6 @@
 
 # Development material stays outside the replication packages.
 /logsv_model_with_quadratic_drift_ijtaf_2023/private/
-/t_distribution/private/
+/t_distribution/
 /unified_approach_for_hedging_il_df_2025/private/
 /sv_for_factor_hjm_rdr_2025/private/
