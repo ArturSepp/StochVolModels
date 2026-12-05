@@ -62,10 +62,17 @@ Volatility risk premium, clustered jumps, Hawkes process, cryptocurrencies
 91G20, 60G55
 
 \section{Introduction}\label{sec:introduction}
-Jumps are acknowledged as an important risk factor in asset pricing, derivatives pricing, and risk management. Although there is a large body of literature investigating jumps in financial markets for traditional assets, the emergence of option markets for cryptocurrencies and retail-driven trading activity in options on ``meme'' stocks provide a new environment for this field of study. In this paper, we focus on the dynamics and options market for cryptocurrencies and, specifically, for Bitcoin (BTC).
+Jumps are acknowledged as an important risk factor in asset pricing, derivatives pricing, and risk management. Although there is a large body of literature investigating jumps in financial markets for traditional assets, the emergence of option markets for cryptocurrencies and retail-driven trading activity in options on ``meme'' stocks provide a new environment for this field of study.
+In this paper, we focus on the dynamics and options market for cryptocurrencies and, specifically, for Bitcoin (BTC).
 
 Empirically, $\mathbb{P}$-dynamics of BTC exhibit both large positive and negative jumps, while option prices under $\mathbb{Q}$-dynamics exhibit changes in implied volatility skew from negative (when demand for protective put options increases) to positive (when demand for upside leverage rises).
-Figure \ref{fig:dynamics} illustrates the dynamics of Bitcoin (BTC) daily returns, at-the-money (ATM) implied volatilities and call and put skews from April 2019 to May 2024. First, we observe extreme returns ranging from $-30\%$ to $20\%$, with significant clustering. The implied at-the-money volatility for options with maturity of one month and Black-Scholes delta of $0.5$ ranges from $40\%$ to $140\%$. The call skew is computed as the difference between implied volatility of a call option with $0.25$ Black-Scholes delta and implied volatility of a call with $0.5$ delta. The put skew is computed as the difference between implied volatility of a put option with $-0.25$ Black-Scholes delta and the implied volatility of a put with $-0.5$ delta. Positive call and put skews indicate the higher demand for calls and puts, respectively. We observe that on average both call and put skews are positive. In addition, call skews exceed put skews in most periods, indicating a higher demand for calls than for puts. This behaviour contradicts traditional patterns in options on stocks and stock indices where the call skew is negative and the put skew is consistently positive, consistent with the monotone negative implied volatility skew commonly documented in the literature \citep[e.g.][]{Dumas1998}.
+Figure \ref{fig:dynamics} illustrates the dynamics of Bitcoin (BTC) daily returns, at-the-money (ATM) implied volatilities and call and put skews from April 2019 to May 2024.
+First, we observe extreme returns ranging from $-30\%$ to $20\%$, with significant clustering. The implied at-the-money volatility for options with maturity of one month and Black-Scholes delta of $0.5$ ranges from $40\%$ to $140\%$.
+The call skew is computed as the difference between implied volatility of a call option with $0.25$ Black-Scholes delta and implied volatility of a call with $0.5$ delta.
+The put skew is computed as the difference between implied volatility of a put option with $-0.25$ Black-Scholes delta and the implied volatility of a put with $-0.5$ delta.
+Positive call and put skews indicate the higher demand for calls and puts, respectively. We observe that on average both call and put skews are positive.
+In addition, call skews exceed put skews in most periods, indicating a higher demand for calls than for puts.
+This behaviour contradicts traditional patterns in options on stocks and stock indices where the call skew is negative and the put skew is consistently positive, consistent with the monotone negative implied volatility skew commonly documented in the literature \citep[e.g.][]{Dumas1998}.
 
 \begin{figure}[h]
     \centering
@@ -96,7 +103,7 @@ Extending the work of \text{\cite{hainaut2016bivariate,Hainaut2016,hainaut2017cl
 Jump intensities increase with jump arrivals and decrease with time.
 As such, the model accounts for changes in asset prices and option prices stemming not only from movements in the underlying price, but also from variations in jump intensities.
 
-Second, alongside specifying the pricing model, we derive the measure change between the statistical and risk-neutral measures. We provide a rigorous treatment of the measure change underlying the model. In particular, we derive explicit conditions under which the Radon-Nikodym derivative defining the transition from the statistical to the risk-neutral measure is a true martingale. This ensures that the pricing measure is well-defined and that the model is free of arbitrage. The measure change allows us to derive the jump risk premia associated with positive and negative jumps as the difference between expected jump expected jump contributions.
+Second, alongside specifying the pricing model, we derive the measure change between the statistical and risk-neutral measures. We provide a rigorous treatment of the measure change underlying the model. In particular, we derive explicit conditions under which the Radon-Nikodym derivative defining the transition from the statistical to the risk-neutral measure is a true martingale. This ensures that the pricing measure is well-defined and that the model is free of arbitrage. The measure change allows us to derive the jump risk premia associated with positive and negative jumps as the difference between expected jump contributions.
 A jump risk premium therefore quantifies the difference between market expectations (from options prices) and market realisations (from the price history) and can be interpreted as a measure of market sentiment. As option prices (under the risk-neutral measure) reflect expectations about future jumps and their intensities, in our setting, investors pay a risk premium for call options due to positive jumps if they are optimistic (positive skewness of option prices). Likewise, investors pay a risk premium for put options due to negative jumps if they are pessimistic (negative skewness of option prices).
 
 We further develop an estimation and calibration procedure that takes into account both historical BTC price dynamics and options data. In the time period considered (May 2019 to October 2023), both positive and negative risk premia are observed, with frequent periods where the implied jump risk is higher than the realised jump risk. The last observation is consistent with the findings on the variance risk premia, e.g. \citep{Carr2009,Granelli2016}.
@@ -119,7 +126,7 @@ The paper is organised as follows.
  In Section \ref{sec:model}, we develop the model and derive a number of results, such as moment-generating functions and the equivalent measure change.
  Section \ref{sec:two_stage} introduces the estimation method that accompanies the model.
  In Section \ref{sec:jumps_premia}, we specify the jump risk premia.
- Section \ref{sec:results} presents the empirical results, that is, exploring the historical jump risk premia, the relationship between the jump risk premia and the futures basis, as well as the ability of the jump risk premia to forecast one-day ahead option portfolio returns that can be used to improve hedging strategies.
+ Section \ref{sec:results} presents the empirical results, that is, exploring the historical jump risk premia, the relationship between the jump risk premia and the futures basis, as well as the ability of the jump risk premia to forecast one-week-ahead option portfolio returns that can be used to improve hedging strategies.
  All calculations in this work can be reproduced with codes available in Quantlet \href{https://github.com/QuantLet/HJP/tree/main/codes/}{\includegraphics[height=\baselineskip]{figures/qletlogo_tr.png}}.
 
 \section{Model specification}\label{sec:model}
@@ -167,19 +174,15 @@ Their signs are set by $\beta_{11}, \beta_{21}\geq0$ and $\beta_{12},
 \kappa^- > \beta_{21}\E J^+ + \beta_{22}\E J^-.
 \label{eq:constraints}
 \end{equation}
-These restrictions guarantee that the expected asymptotic values of the intensities are finite,
- i.e., $\lim_{t\rightarrow \infty}\E\lambda^+_t<\infty$ and $\lim_{t\rightarrow \infty}\E\lambda^-_t<\infty$. Moreover, conditions~\eqref{eq:constraints} also guarantee that the asymptotic variances of the intensities are finite,
-i.e., $\lim_{t\to\infty}\text{Var}(\lambda^+_t)<\infty$ and $\lim_{t\to\infty}\text{Var}(\lambda^-_t)<\infty$,
+These restrictions guarantee that the expected asymptotic values of the intensities are finite, i.e., $\lim_{t\rightarrow \infty}\E\lambda^+_t<\infty$ and $\lim_{t\rightarrow \infty}\E\lambda^-_t<\infty$.
+Moreover, conditions~\eqref{eq:constraints} also guarantee that the asymptotic variances of the intensities are finite, i.e., $\lim_{t\to\infty}\text{Var}(\lambda^+_t)<\infty$ and $\lim_{t\to\infty}\text{Var}(\lambda^-_t)<\infty$,
 ensuring stationarity of the bivariate intensity process.
 For details, see Appendix~\ref{sec:finite_expected_intensities}.
 
-  For the later exposition, we explicitly state the independence of
-  the Brownian motion and the jump components:
-  \begin{assumption}[Independence]
+For the later exposition, we explicitly state the independence of the Brownian motion and the jump components:
+\begin{assumption}[Independence]
     \label{assumption:independence}
-The Brownian motion $W$ is independent of the marked point processes
-$\big(N^{(1)},\{J^{+}_j\}\big)$ and $\big(N^{(2)},\{J^{-}_j\}\big)$, and
-$\Fc=\Fc^W\vee \Fc^J$, where $\Fc^{J}$ is the natural filtration of the two marked point processes.
+    The Brownian motion $W$ is independent of the marked point processes $\big(N^{(1)},\{J^{+}_j\}\big)$ and $\big(N^{(2)},\{J^{-}_j\}\big)$, and $\Fc=\Fc^W\vee \Fc^J$, where $\Fc^{J}$ is the natural filtration of the two marked point processes.
 \end{assumption}
 
 The solution to the dynamics in (\ref{eq:dS}) is given by:
@@ -199,7 +202,7 @@ The solution to the dynamics in (\ref{eq:dS}) is given by:
                   \dd N_s^{(1)} %
                   + \beta_{22} \int_0^t \e^{-\kappa^- (t-s)}\, J^-_s\,
                   \dd N_s^{(2)}\label{eq:lambda_m_sol}.
-  \end{align}
+\end{align}
 We also specify the dynamics of the log return $X_t:=\ln \left(S_t/S_0\right)$ which is given by:
 \begin{equation}\label{eq:dx}
 \begin{split}
@@ -269,10 +272,12 @@ The moment generating function (MGF) of the log-return variable $X_t=\ln (S_t/S_
 \end{proposition}
 See Appendix \ref{sec:proofs} for the \hyperref[proof:prop:MGF]{proof}.
 
-\subsection{Equivalent risk-neutral measure $\mathbb{Q}$}\label{sec:Q}
+\subsection{Equivalent risk-neutral measure $\mathbb{Q}$}
+\label{sec:Q}
 
 We now construct the model dynamics under an equivalent martingale measure $\mathbb{Q}$ such that the discounted stock
-price process is a martingale. This is an extension of \citep{hainaut2018hedging} to a bivariate self-exciting Hawkes process.
+price process is a martingale.
+This is an extension of \citep{hainaut2018hedging} to a bivariate self-exciting Hawkes process.
 Introduce the Radon-Nikodym derivative process defined by:
 \begin{align}
   \frac{\text{d}\mathbb{Q}}{\text{d}\mathbb{P}}\Big|_{\mathcal{F}_t} = \frac{M_t}{M_0},\quad t\geq 0,
@@ -296,7 +301,8 @@ Define exponential processes of the form
   \right\},
   \end{split}
 \end{equation}
-where $\xi^+, \xi^- \in \mathbb{R}$ are two parameters that specify the risk premia of positive and negative jumps, respectively, and that are to be estimated from options data. $q_1^+(\xi^+), q_1^-(\xi^-), q_2(\xi^+, \xi^-)$ are  real-valued functions, and $\varphi(t)$ is a process adapted to $\{\mathcal{F}_t\}_{t\geq 0}$.
+where $\xi^+, \xi^- \in \mathbb{R}$ are two parameters that specify the risk premia of positive and negative jumps, respectively, and that are to be estimated from options data.
+$q_1^+(\xi^+), q_1^-(\xi^-), q_2(\xi^+, \xi^-)$ are  real-valued functions, and $\varphi(t)$ is a process adapted to $\{\mathcal{F}_t\}_{t\geq 0}$.
 In Proposition \ref{prop:risk-neutralisation} below, we will choose
 \begin{equation}
 \varphi(t)=\varphi + \varphi^+\lambda_t^+ + \varphi^-\lambda_t^-,
@@ -325,14 +331,11 @@ then $(M_t)_{t\geq 0}$ is a local martingale. Here, we introduce new variables $
 See Appendix \ref{sec:proofs} for the \hyperref[proof:prop:martingaleConditions]{proof}.
 
 Proposition~\ref{prop:martingaleConditions} establishes that $M_t$, satisfying~\eqref{eq:M1}, is a positive local martingale under $\mathbb{P}$.
-However, for the measure change $d\mathbb{Q}/d\mathbb{P}|_{\mathcal{F}_t} = M_t/M_0$
-to define a valid probability measure, $M_t$ must be a \emph{true} martingale,
-i.e., $\mathbb{E}^{\mathbb{P}}[M_t] = M_0$ for all $t \geq 0$. Since every
-non-negative local martingale is a supermartingale, one always has
-$\mathbb{E}^{\mathbb{P}}[M_t] \leq M_0$; it remains to rule out strict inequality.
+However, for the measure change $d\mathbb{Q}/d\mathbb{P}|_{\mathcal{F}_t} = M_t/M_0$ to define a valid probability measure, $M_t$ must be a \emph{true} martingale, i.e., $\mathbb{E}^{\mathbb{P}}[M_t] = M_0$ for all $t \geq 0$. Since every non-negative local martingale is a supermartingale, one always has $\mathbb{E}^{\mathbb{P}}[M_t] \leq M_0$; it remains to rule out strict inequality.
 For the concrete measure change employed in this paper, we establish martingale conditions in Proposition \ref{prop:true_mg} below.
 
-We note that the system of equations in~(\ref{eq:M1}) is non-linear because of its variables entering into non-linear functions $\mathcal L^{(+)}$ and $\mathcal L^{(-)}$. First, we make the following canonical assumption that the risk premium functions are linear.
+We note that the system of equations in~(\ref{eq:M1}) is non-linear because of its variables entering into non-linear functions $\mathcal L^{(+)}$ and $\mathcal L^{(-)}$.
+First, we make the following canonical assumption that the risk premium functions are linear.
 \begin{assumption}
 We assume that the real-valued functions are specified by means of a linear system of equations as follows:
 \begin{equation}\label{eq:c}
@@ -345,7 +348,8 @@ We assume that the real-valued functions are specified by means of a linear syst
 where $c^+, c^-, c \in \mathbb{R}$ are internal parameters which are determined so that the system in Equation~\eqref{eq:M1} is satisfied for any choice of $\xi^+$ and $\xi^-$.
 \end{assumption}
 
-Equation \eqref{eq:c} preserves the model structure under $\mathbb{Q}$, so $\mathbb{P}$- and $\mathbb{Q}$-parameters are comparable one-to-one and the jump risk premia $\gamma^{\pm}$ are well defined as compensator differences. Second, we linearise the system of equations \eqref{eq:M1}, by making the following assumption.
+Equation \eqref{eq:c} preserves the model structure under $\mathbb{Q}$, so $\mathbb{P}$- and $\mathbb{Q}$-parameters are comparable one-to-one and the jump risk premia $\gamma^{\pm}$ are well defined as compensator differences.
+Second, we linearise the system of equations \eqref{eq:M1}, by making the following assumption.
 
 \begin{assumption}
 The variables $\chi^+$ and $\chi^-$ in~\eqref{eq:chi} are external variables that specify the risk premium, while variables $\xi^+$ and $\xi^-$ become internal parameters inferred using Equation~\eqref{eq:chi}.
@@ -376,45 +380,31 @@ The internal parameters of linear risk premium functions in~\eqref{eq:c}, intern
 The determinant of the coefficient matrix in Equation~\eqref{eq:system} is equal to one, so the matrix is invertible and a solution to the linear system exists and is unique.
 \end{proof}
 
-This chain of results establishes that the equivalent martingale
-measure $\mathbb{Q}$ is fully characterised by the two external risk
-premium parameters $\chi^+$ and $\chi^-$, which can be interpreted as
-market-implied jump risk premia for positive and negative jumps,
-respectively. Given any such pair $(\chi^+, \chi^-)$, the
-corresponding internal parameters $(\xi^+, \xi^-, c^+, c^-, c)$ that
-define the Radon-Nikodym derivative are uniquely determined by solving
-the linear system in Equation~\eqref{eq:system}. For any pair
-  $(\chi^{+},\chi^{-})$ satisfying the
-  admissibility condition (C1) below, this construction yields a
-  strictly positive \emph{local} martingale $(M_t)_{t\ge0}$. Its true
-  martingale property --- and hence the well-posedness of the measure
-  change --- is established under conditions (C1) and (C3) in
-  Proposition~\ref{prop:true_mg}, and verified for all calibrated
-  parameter sets in Section \ref{sec:verif}.
+This chain of results establishes that the equivalent martingale measure $\mathbb{Q}$ is fully characterised by the two external risk premium parameters $\chi^+$ and $\chi^-$, which can be interpreted as market-implied jump risk premia for positive and negative jumps, respectively.
+Given any such pair $(\chi^+, \chi^-)$, the corresponding internal parameters $(\xi^+, \xi^-, c^+, c^-, c)$ that define the Radon-Nikodym derivative are uniquely determined by solving the linear system in Equation~\eqref{eq:system}. For any pair $(\chi^{+},\chi^{-})$ satisfying the admissibility condition (C1) below, this construction yields a strictly positive \emph{local} martingale $(M_t)_{t\ge0}$.
+Its true martingale property --- and hence the well-posedness of the measure change --- is established under conditions (C1) and (C3) in Proposition~\ref{prop:true_mg}, and verified for all calibrated parameter sets in Section \ref{sec:verif}.
 
 Crucially, the transformation of the model from the physical measure $\mathbb{P}$ to the risk-neutral measure $\mathbb{Q}$ depends only on the values of $\chi^+$ and $\chi^-$. This leads to a clean and tractable separation between the statistical and risk-neutral dynamics, which then enables model calibration and risk premium estimation from observed option prices. As shown in Proposition~\ref{prop:HawkesUnderQ}, the jump intensity dynamics under $\mathbb{Q}$ inherit a similar structure to those under $\mathbb{P}$, with appropriately adjusted parameters. Thus, the model maintains internal consistency and interpretability under both measures, while enabling flexible inference of jump risk premia from market data.
 
-\begin{proposition}[Jump intensity dynamics under the risk-neutral measure $\q$ ]\label{prop:HawkesUnderQ}  %
-    Let
-    $N^{(1),\mathbb{Q}}_t$ and $N^{(2),\mathbb{Q}}_t$ be the counting processes of positive and negative jumps under the measure $\mathbb{Q}$ with intensities
+\begin{proposition}[Jump intensity dynamics under the risk-neutral measure $\q$ ]\label{prop:HawkesUnderQ}
+    Let $N^{(1),\mathbb{Q}}_t$ and $N^{(2),\mathbb{Q}}_t$ be the counting processes of positive and negative jumps under the measure $\mathbb{Q}$ with intensities
     \begin{equation}
         \lambda^{+,\mathbb{Q}}_t=\mathcal{L}^{(+)}\left(-\chi^+\right) \lambda^+_t,\qquad
         \lambda^{-,\mathbb{Q}}_t=\mathcal{L}^{(-)}\left(-\chi^-\right) \lambda^-_t,
     \end{equation}
-    where $\chi^+$ and $\chi^-$ are external risk premium parameters in Eq.\eqref{eq:chi} satisfying
-  $1 - \eta^+ \chi^+>0$ and $1 + \eta^-\chi^->0$.
+    where $\chi^+$ and $\chi^-$ are external risk premium parameters in Eq.\eqref{eq:chi} satisfying $1 - \eta^+ \chi^+>0$ and $1 + \eta^-\chi^->0$.
 
-The evolution of jump intensity rates  $\lambda^{+,\mathbb{Q}}_t$ and $\lambda^{-,\mathbb{Q}}_t$ under $\mathbb{Q}$ are driven by the following dynamics:
+    The evolution of jump intensity rates $\lambda^{+,\mathbb{Q}}_t$ and $\lambda^{-,\mathbb{Q}}_t$ under $\mathbb{Q}$ are driven by the following dynamics:
     \begin{equation}\label{eq:dxi}
-\begin{split}
-   \dd \lambda^{+,\mathbb{Q}}_t &= \kappa^+ \left(\theta^{+, \mathbb{Q}}-\lambda^{+,\mathbb{Q}}_t\right)\dd t
+    \begin{split}
+       \dd \lambda^{+,\mathbb{Q}}_t &= \kappa^+ \left(\theta^{+, \mathbb{Q}}-\lambda^{+,\mathbb{Q}}_t\right)\dd t
          + \beta^{\mathbb{Q}}_{11} J^{+, \mathbb{Q}}\, \dd N^{(1),\mathbb{Q}}_t
          + \beta^{ \mathbb{Q}}_{12} J^{-, \mathbb{Q}}\, \dd N^{(2),\mathbb{Q}}_t\\
-   \dd \lambda^{-,\mathbb{Q}}_t &= \kappa^- \left(\theta^{-, \mathbb{Q}}-\lambda^{-,\mathbb{Q}}_t\right)\dd t
+    \dd \lambda^{-,\mathbb{Q}}_t &= \kappa^- \left(\theta^{-, \mathbb{Q}}-\lambda^{-,\mathbb{Q}}_t\right)\dd t
          + \beta^{\mathbb{Q}}_{21} J^{+, \mathbb{Q}} \,\dd N^{(1),\mathbb{Q}}_t
          + \beta^{\mathbb{Q}}_{22} J^{-, \mathbb{Q}} \,\dd N^{(2),\mathbb{Q}}_t,
-\end{split}
-\end{equation}
+    \end{split}
+    \end{equation}
     where
     \begin{align}
          \theta^{+, \mathbb{Q}} &= \mathcal{L}^{(+)}(-\chi^+)\theta^+,\
@@ -482,38 +472,33 @@ The function $\varphi(t)$ specifies the risk premia associated with the continuo
     \begin{split}
         G^{\mathbb{Q}}(\omega;T,x,\lambda^{+, \mathbb{Q}}, \lambda^{-, \mathbb{Q}}) & \equiv\E^{\mathbb{Q}}\left(\exp(\omega X_T)\big|X_t, \lambda^{+, \mathbb{Q}}_t, \lambda^{-, \mathbb{Q}}_t\right)\\
         & = \exp\left(A(t,T)+ \omega X_t + C(t,T)\lambda_t^{+, \mathbb{Q}} + D(t,T)\lambda_t^{-, \mathbb{Q}}\right)\\
-        & =: \exp\left(\omega X_t \right)\Ec\big(t,T;\omega;\lQp_t,\lQm_t\big), %
+        & =: \exp\left(\omega X_t \right)\Ec\big(t,T;\omega;\lQp_t,\lQm_t\big),
     \end{split}
     \end{equation}
     where functions $A, C,\text{and } D$ solve Equation~\eqref{eq:mgf_p} with $\omega^+=0, \ \omega^-=0$ and with the following substitution of model parameters:
-\begin{equation}\label{eq:mgf_q1}
-\begin{split}
-& \mu \rightarrow r,\\
-& \theta^{+} \rightarrow  \theta^{+, \mathbb{Q}} = \mathcal{L}^{(+)}(-\chi^+)\theta^+, \ \beta_{11} \rightarrow \beta^{\mathbb{Q}}_{11} = \mathcal{L}^{(+)}(-\chi^+)\beta_{11},\ \beta_{12}\rightarrow \beta^{\mathbb{Q}}_{12} = \mathcal{L}^{(+)}(-\chi^+)\beta_{12},\\
-& \theta^{-} \rightarrow \theta^{-,\mathbb{Q}} = \mathcal{L}^{(-)}(-\chi^-)\theta^-, \  \beta_{21}\rightarrow \beta^{\mathbb{Q}}_{21} = \mathcal{L}^{(-)}(-\chi^-)\beta_{21}, \ \beta_{22} \rightarrow \beta^{\mathbb{Q}}_{22} = \mathcal{L}^{(-)}(-\chi^-)\beta_{22},\\
-& \eta^{+} \rightarrow  \eta^{+,\mathbb{Q}} =  \frac{\eta^+}{1-\eta^+\chi^+},\ \eta^{-}\rightarrow \eta^{-,\mathbb{Q}}   = \frac{\eta^-}{1+\eta^-\chi^-}.
-\end{split}
-\end{equation}
+    \begin{equation}\label{eq:mgf_q1}
+    \begin{split}
+        & \mu \rightarrow r,\\
+        & \theta^{+} \rightarrow  \theta^{+, \mathbb{Q}} = \mathcal{L}^{(+)}(-\chi^+)\theta^+, \ \beta_{11} \rightarrow \beta^{\mathbb{Q}}_{11} = \mathcal{L}^{(+)}(-\chi^+)\beta_{11},\ \beta_{12}\rightarrow \beta^{\mathbb{Q}}_{12} = \mathcal{L}^{(+)}(-\chi^+)\beta_{12},\\
+        & \theta^{-} \rightarrow \theta^{-,\mathbb{Q}} = \mathcal{L}^{(-)}(-\chi^-)\theta^-, \  \beta_{21}\rightarrow \beta^{\mathbb{Q}}_{21} = \mathcal{L}^{(-)}(-\chi^-)\beta_{21}, \ \beta_{22} \rightarrow \beta^{\mathbb{Q}}_{22} = \mathcal{L}^{(-)}(-\chi^-)\beta_{22},\\
+        & \eta^{+} \rightarrow  \eta^{+,\mathbb{Q}} =  \frac{\eta^+}{1-\eta^+\chi^+},\ \eta^{-}\rightarrow \eta^{-,\mathbb{Q}}   = \frac{\eta^-}{1+\eta^-\chi^-}.
+    \end{split}
+    \end{equation}
 \end{corollary}
-
- {
 
 We state three conditions on the risk-premium pair $(\chi^{+},\chi^{-})$ for the measure change and the dynamics under $\mathbb Q$:
 
 \begin{itemize}[leftmargin=3em,itemsep=2pt]
-\item[\textup{(C1)}] \emph{Admissibility:} $1-\eta^{+}\chi^{+}>0$ and $1+\eta^{-}\chi^{-}>0$, so that
-$\Lp(-\chi^{+}),\Lm(-\chi^{-})\in(0,\infty)$ and $\eta^{+,\q},\eta^{-,\q}\in(0,\infty)$.
+\item[\textup{(C1)}] \emph{Admissibility:} $1-\eta^{+}\chi^{+}>0$ and $1+\eta^{-}\chi^{-}>0$, so that $\Lp(-\chi^{+}),\Lm(-\chi^{-})\in(0,\infty)$ and $\eta^{+,\q},\eta^{-,\q}\in(0,\infty)$.
 \item[\textup{(C2)}] \emph{Stationarity under $\q$:}
- $s(\Phi^{\q}) < 0$, where
-    $s(\Phi^{\q}) := \max\{\operatorname{Re}(z) : z \text{ an eigenvalue of } \Phi^{\q}\}$
-is the spectral abscissa of
+ $s(\Phi^{\q}) < 0$, where $s(\Phi^{\q}) := \max\{\operatorname{Re}(z) : z \text{ an eigenvalue of } \Phi^{\q}\}$ is the spectral abscissa of
 \begin{equation*}
-\Phi^{\q} = \begin{pmatrix} -\kappa^+ + \beta^{\q}_{11}\E^\q J^{+,\q} & \beta^{\q}_{12}\E^\q J^{-,\q} \\[2pt] \beta^{\q}_{21}\E^\q J^{+,\q} & -\kappa^- + \beta^{\q}_{22}\E^\q J^{-,\q} \end{pmatrix},
+    \Phi^{\q} = \begin{pmatrix} -\kappa^+ + \beta^{\q}_{11}\E^\q J^{+,\q} & \beta^{\q}_{12}\E^\q J^{-,\q} \\[2pt] \beta^{\q}_{21}\E^\q J^{+,\q} & -\kappa^- + \beta^{\q}_{22}\E^\q J^{-,\q} \end{pmatrix},
 \end{equation*}
 where $\E^\q J^{+,\q} = \nu^+ + \eta^{+,\q}$ and $\E^\q J^{-,\q} = \nu^- - \eta^{-,\q}$.
 By the Gershgorin circle theorem (as in Appendix~\ref{sec:finite_expected_intensities}), the row bounds
 \begin{equation*}
-\kappa^+ > \beta^{\q}_{11}\E^\q J^{+,\q} + \beta^{\q}_{12}\E^\q J^{-,\q}, \qquad \kappa^- > \beta^{\q}_{21}\E^\q J^{+,\q} + \beta^{\q}_{22}\E^\q J^{-,\q},
+    \kappa^+ > \beta^{\q}_{11}\E^\q J^{+,\q} + \beta^{\q}_{12}\E^\q J^{-,\q}, \qquad \kappa^- > \beta^{\q}_{21}\E^\q J^{+,\q} + \beta^{\q}_{22}\E^\q J^{-,\q},
 \end{equation*}
 the direct $\q$-analogues of (\ref{eq:constraints}), are sufficient, but not necessary, for (C2).
 \item[\textup{(C3)}] \emph{Non-explosion of the $R^{*}$-system:}
@@ -528,69 +513,65 @@ Condition (C3) is precisely the criterion of Theorem 4.4 and Remark 4.5(i)–(ii
   Let Assumption~\ref{assumption:independence} hold and let $(\chi^{+},\chi^{-})$ satisfy \textup{(C1)}. Then the density process $(M_t)_{t\ge0}$ of Eq.~\eqref{eq:RD} is a true martingale on $[0,T]$, for every finite $T>0$, if and only if condition \textup{(C3)} holds on $[0,T]$. In particular, under \textup{(C1)} and \textup{(C3)}, the measure $\q$ defined by $d\q/d\p|_{\Fc_T}=M_T/M_0$ is a probability measure equivalent to $\p$, and the risk-neutral dynamics of Propositions~\ref{prop:HawkesUnderQ} and~\ref{prop:risk-neutralisation} are well defined. Moreover, for the shifted-exponential jump sizes of Section~\ref{subsec:model}, \textup{(C1)} implies \textup{(C3)} (Remark~\ref{remark:6.3}), so $M$ is a true martingale on every finite horizon whenever \textup{(C1)} holds.
 \end{proposition}
 
-Conditions (C1) and (C2) are explicit algebraic constraints on the model and risk-premium parameters, verifiable analytically. Condition (C3) is the sharp criterion. The proof in Appendix~\ref{app:true_mg} factorises $M=M^{J}M^{W}$ into pure-jump and Brownian components and removes the Brownian factor by conditioning. By Theorem~4.4 of \cite{Mayerhofer2011}, with their Remark~4.5(i)--(ii) for the ordinary exponential of an affine functional, the pure-jump factor $M^{J}$ is a true martingale on $[0,T]$ if and only if the associated transformed affine process is conservative on $[0,T]$. This conservativeness is exactly the uniqueness of the trivial $R^{*}$-Riccati solution in (C3). In our finite-activity setting, (C1) already implies (C3) (Remark~\ref{remark:6.3}), and we report the diagnostics in Section~\ref{sec:verif}.
-}
+Conditions (C1) and (C2) are explicit algebraic constraints on the model and risk-premium parameters, verifiable analytically.
+Condition (C3) is the sharp criterion.
+The proof in Appendix~\ref{app:true_mg} factorises $M=M^{J}M^{W}$ into pure-jump and Brownian components and removes the Brownian factor by conditioning.
+By Theorem~4.4 of \cite{Mayerhofer2011}, with their Remark~4.5(i)--(ii) for the ordinary exponential of an affine functional, the pure-jump factor $M^{J}$ is a true martingale on $[0,T]$ if and only if the associated transformed affine process is conservative on $[0,T]$.
+This conservativeness is exactly the uniqueness of the trivial $R^{*}$-Riccati solution in (C3).
+In our finite-activity setting, (C1) already implies (C3) (Remark~\ref{remark:6.3}), and we report the diagnostics in Section~\ref{sec:verif}.
 
 Finally, we comment on the computation of option prices:
 \begin{proposition}
 \label{prop:option_pricing}
 Using the Lewis-Lipton formula (\cite{Lewis2001}, \cite{Lipton2002}), the value of a call option, denoted by $U^{call}$, and a put option, denoted by $U^{put}$, with strike price $K$ and maturity time $T$ is computed for log-price dynamics in Equation~\eqref{eq:dxq} under the risk-neutral measure $\mathbb{Q}$ by:
-\begin{equation} \label{eq:opt1}
-\begin{split}
-  & U^{call}(\tau, S,K)  = e^{-r\tau}S- U(\tau, X, K), \\
-	& U^{put}(\tau, S,K)  = e^{-r\tau} K - U(\tau, X, K),
-\end{split}
-\end{equation}
-where $\tau=T-t$. Here and below, $S$ denotes the $T$-maturity forward price of the underlying (Deribit options are written on futures), so that Equations~\eqref{eq:opt1} satisfy the put--call parity $U^{call}-U^{put}=e^{-r\tau}(S-K)$; this is also the convention of the reference implementation referenced below. Here, $U(\tau, X, K)$ is the price of the capped payoff $\min(S,K)$ which is computed by:
-\begin{equation} \label{eq:opt2}
-\begin{split}
-  U(\tau, X, K)&  = \frac{e^{-r\tau} K}{\pi} \Re\left[\int^{\infty}_{0} e^{-(iy-1/2) X^{*}}  \frac{1}{y^{2}+1/4} \Ec(\tau; \omega=iy-1/2)dy\right],
-\end{split}
-\end{equation}
-where $X^{*}=\ln(S/K)$ is log-moneyness, $\Re(x)$ is the real part of
-$x$, and
-$\Ec(\tau;\omega):=\Ec\big(t,t+\tau;\omega;\lQp_t,\lQm_t\big)$
-  is specified in Equation~\eqref{eq:mgf_q}  and where
-    $A,C,D$ depend on $(t,T)$ only through $\tau=T-t$.
+    \begin{equation} \label{eq:opt1}
+    \begin{split}
+        & U^{call}(\tau, S,K)  = e^{-r\tau}S- U(\tau, X, K), \\
+        & U^{put}(\tau, S,K)  = e^{-r\tau} K - U(\tau, X, K),
+    \end{split}
+    \end{equation}
+where $\tau=T-t$.
+Here and below, $S$ denotes the $T$-maturity forward price of the underlying (Deribit options are written on futures), so that Equations~\eqref{eq:opt1} satisfy the put--call parity $U^{call}-U^{put}=e^{-r\tau}(S-K)$; this is also the convention of the reference implementation referenced below.
+Here, $U(\tau, X, K)$ is the price of the capped payoff $\min(S,K)$ which is computed by:
+    \begin{equation} \label{eq:opt2}
+    \begin{split}
+      U(\tau, X, K)&  = \frac{e^{-r\tau} K}{\pi} \Re\left[\int^{\infty}_{0} e^{-(iy-1/2)(X^{*}-r\tau)}  \frac{1}{y^{2}+1/4} \Ec(\tau; \omega=1/2-iy)dy\right],
+    \end{split}
+    \end{equation}
+where $X^{*}=\ln(S/K)$ is log-moneyness, $\Re(x)$ is the real part of $x$, and $\Ec(\tau;\omega):=\Ec\big(t,t+\tau;\omega;\lQp_t,\lQm_t\big)$ is specified in Equation~\eqref{eq:mgf_q} and where $A,C,D$ depend on $(t,T)$ only through $\tau=T-t$.
 \end{proposition}
 For the proof, see the proof of Proposition 5.1. in \cite{sepprakhmonov2023}.
 
-For numerical implementation, the system of ODEs in Equation~\eqref{eq:mgf_p} must be solved numerically using standard Runge-Kutta methods. Given that the computation of the MGF part $\Ec(\tau;\omega)$ does not depend on the strike price of the option, the function $\Ec(\tau;\omega)$ can be computed on a grid and applied to the numerical calculation of call and put options at the same maturity time with different strike prices\footnote{Github project StochVolModels provides Python code with prototype implementation of option valuation using Equations~\eqref{eq:opt1} and \eqref{eq:opt2}, see \url{https://github.com/ArturSepp/StochVolModels/blob/main/stochvolmodels/pricers/hawkes_jd_pricer.py}.}.
+For numerical implementation, the system of ODEs in Equation~\eqref{eq:mgf_p} must be solved numerically using standard Runge-Kutta methods.
+Given that the computation of the MGF part $\Ec(\tau;\omega)$ does not depend on the strike price of the option, the function $\Ec(\tau;\omega)$ can be computed on a grid and applied to the numerical calculation of call and put options at the same maturity time with different strike prices\footnote{Github project StochVolModels provides Python code with prototype implementation of option valuation using Equations~\eqref{eq:opt1} and \eqref{eq:opt2}, see \url{https://github.com/ArturSepp/StochVolModels/blob/main/stochvolmodels/pricers/hawkes_jd_pricer.py}.}.
 
 The computational cost of the model is moderate.
-For each maturity, the pricing step requires solving the two-dimensional
-ODE system for $(C,D)$ via a standard fourth-order Runge-Kutta method
-on a grid of the transform variable $\omega$.
-Since the MGF component $\Ec(\tau;\omega)$ in Equation~\eqref{eq:mgf_q}
-is independent of the strike price, it is evaluated once per maturity
-and reused across all strikes in the Lewis-Lipton integration~\eqref{eq:opt2}.
-The main computational cost therefore lies in the calibration optimiser,
-which solves for $(\sigma, \chi^+, \chi^-)$ per maturity slice.
-Using the prototype Python implementation with numba acceleration
-referenced above, calibrating four implied-volatility slices
-takes approximately 100 seconds on a standard desktop.
-The code repository includes a ready-to-run calibration test case
-for reproducing this benchmark.
-For production or real-time use, warm-starting the optimiser
-from the previous calibration and porting the ODE solver
-to a compiled language would reduce this by at least an order of magnitude.
+For each maturity, the pricing step requires solving the two-dimensional ODE system for $(C,D)$ via a standard fourth-order Runge-Kutta method on a grid of the transform variable $\omega$.
+Since the MGF component $\Ec(\tau;\omega)$ in Equation~\eqref{eq:mgf_q} is independent of the strike price, it is evaluated once per maturity and reused across all strikes in the Lewis-Lipton integration~\eqref{eq:opt2}.
+The main computational cost therefore lies in the calibration optimiser, which solves for $(\sigma, \chi^+, \chi^-)$ per maturity slice.
+Using the prototype Python implementation with numba acceleration referenced above, calibrating four implied-volatility slices takes approximately 100 seconds on a standard desktop.
+The code repository includes a ready-to-run calibration test case for reproducing this benchmark.
+For production or real-time use, warm-starting the optimiser from the previous calibration and porting the ODE solver to a compiled language would reduce this by at least an order of magnitude.
 
 \section{Two stage approach calibration of the model}\label{sec:two_stage}
-We adopt the following two-stage calibration approach. First, we estimate the model parameters under the statistical measure $\mathbb{P}$ from historical price data. Then, we infer the risk premia and the model parameters under the risk-neutral measure $\mathbb{Q}$ using the options data.
+We adopt the following two-stage calibration approach.
+First, we estimate the model parameters under the statistical measure $\mathbb{P}$ from historical price data.
+Then, we infer the risk premia and the model parameters under the risk-neutral measure $\mathbb{Q}$ using the options data.
 
 \subsection{Time series estimation}\label{sec:firststage}
-To filter out jumps from time series of returns, we implement a POT procedure similarly to the approach in \cite{embrechts2011multivariate} and \cite[Chapter 4]{hainaut2022continuous}. We consider a sample of equally-spaced log-returns observed in the time window $[0,\ T]$.
- The POT procedure labels the log-returns that exceed the threshold as jumps. The underlying assumption is that the continuous part of the price process has normally distributed log-returns which implies that sampled returns, filtered by excluding jumps, have zero skewness and zero excess kurtosis.
+To filter out jumps from time series of returns, we implement a POT procedure similarly to the approach in \cite{embrechts2011multivariate} and \cite[Chapter 4]{hainaut2022continuous}.
+We consider a sample of equally-spaced log-returns observed in the time window $[0,\ T]$.
+The POT procedure labels the log-returns that exceed the threshold as jumps.
+The underlying assumption is that the continuous part of the price process has normally distributed log-returns which implies that sampled returns, filtered by excluding jumps, have zero skewness and zero excess kurtosis.
 
-Let $(X^{(\nu^+,\nu^-)}):=\left\{X_t: \nu^- < X_t < \nu^+\right\}$ the set of log-returns bounded by $\nu^-$ and $\nu^+$.
- The estimate of the thresholds is then given by:
- \begin{align}
+Let $(X^{(\nu^+,\nu^-)}):=\left\{X_t: \nu^- < X_t < \nu^+\right\}$ be the set of log-returns bounded by $\nu^-$ and $\nu^+$.
+The estimate of the thresholds is then given by:
+\begin{equation}
   \left(\widehat\nu^+,\ \widehat\nu^-\right) = \underset{\nu^+, \nu^-}{\text{argmin}}  \left[
     |\text{skew}(X^{(\nu^+,\nu^-)})|+|\text{kurt}(X^{(\nu^+,\nu^-)})|
-    \right],  \end{align}
- where $\text{skew}(X) = |X|^{-1}\sum_{x \in X}(x-\hat \mu_X)^3/\hat \sigma_X^3$,
-       $\text{kurt}(X) = |X|^{-1}\sum_{x \in X}(x-\hat \mu_X)^4/\hat \sigma_X^4 - 3$,
-      $\hat \mu_X$ and $\hat \sigma_X$ are the sample mean and standard deviation, respectively, and $|X|^{-1}$ is the sample size.
+    \right],
+\end{equation}
+where $\text{skew}(X) = |X|^{-1}\sum_{x \in X}(x-\hat \mu_X)^3/\hat \sigma_X^3$, $\text{kurt}(X) = |X|^{-1}\sum_{x \in X}(x-\hat \mu_X)^4/\hat \sigma_X^4 - 3$, $\hat \mu_X$ and $\hat \sigma_X$ are the sample mean and standard deviation, respectively, and $|X|$ is the sample size.
 Given estimated thresholds, we identify the set of positive jump events $\mathcal{J}^+$ and the set of negative jump events $\mathcal{J}^-$ respectively as follows:\footnote{
     If the drift rate $\mu$ could be estimated accurately, one would subtract the daily expected return from the observed jump sizes. However, as estimates of $\mu$ are inherently noisy and unreliable \citep[e.g.][]{Merton1980,Jorion1999,AitSahalia1996}, and further the magnitude relative to expected jump sizes turns out to comparatively small, we set the estimate of $\mu$ to zero. Likewise, if a jump is detected during $\Delta s$, we set the diffusion part to its expectation, i.e., $\Delta W_s=0$.
 }
@@ -620,9 +601,9 @@ We construct the counting processes for positive jumps and for the negative jump
 We denote the corresponding sequences of arrival times of positive jumps $\mathcal{T}^+$, of negative jumps $\mathcal{T}^-$, and an ordered union of jump arrival times $\mathcal{T}^{\pm}$ by:
 \begin{equation}
     \begin{split}
-& \mathcal{T}^+ = \left\{t \in [0,\ T]: X_t \geq \hat \nu^+ \right\} = \left\{T^+_{[1]},\ T^+_{[2]},\ ...,\ T^+_{\widehat{[N^{(1)}]}}\right\},\\
-& \mathcal{T}^- = \left\{t \in [0,\ T]: X_t \leq \hat \nu^- \right\} = \left\{T^-_{[1]},\ T^-_{[2]},\ ...,\ T^-_{\widehat{[N^{(2)}]}}\right\},\\
-& \mathcal{T}^{\pm} = \left\{T^{\pm}_{[1]},\ T^{\pm}_{[2]},\ ...,\ T^{\pm}_{[\widehat{N^{(1)}}+\widehat{N^{(2)}}]}\right\}.
+    & \mathcal{T}^+ = \left\{t \in [0,\ T]: X_t \geq \hat \nu^+ \right\} = \left\{T^+_{[1]},\ T^+_{[2]},\ ...,\ T^+_{\widehat{[N^{(1)}]}}\right\},\\
+    & \mathcal{T}^- = \left\{t \in [0,\ T]: X_t \leq \hat \nu^- \right\} = \left\{T^-_{[1]},\ T^-_{[2]},\ ...,\ T^-_{\widehat{[N^{(2)}]}}\right\},\\
+    & \mathcal{T}^{\pm} = \left\{T^{\pm}_{[1]},\ T^{\pm}_{[2]},\ ...,\ T^{\pm}_{[\widehat{N^{(1)}}+\widehat{N^{(2)}}]}\right\}.
     \end{split}
 \end{equation}
 
@@ -630,19 +611,20 @@ Jumps sizes are independent of other random variables and follow shifted exponen
 Therefore, given the shift parameter estimates $\widehat \nu^+$ and $\widehat \nu^-$ from the POT procedure, the estimators of $\eta^+$ and $\eta^-$ are given by averaging:
 \begin{equation}\label{eq:mean_p_jumps_sizes}
     \begin{split}
-\widehat \eta^+ &= \widehat{N^{(1)}}^{-1} \sum_{j \in \mathcal{J}^+}\left(j - \widehat \nu^+\right),\\
-\widehat \eta^- &= -\widehat{N^{(2)}}^{-1} \sum_{j \in \mathcal{J}^-}\left(j + \widehat \nu^-\right).
+    \widehat \eta^+ &= \widehat{N^{(1)}}^{-1} \sum_{j \in \mathcal{J}^+}\left(j - \widehat \nu^+\right),\\
+    \widehat \eta^- &= \widehat{N^{(2)}}^{-1} \sum_{j \in \mathcal{J}^-}\left(\widehat \nu^- - j\right).
     \end{split}
 \end{equation}
 
 Next, we estimate the parameters of the intensities dynamics via the maximum likelihood estimator (MLE). We deploy a version of the multivariate log-likelihood function documented in \cite{embrechts2011multivariate} as follows:
  \begin{align}
-  \ln L' &= \sum_{T^+ \in \mathcal{T}^+} \ln \lambda^+(T^+-)\varpi^+(J^+(T^+))
-          + \sum_{T^- \in \mathcal{T}^-} \ln \lambda^-(T^--)\varpi^-(J^-(T^-)) \nonumber\\
+  \ln L' &= \sum_{T^+ \in \mathcal{T}^+} \ln \big[\lambda^+(T^+-)\varpi^+(J^+(T^+))\big]
+          + \sum_{T^- \in \mathcal{T}^-} \ln \big[\lambda^-(T^--)\varpi^-(J^-(T^-))\big] \nonumber\\
   &- \int_0^T \lambda^+(t-)\text{d}t
-  - \int_0^T \lambda^-(t-)\text{d}t. %
+  - \int_0^T \lambda^-(t-)\text{d}t.
  \end{align}
-We note that the likelihood takes the left-continuous version (indicated by $T-$) of the intensities processes (see \citep[p. 232]{daley2003introduction}). Since distributions of jump sizes are already estimated throughout the POT procedure using Equation~\eqref{eq:mean_p_jumps_sizes}, we only need a partial likelihood for the intensity processes defined by:
+We note that the likelihood takes the left-continuous version (indicated by $T-$) of the intensities processes (see \citep[p. 232]{daley2003introduction}).
+Since distributions of jump sizes are already estimated through the POT procedure using Equation~\eqref{eq:mean_p_jumps_sizes}, we only need a partial likelihood for the intensity processes defined by:
 \begin{align}
   \ln L = \sum_{T^+ \in \mathcal{T}^+} \ln \lambda^+(T^+-)
   +
@@ -675,19 +657,21 @@ In the event of a negative jump $T^- \in \mathcal{T}^-$, the intensities jump by
 The integrals of the intensities in the partial likelihood Equation~\eqref{eq:likelihood} can be computed as follows:
 \begin{equation}
     \begin{split}
-  \int_0^T\lambda^+(t-)\text{d}t &= \sum_{k=1}^{\widehat{N^{(1)}} + \widehat{N^{(2)}}} \int_{T^{\pm}_{[k-1]}}^{T^\pm_{[k]}}\lambda^+(t-)\text{d}t\\
-  &= \sum_{k=1}^{\widehat{N^{(1)}} + \widehat{N^{(2)}}}
- \theta^+(T_{[k]}^\pm-T_{[k-1]}^\pm)
- +\left(\lambda^+(T_{[k]}^\pm-)-\theta^+\right)\frac{1-e^{-\kappa^+(T_{[k]}^\pm - T_{[k-1]}^\pm)}}{\kappa^+},\\
- \int_0^T\lambda^-(t-)\text{d}t&= \sum_{k=1}^{\widehat{N^{(1)}} + \widehat{N^{(2)}}}
-\theta^-(T_{[k]}^\pm-T_{[k-1]}^\pm)
-+\left(\lambda^-(T_{[k]}^\pm-)-\theta^-\right)\frac{1-e^{-\kappa^-(T_{[k]}^\pm - T_{[k-1]}^\pm)}}{\kappa^-}.
+        \int_0^T\lambda^+(t-)\text{d}t &= \sum_{k=1}^{\widehat{N^{(1)}} + \widehat{N^{(2)}}} \int_{T^{\pm}_{[k-1]}}^{T^\pm_{[k]}}\lambda^+(t-)\text{d}t\\
+        &= \sum_{k=1}^{\widehat{N^{(1)}} + \widehat{N^{(2)}}}
+        \theta^+(T_{[k]}^\pm-T_{[k-1]}^\pm)
+        +\left(\lambda^+(T_{[k]}^\pm-)-\theta^+\right)\frac{1-e^{-\kappa^+(T_{[k]}^\pm - T_{[k-1]}^\pm)}}{\kappa^+},\\
+        \int_0^T\lambda^-(t-)\text{d}t&= \sum_{k=1}^{\widehat{N^{(1)}} + \widehat{N^{(2)}}}
+        \theta^-(T_{[k]}^\pm-T_{[k-1]}^\pm)
+        +\left(\lambda^-(T_{[k]}^\pm-)-\theta^-\right)\frac{1-e^{-\kappa^-(T_{[k]}^\pm - T_{[k-1]}^\pm)}}{\kappa^-}.
     \end{split}
 \end{equation}
 
-Therefore, given a set of model parameters, the intensities and their integrals can be computed quickly in a recursive way starting from time 0. We refer to Section 5.2 of \cite{laub2021elements} and references therein for the method of directly computing the likelihood.
-  We apply a numerical optimiser to obtain estimates of the jump parameters, $\hat \kappa^\pm, \ \hat\theta^\pm, \{\hat \beta_{ij}\}_{i,j=1,2}$, that maximise the likelihood.
-Figure \ref{fig:empirical?intensities} illustrates the estimation procedure applied to BTC daily returns from 2019-05-30 to 2023-10-04. Table \ref{tab:calibrated} shows the parameters calibrated under the measure $\mathbb P$.
+Therefore, given a set of model parameters, the intensities and their integrals can be computed quickly in a recursive way starting from time 0.
+We refer to Section 5.2 of \cite{laub2021elements} and references therein for the method of directly computing the likelihood.
+We apply a numerical optimiser to obtain estimates of the jump parameters, $\hat \kappa^\pm, \ \hat\theta^\pm, \{\hat \beta_{ij}\}_{i,j=1,2}$, that maximise the likelihood.
+Figure \ref{fig:empirical?intensities} illustrates the estimation procedure applied to BTC daily returns from 2019-05-30 to 2023-10-04.
+Table \ref{tab:calibrated} shows the parameters calibrated under the measure $\mathbb P$.
 
 \begin{figure}
     \centering
@@ -698,44 +682,41 @@ Figure \ref{fig:empirical?intensities} illustrates the estimation procedure appl
 
 \begin{table}[t]
     \centering
-\arraycolsep=1.4pt
+    \arraycolsep=1.4pt
 $\begin{array}{lccrcccr}
-      &   \multicolumn{7}{c}{\text{Parameter related to}}\\
+    & \multicolumn{7}{c}{\text{Parameter related to}}\\
     &\multicolumn{3}{c}{\lambda_t^+} &\phantom{\text{test}} & \multicolumn{3}{c}{\lambda_t^-} \\\hline
-&\theta^+&=&5.7702 && \theta^-&=&8.5025\\
-&\kappa^+&=&30.1413&& \kappa^-&=&18.3899\\
-&\beta_{11}&=&174.3495 && \beta_{12}&=&-86.7846\\
-&\beta_{21}&=&106.6187&& \beta_{22}&=&-87.9989\\
-&\eta^+&=&0.0312&& \eta^-&=&0.0341\\
-&\nu^+&=&0.0533&& \nu^-&=&-0.0462\\\hline
-\text{Expected impact from}\\
-\text{positive jump} &&& 14.7356 &&&& 9.0112\\
-\text{negative jump} &&& 6.9655 &&&& 7.063\\
+    &\theta^+&=&5.7702 && \theta^-&=&8.5025\\
+    &\kappa^+&=&30.1413&& \kappa^-&=&18.3899\\
+    &\beta_{11}&=&174.3495 && \beta_{21}&=&106.6187\\
+    &\beta_{12}&=&-86.7846&& \beta_{22}&=&-87.9989\\
+    &\eta^+&=&0.0312&& \eta^-&=&0.0341\\
+    &\nu^+&=&0.0533&& \nu^-&=&-0.0462\\\hline
+    \text{Expected impact from}\\
+    \text{positive jump} &&& 14.7356 &&&& 9.0112\\
+    \text{negative jump} &&& 6.9655 &&&& 7.0630\\
 \end{array}
 $
-    \caption{Calibrated parameters of the jump intensities under $\mathbb P$.}
-    \label{tab:calibrated}
+\caption{Calibrated parameters of the jump intensities under $\mathbb P$.}
+\label{tab:calibrated}
 \end{table}
 
-The joint relevance of the cross-excitation parameters $\beta_{12}$ and $\beta_{21}$ is assessed by a likelihood ratio-test. The null hypothesis $H_0:\ \beta_{12}=\beta_{21}=0$ is rejected against the alternative $H_1:\ (\beta_{12},\beta_{21}) \neq (0,0)$ with a $p$-value of $4.1\cdot 10^{-8}$, where the likelihood-ratio test statistic is calculated from the full sample of BTC returns on the fully calibrated model and a reduced model with $\beta_{12}=\beta_{21}=0$.
+The joint relevance of the cross-excitation parameters $\beta_{12}$ and $\beta_{21}$ is assessed by a likelihood ratio-test.
+The null hypothesis $H_0:\ \beta_{12}=\beta_{21}=0$ is rejected against the alternative $H_1:\ (\beta_{12},\beta_{21}) \neq (0,0)$ with a $p$-value of $4.1\cdot 10^{-8}$, where the likelihood-ratio test statistic is calculated from the full sample of BTC returns on the fully calibrated model and a reduced model with $\beta_{12}=\beta_{21}=0$.
 
 \subsection{Calibration to market implied volatilities}\label{sec:second_stage}
 For every day, given a set of European option prices and corresponding set of implied volatilities, we deduce volatility $\sigma$, and risk premia $\chi^+$ and $\chi^-$ by minimising the mean absolute percentage error (MAPE) as follows:
- \begin{align*}
-  \left(\widehat \sigma,\ \widehat \chi^+,\ \widehat\chi^-\right) = \underset{\sigma,\chi^+,\chi^-} {\text{argmin}}
-  \sum_{i=1}^I
-  w_i \frac{\left|\text{IV}_{\text{market}}\left(\tau_i,\ K_i,\ O_i\right)-\text{IV}_\text{model}\left(\tau_i,\ K_i,\ O_i;\ \sigma,\ \chi^+,\ \chi^-\right)\right|}{\text{IV}_{\text{market}}\left(\tau_i,\ K_i,\ O_i\right)},
- \end{align*}
- where $I$ is the sample size, $w_i$ is the weight applied to the $i^\text{th}$ option,
- $\text{IV}_\text{market}\left(\tau_i,\ K_i,\ O_i\right)$ is the Black-Scholes (BS) implied volatility of the $i^\text{th}$ option with time-to-maturity $\tau_i$, strike $K_i$, and option type $O_i\in \left\{\text{Call},\ \text{Put}\right\}$. Here,
- $\text{IV}_\text{model}\left(\tau_i,\ K_i,\ O_i;\ \sigma,\ \chi^+,\ \chi^-\right)$ is the corresponding BS implied volatility produced by our model given $\sigma$, $\chi^+$, and $\chi^-$.
- We take the market BS vega of each option as weight $w$, thus assigning greater importance to options whose prices are more sensitive to mispricing of implied volatilities.
+\begin{equation*}
+    \left(\widehat \sigma,\ \widehat \chi^+,\ \widehat\chi^-\right) = \underset{\sigma,\chi^+,\chi^-} {\text{argmin}}\sum_{i=1}^I  w_i \frac{\left|\text{IV}_{\text{market}}\left(\tau_i,\ K_i,\ O_i\right)-\text{IV}_\text{model}\left(\tau_i,\ K_i,\ O_i;\ \sigma,\ \chi^+,\ \chi^-\right)\right|}{\text{IV}_{\text{market}}\left(\tau_i,\ K_i,\ O_i\right)},
+\end{equation*}
+where $I$ is the sample size, $w_i$ is the weight applied to the $i^\text{th}$ option, $\text{IV}_\text{market}\left(\tau_i,\ K_i,\ O_i\right)$ is the Black-Scholes (BS) implied volatility of the $i^\text{th}$ option with time-to-maturity $\tau_i$, strike $K_i$, and option type $O_i\in \left\{\text{Call},\ \text{Put}\right\}$.
+Here, $\text{IV}_\text{model}\left(\tau_i,\ K_i,\ O_i;\ \sigma,\ \chi^+,\ \chi^-\right)$ is the corresponding BS implied volatility produced by our model given $\sigma$, $\chi^+$, and $\chi^-$.
+We take the market BS vega of each option as weight $w$, thus assigning greater importance to options whose prices are more sensitive to mispricing of implied volatilities.
 
 The computation of model implied volatilities given $\sigma$, $\chi^+$ and $\chi^-$ consists of the following steps.
 
 \begin{enumerate}
-    \item Compute $\lambda^{\pm,\mathbb{Q}}_t$, $\kappa^{\pm, \mathbb{Q}}$, $\theta^{\pm, \mathbb{Q}}$, $\beta_{ij}^\mathbb{Q}$ for $i,j\in [1,2]$, and $\eta^{\pm, \mathbb{Q}}$ using transformation in Equation~\eqref{eq:mgf_q1}.
-
+    \item Compute $\lambda^{\pm,\mathbb{Q}}_t$, $\theta^{\pm, \mathbb{Q}}$, $\beta_{ij}^\mathbb{Q}$ for $i,j\in \{1,2\}$, and $\eta^{\pm, \mathbb{Q}}$ using the transformation in Equation~\eqref{eq:mgf_q1}.
     \item Apply the MGF under $\mathbb{Q}$ in Equation~\eqref{eq:mgf_q} along with risk-neutral drift $r$ and volatility $\sigma$ to value call and put options using Equation~\eqref{eq:opt1}.
     \item Infer model implied volatilities by inverting the Black-Scholes formula.
 \end{enumerate}
@@ -755,16 +736,16 @@ Throughout, the estimated parameters satisfy condition (C1), so this constraint 
 \centering
 \caption{Calibration results for the BTC option smiles on 2022-06-20.}\label{tab:calibration_params_2022_06_20}
 \begin{tabular}{rrrrrrr}
-\toprule
-ttm days & $\hat{\sigma}$ & $\hat{\chi}^+$ & $\hat{\chi}^-$ & $\hat{\gamma}^+$ & $\hat{\gamma}^-$ & MAPE \% \\
-\midrule
-4   & 0.4392 &  1.7411 & -7.0268 &  0.4406 & -3.3922 & 1.2432 \\
-11  & 0.0500 &  0.7494 & -6.9411 &  0.1788 & -3.3273 & 3.1133 \\
-39  & 0.0909 & -0.9643 & -5.0388 & -0.2088 & -2.0791 & 3.6799 \\
-102 & 0.0300 & -1.8230 & -3.8149 & -0.3766 & -1.4383 & 3.0606 \\
-193 & 0.0276 & -1.4132 & -3.1155 & -0.2985 & -1.1178 & 2.4691 \\
-284 & 0.0279 & -0.9988 & -2.7709 & -0.2158 & -0.9706 & 1.9351 \\
-\bottomrule
+    \toprule
+    ttm days & $\hat{\sigma}$ & $\hat{\chi}^+$ & $\hat{\chi}^-$ & $\hat{\gamma}^+$ & $\hat{\gamma}^-$ & MAPE \% \\
+    \midrule
+    4   & 0.4392 &  1.7411 & -7.0268 &  0.4406 & -3.3922 & 1.2432 \\
+    11  & 0.0500 &  0.7494 & -6.9411 &  0.1788 & -3.3273 & 3.1133 \\
+    39  & 0.0909 & -0.9643 & -5.0388 & -0.2088 & -2.0791 & 3.6799 \\
+    102 & 0.0300 & -1.8230 & -3.8149 & -0.3766 & -1.4383 & 3.0606 \\
+    193 & 0.0276 & -1.4132 & -3.1155 & -0.2985 & -1.1178 & 2.4691 \\
+    284 & 0.0279 & -0.9988 & -2.7709 & -0.2158 & -0.9706 & 1.9351 \\
+    \bottomrule
 \end{tabular}
 \end{table}
 
@@ -776,43 +757,59 @@ ttm days & $\hat{\sigma}$ & $\hat{\chi}^+$ & $\hat{\chi}^-$ & $\hat{\gamma}^+$ &
 \end{figure}
 Figures~\ref{fig:iv_calibration_2022_06_20} and \ref{fig:vol_skew_calibration_2022_06_20} show the model fit on 2022-06-20 across six maturities ranging from 4 to 284 days.
 This date marks a period of particularly pronounced negative implied skewness in the sample.
-The physical measure $\mathbb{P}$ is first estimated from daily BTC log returns over the period 2019-05-30 to 2022-06-20. Conditional on the $\mathbb{P}$-parameters, the risk-neutral parameters $\hat{\sigma}$, $\hat{\chi}^+$, and $\hat{\chi}^-$ are then calibrated to the BTC IV snapshot observed on 2022-06-20 at 9am UTC. Each smile, that is, each maturity slice, is calibrated separately.
+The physical measure $\mathbb{P}$ is first estimated from daily BTC log returns over the period 2019-05-30 to 2022-06-20.
+Conditional on the $\mathbb{P}$-parameters, the risk-neutral parameters $\hat{\sigma}$, $\hat{\chi}^+$, and $\hat{\chi}^-$ are then calibrated to the BTC IV snapshot observed on 2022-06-20 at 9am UTC. Each smile, that is, each maturity slice, is calibrated separately.
 
-The calibration performs reasonably well in the central region of the smile. In Figure~\ref{fig:iv_calibration_2022_06_20}, the model captures the level, curvature, and overall skewness in the near-at-the-money region for all maturities. The short term, in particular the 4-day and 11-day maturities, exhibits a pronounced smile, which is reproduced fairly well near the minimum. The fit remains acceptable at intermediate maturities such as 39 and 102 days.
-The model tends to miss the slope of the smile away from the centre, with the right wing already slightly underestimated at 11 and 39 days. This becomes more visible for the 193- and 284-day maturities, where the model captures the overall level of the smile but not the full steepness of the wings.
+The calibration performs reasonably well in the central region of the smile.
+In Figure~\ref{fig:iv_calibration_2022_06_20}, the model captures the level, curvature, and overall skewness in the near-at-the-money region for all maturities.
+The short term, in particular the 4-day and 11-day maturities, exhibits a pronounced smile, which is reproduced fairly well near the minimum.
+The fit remains acceptable at intermediate maturities such as 39 and 102 days.
+The model tends to miss the slope of the smile away from the centre, with the right wing already slightly underestimated at 11 and 39 days.
+This becomes more visible for the 193- and 284-day maturities, where the model captures the overall level of the smile but not the full steepness of the wings.
 
-Table~\ref{tab:calibration_params_2022_06_20} supports this assessment. The MAPE ranges from $1.24\%$ for the 4-day maturity option to $3.68\%$ for the 39-day maturity options, while the remaining maturities lie mostly between $2\%$ and $3\%$. This is consistent with a calibration that captures the dominant cross-sectional shape of the smile, but does not deliver a uniformly tight fit across the surface. Moreover, the estimated values of $\hat{\chi}^+$, $\hat{\chi}^-$, $\hat{\gamma}^+$, and $\hat{\gamma}^-$ do not display a clear monotone trend or an obvious term-structure pattern across maturities. The parameter estimates vary from one expiry to another, suggesting that the maturity dimension is not governed by a simple, stable structure in this calibration.
+Table~\ref{tab:calibration_params_2022_06_20} supports this assessment.
+The MAPE ranges from $1.24\%$ for the 4-day maturity option to $3.68\%$ for the 39-day maturity options, while the remaining maturities lie mostly between $2\%$ and $3\%$.
+This is consistent with a calibration that captures the dominant cross-sectional shape of the smile, but does not deliver a uniformly tight fit across the surface.
+Moreover, the estimated values of $\hat{\chi}^+$, $\hat{\chi}^-$, $\hat{\gamma}^+$, and $\hat{\gamma}^-$ do not display a clear monotone trend or an obvious term-structure pattern across maturities.
+The parameter estimates vary from one expiry to another, suggesting that the maturity dimension is not governed by a simple, stable structure in this calibration.
 
-Figure \ref{fig:vol_skew_calibration_2022_06_20} reports the ATM volatility skew as defined e.g.\ Section 5 of \cite{dupret2023impact}. The model captures the ATM skews satisfactorily beyond the very short end, but it overstates the skew magnitude for the smallest maturities. For intermediate and longer maturities, the fit becomes materially better and follows the market term structure much more closely. The associated residuals are clearly structured rather than random, with a sign flip across maturity: they are negative at the shortest maturities and positive thereafter. This indicates that the model reproduces the global decay of the ATM skew, but does not fully capture the ultra-short-maturity behaviour. Such a pattern is not unexpected here, since the calibration was performed on implied-volatility smiles with shortest maturity close to one month, so that the short-end skew is not directly pinned down by the calibration data. This is also consistent with the evidence reported in \cite{dupret2023impact}, where the short-maturity ATM skew is shown to be particularly difficult to match with stochastic-volatility models, whereas the fit improves at longer maturities.
+Figure \ref{fig:vol_skew_calibration_2022_06_20} reports the ATM volatility skew as defined e.g.\ Section 5 of \cite{dupret2023impact}.
+The model captures the ATM skews satisfactorily beyond the very short end, but it overstates the skew magnitude for the smallest maturities.
+For intermediate and longer maturities, the fit becomes materially better and follows the market term structure much more closely.
+The associated residuals are clearly structured rather than random, with a sign flip across maturity: they are negative at the shortest maturities and positive thereafter.
+This indicates that the model reproduces the global decay of the ATM skew, but does not fully capture the ultra-short-maturity behaviour.
+Such a pattern is not unexpected here, since the calibration was performed on implied-volatility smiles with shortest maturity close to one month, so that the short-end skew is not directly pinned down by the calibration data.
+This is also consistent with the evidence reported in \cite{dupret2023impact}, where the short-maturity ATM skew is shown to be particularly difficult to match with stochastic-volatility models, whereas the fit improves at longer maturities.
 
 \section{Positive and negative jump risk premia}\label{sec:jumps_premia}
 
 Following the literature on variance risk premia \citep[e.g.][]{Carr2009,bollerslev2009expected,almeida2024risk}, we define jump risk premia as the difference between expected jump sizes under the statistical measure and expected jump sizes under the risk-neutral measure.
 
 \begin{corollary}[Using Proposition \ref{prop:risk-neutralisation}]
-The positive jump risk premium denoted by $\gamma^+_t$ and negative jump risk premium denoted $\gamma^-_t$ are specified by:
+The positive jump risk premium denoted by $\gamma^+_t$ and negative jump risk premium denoted by $\gamma^-_t$ are specified by:
 \begin{align}
     \gamma^+_t & = \lambda^{+, \mathbb{Q}}_t \E^\mathbb{Q}\big(e^{J^{+,\q}}-1\big) -  \lambda^{+}_t \E\big(e^{J^+}-1\big),\label{eq:gamma_p}\\
     \gamma^-_t &= \lambda^{-, \mathbb{Q}}_t \E^\mathbb{Q}\big(e^{J^{-,\q}}-1\big) -  \lambda^{-}_t \E\big(e^{J^-}-1\big)\label{eq:gamma_m}.
 \end{align}
 \end{corollary}
 
-According to the model specification for the price process in Equation~\eqref{eq:dS},
-the terms $\lambda_t^+\E(e^{J^+}-1)$ and $\lambda_t^-\E(e^{J^-}-1)$ are the compensators for positive and negative jumps under statistical measure $\p$, respectively. By Proposition \ref{prop:HawkesUnderQ}, the parameters $\chi^+$ and $\chi^-$ in Equation~\eqref{eq:chi} specify compensators $\lambda^{+, \mathbb{Q}}_t \E^\mathbb{Q}\big(e^{J^{+,\q}}-1\big)$ and $\lambda^{-, \mathbb{Q}}_t \E^\mathbb{Q}\big(e^{J^{-,\q}}-1\big)$ under the risk-neutral measure $\q$. Hereby, the parameters $\chi^+$ and $\chi^-$ are inferred from options data.
+According to the model specification for the price process in Equation~\eqref{eq:dS}, the terms $\lambda_t^+\E(e^{J^+}-1)$ and $\lambda_t^-\E(e^{J^-}-1)$ are the compensators for positive and negative jumps under statistical measure $\p$, respectively.
+By Proposition \ref{prop:HawkesUnderQ}, the parameters $\chi^+$ and $\chi^-$ in Equation~\eqref{eq:chi} specify compensators $\lambda^{+, \mathbb{Q}}_t \E^\mathbb{Q}\big(e^{J^{+,\q}}-1\big)$ and $\lambda^{-, \mathbb{Q}}_t \E^\mathbb{Q}\big(e^{J^{-,\q}}-1\big)$ under the risk-neutral measure $\q$. Hereby, the parameters $\chi^+$ and $\chi^-$ are inferred from options data.
 
-In this construction, the jump risk premia reflect the difference in forward-looking risk preferences inferred from option prices compared to risk preferences inferred from historical price dynamics. Positive $\gamma_t^+$ and negative $\gamma_t^-$ indicate that the market expects higher future jump risk than was observed in the past, and vice versa for negative $\gamma_t^+$ and positive $\gamma_t^-$.
+In this construction, the jump risk premia reflect the difference in forward-looking risk preferences inferred from option prices compared to risk preferences inferred from historical price dynamics.
+Positive $\gamma_t^+$ and negative $\gamma_t^-$ indicate that the market expects higher future jump risk than was observed in the past, and vice versa for negative $\gamma_t^+$ and positive $\gamma_t^-$.
 The jump risk premia are expressed in the same units as the drift rate $\mu$, i.e., as an annualised yield rate.
 
-The separate treatment of positive and negative jumps is motivated by the fact that the market reacts differently to up and down moves in the price process. In particular, the left tail of the risk-neutral distribution is known to be more vulnerable to market downturns than the right tail to market upswings.  This is also seen in the impulse response functions in Section \ref{sec:jumps_premia_evolution} below, where the responses of positive and negative jump risk premia differ in magnitude and speed of decay in impact.
+The separate treatment of positive and negative jumps is motivated by the fact that the market reacts differently to up and down moves in the price process.
+In particular, the left tail of the risk-neutral distribution is known to be more vulnerable to market downturns than the right tail to market upswings.
+This is also seen in the impulse response functions in Section \ref{sec:jumps_premia_evolution} below, where the responses of positive and negative jump risk premia differ in magnitude and speed of decay in impact.
 
 Figure \ref{fig:IV_smiles_varying_gammas} depicts the impact of jump risk premia on the implied volatility profiles of model-generated options with one month to maturity.
 Generally, the magnitude of the jump risk premia is directly correlated with the overall level of model implied volatilities.
 A higher positive jump risk premium and a lower negative jump risk premium contribute to a higher level of model implied volatilities.
-However, as the panel on the top left reveals, the influence of
-$\gamma^+$ is more pronounced on options with a moneyness greater than
-1, predominantly in-the-money (ITM) call options.
+However, as left panel reveals, the influence of $\gamma^+$ is more pronounced on options with a moneyness greater than 1.
 The panel on the right shows the effect of the negative jump risk premium, where one has to bear in mind that a negative $\gamma^-$ indicates that more negative jump activity is expected under $\q$ than under $\p$. In turn, the more negative the $\gamma^-$ is, the higher the level of the model implied volatilities.
-Similarly, this change in $\gamma^-$ shows a stronger impact on options with a moneyness less than 1, typically where the ITM put options are concentrated.
+Similarly, this change in $\gamma^-$ shows a stronger impact on options with a moneyness less than 1.
 
 Figure \ref{fig:RND_variation_under_diff_jump_premia} illustrates the impact of $\gamma^{+}$ and $\gamma^{-}$ on the risk-neutral probability density of one-month log returns. The figure reveals that $\gamma^{+}$ and $\gamma^{-}$ jointly govern the asymmetry and tail thickness of the risk-neutral density, encapsulating the market’s pricing of upward and downward jump risks.
 
@@ -835,16 +832,25 @@ Figure \ref{fig:RND_variation_under_diff_jump_premia} illustrates the impact of 
 
 \section{Empirical Results}\label{sec:results}
 \subsection{Data and empirical study design}
-We study the options market for cryptocurrencies, with its dynamics heavily influenced by sentiment-driven jumps and severe price adjustments. In particular, we consider options on Bitcoin (BTC) which are the most liquid in cryptocurrency derivatives. We gather data on both BTC price and BTC options from Deribit, a crypto derivatives exchange established in June 2016. The exchange offers options and futures trading for both BTC and ETH and provides extensive data on BTC prices and option prices through its API. Deribit's comparatively low fees for market makers contribute to the open interest and transaction volume for options traded on the platform.
+We study the options market for cryptocurrencies, with its dynamics heavily influenced by sentiment-driven jumps and severe price adjustments.
+In particular, we consider options on Bitcoin (BTC) which are the most liquid in cryptocurrency derivatives.
+We gather data on both BTC price and BTC options from Deribit, a crypto derivatives exchange established in June 2016.
+The exchange offers options and futures trading for both BTC and ETH and provides extensive data on BTC prices and option prices through its API.
+Deribit's comparatively low fees for market makers contribute to the open interest and transaction volume for options traded on the platform.
 
-Our sampled BTC price data spans from 2015-12-31 to 2023-10-04 with the sample of BTC opening prices at 9 am UTC. As for the BTC options data, our collection starts from 2019-05-30 to 2023-10-04. The options data consists of 9 am UTC snapshots of the bid and ask IVs of call and put options. We chose to capture these snapshots at 9 am UTC to minimise the impact of market fluctuations that often occur due to the introduction of new options and futures listings at 8 am UTC.
+Our sampled BTC price data spans from 2015-12-31 to 2023-10-04 with the sample of BTC opening prices at 9 am UTC.
+As for the BTC options data, our collection starts from 2019-05-30 to 2023-10-04.
+The options data consists of 9 am UTC snapshots of the bid and ask IVs of call and put options.
+We chose to capture these snapshots at 9 am UTC to minimise the impact of market fluctuations that often occur due to the introduction of new options and futures listings at 8 am UTC.
 
-We split the data into two datasets based on the availability of one-month option data. The first dataset is data observed from 2015-12-31 to 2019-05-29, where 2019-05-30 is the earliest date when 1-month options became available on Deribit. The second dataset is data observed from 2019-05-30 onward.
+We split the data into two datasets based on the availability of one-month option data.
+The first dataset is data observed from 2015-12-31 to 2019-05-29, where 2019-05-30 is the earliest date when 1-month options became available on Deribit.
+The second dataset is data observed from 2019-05-30 onward.
 
 We design the empirical study as follows.
 Initially, we use BTC price data from the first dataset for the estimation of model parameters that are associated with jumps, as described in Section \ref{sec:two_stage}.
 In this stage, we apply POT estimation to filter out arrival times and magnitudes of positive and negative jumps in the BTC price in the testing data.
- In this empirical study, the training data are the daily BTC price observed from 2015-12-31 to 2019-05-29.
+In this empirical study, the training data are the daily BTC price observed from 2015-12-31 to 2019-05-29.
 From the time series of BTC price, we compute the jump intensities for the training data, and then generalise the computation of intensities to the testing data based on the estimated model parameters.
 The model parameters are held fixed to infer jump intensities to enforce no look-ahead bias in our empirical results.
 
@@ -858,8 +864,18 @@ We visually assess the goodness of fit of our model to the BTC price dynamics th
  $\int_{T^+_{[k-1]}}^{T^+_{[k]}}\lambda^+_s \text{d}s$ for $k = 1,2,...,N^{(1)}$ and $\int_{T^-_{[k-1]}}^{T^-_{[k]}}\lambda^-_s \text{d}s$ for $k = 1,2,..., N^{(2)}$, where $N^{(1)}$ and $N^{(2)}$ are the numbers of positive and negative jumps observed until time $T$.
 Appendix \ref{sec:QQplot} provides further details of this approach.
 
-Figure \ref{fig:QQPlot_lambdas} presents the Q-Q plot of the model estimates. Model parameters are estimated from 2015-12-31 to 2019-05-29, as mentioned above. These estimates are applied to transform the jumps arrival times of the whole dataset from 2015-12-31 to 2023-10-04. In the Q-Q plots, data points from the first dataset are marked by circles, data points from the testing data are marked by crosses. The model estimates fit reasonably well for most of the negative jumps inter-arrival times.
-While the model also fits most positive-jump inter-arrival times reasonably well, the Q-Q plot reveals a noticeable upper-tail deviation, with overestimation for theoretical quantiles above approximately 3. Many of these deviations arise in the out-of-sample period after 2019-05-30. One possible explanation is that upward BTC jumps are harder to predict than downward jumps. \citet{Zhang2023} show that self-excitation in Bitcoin returns is stronger for bad (negative) jumps than for good (positive) jumps, while \citet{SaefEtAl2024} documents that negative jumps are more prevalent and exhibit stronger temporal clustering in cryptocurrency markets, especially for Bitcoin. This suggests that negative jumps are easier to capture with parameters estimated from a historical training sample, whereas positive jumps may be more sensitive to the choice of estimation window and jump-identification procedure. To improve the calibration quality, a natural improvement is to calibrate the model more frequently. Relatedly, the positive-jump component can be re-estimated using rolling or expanding windows, and greater weight could be assigned to recent observations when inferring positive-jump intensities.
+Figure \ref{fig:QQPlot_lambdas} presents the Q-Q plot of the model estimates.
+Model parameters are estimated from 2015-12-31 to 2019-05-29, as mentioned above.
+These estimates are applied to transform the jumps arrival times of the whole dataset from 2015-12-31 to 2023-10-04.
+In the Q-Q plots, data points from the first dataset are marked by circles, data points from the testing data are marked by crosses.
+The model estimates fit reasonably well for most of the negative jumps inter-arrival times.
+While the model also fits most positive-jump inter-arrival times reasonably well, the Q-Q plot reveals a noticeable upper-tail deviation, with overestimation for theoretical quantiles above approximately 3.
+Many of these deviations arise in the out-of-sample period after 2019-05-30.
+One possible explanation is that upward BTC jumps are harder to predict than downward jumps.
+\citet{Zhang2023} show that self-excitation in Bitcoin returns is stronger for bad (negative) jumps than for good (positive) jumps, while \citet{SaefEtAl2024} documents that negative jumps are more prevalent and exhibit stronger temporal clustering in cryptocurrency markets, especially for Bitcoin.
+This suggests that negative jumps are easier to capture with parameters estimated from a historical training sample, whereas positive jumps may be more sensitive to the choice of estimation window and jump-identification procedure.
+To improve the calibration quality, a natural improvement is to calibrate the model more frequently.
+Relatedly, the positive-jump component can be re-estimated using rolling or expanding windows, and greater weight could be assigned to recent observations when inferring positive-jump intensities.
 
 \begin{figure}
     \caption{
@@ -872,35 +888,21 @@ While the model also fits most positive-jump inter-arrival times reasonably well
     \end{center}
   \end{figure}
 
-  {
 \subsection{Verification of conditions (C1)--(C3) on the calibration sample}
 \label{sec:verif}
 
-Conditions (C1) and (C2) depend on the calibrated risk-premium pair
-$(\chi^{+}_{t_k},\chi^{-}_{t_k})$ and are verified on each of the $K=1588$ calibration dates in the
-sample (2019-05-30 to 2023-10-04); the calibrated premia span $\chi^{+}\in[-32.1,8.7]$ and
-$\chi^{-}\in[-11.3,29.4]$ (medians $-1.2$ and $-1.3$).
+Conditions (C1) and (C2) depend on the calibrated risk-premium pair $(\chi^{+}_{t_k},\chi^{-}_{t_k})$ and are verified on each of the $K=1588$ calibration dates in the sample (2019-05-30 to 2023-10-04); the calibrated premia span $\chi^{+}\in[-32.1,8.7]$ and $\chi^{-}\in[-11.3,29.4]$ (medians $-1.2$ and $-1.3$).
 
-\emph{(C1) admissibility.} The margins $m^{+}_{t_k}:=1-\eta^{+}\chi^{+}_{t_k}$ and
-$m^{-}_{t_k}:=1+\eta^{-}\chi^{-}_{t_k}$ are strictly positive on \emph{every} date, with smallest
-values $\min_k m^{+}_{t_k}=0.73$ and $\min_k m^{-}_{t_k}=0.62$. By
-Proposition~\ref{prop:true_mg} and Remark~\ref{remark:6.3} this alone secures the true-martingale property of
-$M$ --- and hence the validity of the measure change and of the option-pricing formula --- on the
-entire sample.
-Condition (C3) therefore needs no separate diagnostic: it follows from (C1)
-(Remark~\ref{remark:6.3}), and is corroborated by the integration of the $R^{*}$-system~\eqref{eq:Rstar} without
-explosion at every date during pricing.
+\emph{(C1) admissibility.} The margins $m^{+}_{t_k}:=1-\eta^{+}\chi^{+}_{t_k}$ and $m^{-}_{t_k}:=1+\eta^{-}\chi^{-}_{t_k}$ are strictly positive on \emph{every} date, with smallest values $\min_k m^{+}_{t_k}=0.73$ and $\min_k m^{-}_{t_k}=0.62$.
+By Proposition~\ref{prop:true_mg} and Remark~\ref{remark:6.3} this alone secures the true-martingale property of $M$ --- and hence the validity of the measure change and of the option-pricing formula --- on the entire sample.
+Condition (C3) therefore needs no separate diagnostic: it follows from (C1) (Remark~\ref{remark:6.3}), and is corroborated by the integration of the $R^{*}$-system~\eqref{eq:Rstar} without explosion at every date during pricing.
 
-\emph{(C2) $\q$-stationarity.} We compute the spectral abscissa $s(\Phi^{\q}_{t_k})$ of the risk-neutral first-moment matrix in condition (C2), evaluated at the date-$t_k$ calibrated parameters. The
-condition $s(\Phi^{\q}_{t_k})<0$ holds on $1459$ of the $1588$ dates ($91.9\%$). The $129$
-exceedances are concentrated in the elevated-sentiment regime of 2021 ($21.9\%$ of that year) and
+\emph{(C2) $\q$-stationarity.} We compute the spectral abscissa $s(\Phi^{\q}_{t_k})$ of the risk-neutral first-moment matrix in condition (C2), evaluated at the date-$t_k$ calibrated parameters.
+The condition $s(\Phi^{\q}_{t_k})<0$ holds on $1459$ of the $1588$ dates ($91.9\%$).
+The $129$ exceedances are concentrated in the elevated-sentiment regime of 2021 ($21.9\%$ of that year) and
 arise when the calibrated premia are large enough that the risk-neutral self-excitation of one jump
-type exceeds its mean-reversion rate, rendering the $\q$-intensities locally non-stationary. As
-emphasised in Remark~\ref{remark:6.2}, (C2) governs first-order stationarity of the intensities under $\q$ ---
-relevant for unconditional and long-horizon $\q$-moments --- and is \emph{not} required for the
-martingale property: on these dates the measure change is still admissible by (C1) and $M$ is still a
-true martingale by (C3). Table~\ref{tab:verification} reports the minimum, median and maximum of the three
-diagnostics across all dates.
+type exceeds its mean-reversion rate, rendering the $\q$-intensities locally non-stationary.
+As emphasised in Remark~\ref{remark:6.2}, (C2) governs first-order stationarity of the intensities under $\q$ --- relevant for unconditional and long-horizon $\q$-moments --- and is \emph{not} required for the martingale property: on these dates the measure change is still admissible by (C1) and $M$ is still a true martingale by (C3). Table~\ref{tab:verification} reports the minimum, median and maximum of the three diagnostics across all dates.
 
 \begin{table}[h!]
 \centering\small
@@ -920,15 +922,18 @@ Remark~\ref{remark:6.2}, do not affect the martingale property.
 \href{https://github.com/QuantLet/HJP/tree/main/codes/calibration_diagnostic}{\includegraphics[height=\baselineskip]{figures/qletlogo_tr.png}calibration\_diagnostic}}
 \label{tab:verification}
 \end{table}
-}
 
 \subsection{Evolution of jump risk  premia} \label{sec:jumps_premia_evolution}
 
 The dynamics of jump risk premia, computed using Equations~\eqref{eq:gamma_p} and \eqref{eq:gamma_m}, from 2019-05-30 to 2023-10-04 are illustrated in Figure \ref{fig:jps}.
 Overall, the jump risk premia vary strongly over time, while showing a tendency to mean-revert to a mean close to zero. In addition,
-the negative jump risk premium fluctuates in the same direction as the positive jump risk premium, but with a stronger magnitude. This co-movement suggests the time-varying skewness observed in option prices. When jump risk premia are negative and put options have a higher demand than call options, the implied volatility skew becomes left-skewed compared to the skew inferred by the statistical measure, and vice versa.
+the negative jump risk premium fluctuates in the same direction as the positive jump risk premium, but with a stronger magnitude.
+This co-movement suggests the time-varying skewness observed in option prices. When jump risk premia are negative and put options have a higher demand than call options, the implied volatility skew becomes left-skewed compared to the skew inferred by the statistical measure, and vice versa.
 
-Although \cite{Bollerslev2011}'s data and methodology differ significantly from ours, their findings are in line with our results. Using high-frequency data and a model-free approach to decompose volatility into continuous and jump components, they found that investors demand a significantly higher premium for downside jump risk than for upside jump risk. This asymmetry supports our observation that negative jump risk premia tend to have a greater magnitude than positive premia. When pricing longer-dated options, the extremely high jump risk premia are not expected to last very long due to the mean reversion of jump intensities.
+Although \cite{Bollerslev2011}'s data and methodology differ significantly from ours, their findings are in line with our results.
+Using high-frequency data and a model-free approach to decompose volatility into continuous and jump components, they found that investors demand a significantly higher premium for downside jump risk than for upside jump risk.
+This asymmetry supports our observation that negative jump risk premia tend to have a greater magnitude than positive premia.
+When pricing longer-dated options, the extremely high jump risk premia are not expected to last very long due to the mean reversion of jump intensities.
 
 A significant peak in premia was observed on 2021-01-16, building on the increase that started in early October 2020, a period marked by heightened institutional activity and a series of all-time high break-outs for BTC price.
 The troughs and the market situations during the time include the following (i) 2020-03-22: COVID-19 outbreak starting in March 2020; (ii) 2021-05-27: environmental concerns over Bitcoin mining; (iii) 2022-06-20: $40\%$ decline in BTC caused by hawkish interest rate policy of the U.S. Federal Reserve amid high inflation rates; (iv) 2022-11-15: the FTX crisis and subsequent crash of cryptocurrencies.
@@ -1036,7 +1041,7 @@ A similar pattern is noted in Regression V.
 When the funding rate is included in the Regression V, the coefficient of negative jump risk premium slightly diminishes while remaining significant, but
 the coefficient of positive jump risk premium halves and becomes statistically insignificant.
 The inclusion of the average funding rate improves the adjusted $R^2$ to 28\%.
-These improvements value of $R^2$ confirm that the number of jumps and the average funding rate provide additional information to explain the level of BTC futures cost-of-carry in addition to the jump risk premia.
+These improvements in $R^2$ confirm that the number of jumps and the average funding rate provide additional information to explain the level of BTC futures cost-of-carry in addition to the jump risk premia.
 However, the shrinkage of the magnitudes and loss in statistical significance observed from the coefficients are probably due to the correlation between the variables.
 Empirically, the correlation between the positive jump risk premium and the funding rate is around $36.7\%$; the correlation between the negative jump risk premium and the number of negative jumps is around $-24\%$.
 
@@ -1060,7 +1065,7 @@ In the spirit of \cite{carr1998towards} who quantify the return variance risk pr
 All strategies are written on options expiring on the subsequent Friday at 8am UTC.
 As both positive and negative jump risk premia are observed, we define simple trading signals as follows: A positive risk premium for positive jumps, which means that the market prices call options higher than implied by the historical measure, is considered an opportunity to sell call options and call spreads.
 The trading decision is similar for put options and put spreads when observing a negative risk premium on negative jumps.
-For portfolios involving straddle and strangles, which are combinations of call and put options, the trading strategy is to sell them if at least one of the risk premia is ``active'' in the sense described previously.
+For portfolios involving straddles and strangles, which are combinations of call and put options, the trading strategy is to sell them if at least one of the risk premia is ``active'' in the sense described previously.
 The trading signals for all strategies are determined on each Friday at 9am UTC, and if active, the position is created (and delta-hedged with hourly rebalancing) until expiry the following Friday. Long positions in calls and puts are not entered if the jump risk premia are ``reversed'' due to the loss in time value of the options (negative theta).
 
 Using \cite{bakshi2003delta}'s empirical methodology, we investigate the relationship between jump risk premia as defined above and one-week-ahead returns of the option strategy portfolios.
@@ -1165,7 +1170,7 @@ we leave an extension to time-varying dynamics of model risk premium parameters 
 \section*{Acknowledgments}
 We thank the anonymous reviewers for their thoughtful comments and valuable suggestions, which have helped improve the paper.
 
-\bibliographystyle{plainnat}
+\bibliographystyle{chicago}
 \bibliography{finance} %
 
 \newpage
@@ -1268,7 +1273,7 @@ This means that if the mean reverting rates $\kappa^+$ and $\kappa^-$ are larger
 The asymptotic covariance matrix of the intensity vector $(\lambda^+_t, \lambda^-_t)^\top$
 satisfies a continuous-time Lyapunov equation.
 Define the second-moment vector
-\[\mathbf{m}_t = \big(\E[(\lambda^+_t)^2|\mathcal{F}_s],\, \E[\lambda^+_t\lambda^-_t|\mathcal{F}_s],\, \E[(\lambda^-_t)^2|\mathcal{F}_s]\big)^\top.\]
+$\mathbf{m}_t = \big(\E[(\lambda^+_t)^2|\mathcal{F}_s],\, \E[\lambda^+_t\lambda^-_t|\mathcal{F}_s],\, \E[(\lambda^-_t)^2|\mathcal{F}_s]\big)^\top$.
 Its dynamics are governed by a linear ODE of the form
 \begin{align*}
 \frac{\dd \mathbf{m}_t}{\dd t} = \Psi\, \mathbf{m}_t + \mathbf{h}_t,
@@ -1290,9 +1295,11 @@ so the first-order stationarity conditions in~\eqref{eq:constraints} are suffici
 
 \subsection{Proof of Proposition \ref{prop:MGF}}
 \label{proof:prop:MGF}
-$\left.\right.$\\
+
 Let
-\[G(t,X_t,\lambda_t^+,\lambda_t^-)=\E\left(\exp(\omega X_T + \omega^+\lambda^+_T + \omega^-\lambda^-_T)\big|X_t, \lambda^+_t, \lambda^-_t\right).\]
+\[
+G(t,X_t,\lambda_t^+,\lambda_t^-)=\E\left(\exp(\omega X_T + \omega^+\lambda^+_T + \omega^-\lambda^-_T)\big|X_t, \lambda^+_t, \lambda^-_t\right).
+\]
 The process $(G(t,X_t, \lambda_t^+, \lambda_t^-))_{t\geq 0}$ is a (Doob-L\'evy) martingale (see e.g.\ Theorem 2.31 of \cite{Klebaner2005}).
 By the predictable It\^o formula (e.g.\ Sections 10.2 and 8.4.3 of \citep{jeanblanc2009mathematical}) and the martingale property of $G$,
 \begin{align} \label{eq:drift_G}
@@ -1318,7 +1325,7 @@ Inserting the partial derivatives into Equation~\eqref{eq:drift_G},
       &+\lambda^+_t\left[\int_\mathbb{R}G(t, X_t+j^+, \lambda_t^+ +\beta_{11}j^+, \lambda_t^- +\beta_{21}j^+) \varpi^+(j^+)\dd j^+ - G(t,X_t, \lambda_t^+, \lambda_t^-)\right]\\
       &+\lambda^-_t\left[\int_\mathbb{R}G(t, X_t+j^-, \lambda_t^+ +\beta_{12}j^-, \lambda_t^- +\beta_{22}j^-) \varpi^-(j^-)\dd j^- - G(t,X_t, \lambda_t^+, \lambda_t^-)\right].
 \end{align*}
-Grouping terms by the state variables and dividing both sides by $G$ (recall $G>0$) gives,
+Grouping terms by the state variables and dividing both sides by $G$ (recall $G\not=0$) gives,
 \begin{align*}
     0 &= A_t + \mu B + \frac{\sigma^2}{2}\left(B^2-B\right) + \kappa^+\theta^+C + \kappa^-\theta^-D\\
       &+ B_t X_t \\
@@ -1326,14 +1333,14 @@ Grouping terms by the state variables and dividing both sides by $G$ (recall $G>
       &+ \lambda_t^-\left[\mathcal{L}^{(-)}(-B-C\beta_{12}-D\beta_{22})-1+D_t- \E(e^{J^-}-1)B - \kappa^-D\right],
 \end{align*}
 with $\mathcal{L}^{(+)}$ and $\mathcal{L}^{(-)}$ the MGFs of positive and negative jump sizes, cf.\ Equations~\eqref{eq:L_p} and \eqref{eq:L_m}.
-The above equation holds for all values of the state variables, $x, \lambda^+, \lambda^-$, so the following system of PDEs must hold
+The above equation holds for all values of the state variables, $x, \lambda^+, \lambda^-$, so the following system of ODEs must hold
 \begin{align*}
     0 &= A_t + \mu B + \frac{\sigma^2}{2}\left(B^2-B\right) + \kappa^+\theta^+C + \kappa^-\theta^-D\\
     0 &= B_t  \\
     0 &= \mathcal{L}^{(+)}(-B-C\beta_{11}-D\beta_{21})-1+\partial_t C - \E(e^{J^+}-1)B - \kappa^+C\\
     0 &= \mathcal{L}^{(-)}(-B-C\beta_{12}-D\beta_{22})-1+\partial_t D - \E(e^{J^-}-1)B - \kappa^-D.
 \end{align*}
-The solution of the above system of PDEs is, for $t\geq 0$
+The solution of the above system of ODEs is, for $t\geq 0$
 \begin{align*}
     A_t(t,T) &= - \mu \omega - \frac{\sigma^2}{2}\left(\omega^2-\omega\right) - \kappa^+\theta^+C(t,T) - \kappa^-\theta^-D(t,T)\\
     B_t(t,T) &= 0,\\
@@ -1369,9 +1376,9 @@ with dynamics
     t + \chi^- J^-\, \dd N_t^{(2)} \\%
     & \phantom{=\,} + q_2(\xi^+,\xi^-)\, \dd t - \frac{1}{2}\varphi(t)^2\, \dd t - \varphi(t)\, \dd W_t.
 \end{align*}
-    Denote the random measures of $J^\pm$ by $\Xi^\pm$, so that $J^+=\int_0^\infty \Xi^+(\dd z)$ and $J^-=\int_{-\infty}^0 \Xi^-(\dd z)$. Applying Ito's Lemma for semimartingales \citep[e.g.\ Section 8.10 of][]{Klebaner2005} to $M_t$ gives
+    Denote the random measures of $J^\pm$ by $\Xi^\pm$, so that $J^+=\int_0^\infty z\,\Xi^+(\dd z)$ and $J^-=\int_{-\infty}^0 z\,\Xi^-(\dd z)$. Applying Ito's Lemma for semimartingales \citep[e.g.\ Section 8.10 of][]{Klebaner2005} to $M_t$ gives
 \begin{multline*}
-    \dd M_t = M_{t-}\, \dd m_t + \frac{1}{2} M_t \, \dd[m_t, m_t] \\%
+    \dd M_t = M_{t-}\, \dd m_t + \frac{1}{2} M_t \,  \dd[m,m]^c_t \\%%
     + M_{t-} \int_0^\infty
             \left(\e^{\chi^+ z} - 1 - \chi^+ z\right) \Xi^+(\dd z)\, \dd
             N_t^{(1)} %
@@ -1456,23 +1463,23 @@ Grouping terms by the state variables, $m$, $\lambda^+$, and $\lambda^-$,
     0 &= A_t + \frac{1}{2}\varphi^2(t)(E^2-E) +\kappa^+\theta^+\mathcal{L}^{(+)}(-\chi^+)C + \kappa^-\theta^-\mathcal{L}^{(-)}(-\chi^-)D\\
     &+ E_t\, m\\
     &+\lambda^+\left[\mathcal{L}^{(+)}(-C\mathcal{L}^{(+)}(-\chi^+)\beta_{11}-D\mathcal{L}^{(-)}(-\chi^-)\beta_{21}-E\chi^+)-1\right.\\
-    &\qquad\left. + C_t\,  \mathcal{L}^{(+)}(-\chi^+)-q^+_1(\xi^+)\kappa^+-\kappa^+C\mathcal{L}^{(+)}(-\chi^+)\right]\\
+    &\qquad\left.{}+ C_t\,  \mathcal{L}^{(+)}(-\chi^+)-q^+_1(\xi^+)\kappa^+-\kappa^+C\mathcal{L}^{(+)}(-\chi^+)\right]\\
     &+\lambda^-\left[\mathcal{L}^{(-)}(-C\mathcal{L}^{(+)}(-\chi^+)\beta_{12}-D\mathcal{L}^{(-)}(-\chi^-)\beta_{22}-E\chi^-)-1\right.\\
-    &\qquad\left. + D_t\, \mathcal{L}^{(-)}(-\chi^-)-q^-_1(\xi^-)\kappa^--\kappa^-D\mathcal{L}^{(-)}(-\chi^-)\right]
+    &\qquad\left.{}+ D_t\, \mathcal{L}^{(-)}(-\chi^-)-q^-_1(\xi^-)\kappa^--\kappa^-D\mathcal{L}^{(-)}(-\chi^-)\right]
  \end{align*}
 As the above equation holds for all values of $m$, $\lambda^+$ and $\lambda^-$, we infer
 \begin{align*}
     \partial_t A(t,T) &= -\kappa^+\theta^+\mathcal{L}^{(+)}(-\chi^+)C(t,T) - \kappa^-\theta^-\mathcal{L}^{(-)}(-\chi^-)D(t,T)\\
     \partial_t C(t,T) &= -\frac{\mathcal{L}^{(+)}(-C(t,T)\mathcal{L}^{(+)}(-\chi^+)\beta_{11} - D(t,T)\mathcal{L}^{(-)}(-\chi^-)\beta_{21}-\chi^+)}{\mathcal{L}^{(+)}(-\chi^+)}\\
-    &\quad +\frac{1+q^+_1(\xi^+)\kappa^+}{\mathcal{L}^{(+)}(-\chi^+)}+\kappa^+C(t,T),\\
+    &\qquad {}+\frac{1+q^+_1(\xi^+)\kappa^+}{\mathcal{L}^{(+)}(-\chi^+)}+\kappa^+C(t,T),\\
     \partial_t D(t,T) &= -\frac{\mathcal{L}^{(-)}(-C(t,T)\mathcal{L}^{(+)}(-\chi^+)\beta_{12} - D(t,T)\mathcal{L}^{(-)}(-\chi^-)\beta_{22}-\chi^-)}{\mathcal{L}^{(-)}(-\chi^-)}\\
-    &\quad +\frac{1+q^-_1(\xi^-)\kappa^-}{\mathcal{L}^{(-)}(-\chi^-)}+\kappa^-D(t,T),\\
+    &\qquad {}+\frac{1+q^-_1(\xi^-)\kappa^-}{\mathcal{L}^{(-)}(-\chi^-)}+\kappa^-D(t,T),\\
     \partial_t E(t,T) &= 0.
 \end{align*}
-The terminal conditions are $A(T,T)=0,\ C(T,T)=\omega^+,\ D(T,T)=\omega^-,\text{ and} E(T,T)=1$.
+The terminal conditions are $A(T,T)=0,\ C(T,T)=\omega^+,\ D(T,T)=\omega^-,\text{ and } E(T,T)=1$.
 
-The first term of $\partial_t C$, $\frac{\mathcal{L}^{(+)}(-C(t,T)\mathcal{L}^{(+)}(-\chi^+)\beta_{11} - D(t,T)\mathcal{L}^{(-)}(-\chi^-)\beta_{21}-\chi^+)}{\mathcal{L}^{(+)}(-\chi^+)}$, is in fact an Esscher transform applied to the positive jump size density $\varpi^+$ with $-\chi^+$ as the Esscher parameter (A general form of Esscher transform can be found in Equation~(2.6) of \cite{gerber1995option}.).
-Similarly, the first term of $\partial_t D$ is an Esscher transform to the negative jump size density with $-\chi^-$ as the Esscher parameter.
+The first term of $\partial_t C$, $\frac{\mathcal{L}^{(+)}(-C(t,T)\mathcal{L}^{(+)}(-\chi^+)\beta_{11} - D(t,T)\mathcal{L}^{(-)}(-\chi^-)\beta_{21}-\chi^+)}{\mathcal{L}^{(+)}(-\chi^+)}$, is in fact an Esscher transform applied to the positive jump size density $\varpi^+$ with $\chi^+$ as the Esscher parameter (A general form of Esscher transform can be found in Equation~(2.6) of \cite{gerber1995option}.).
+Similarly, the first term of $\partial_t D$ is an Esscher transform to the negative jump size density with $\chi^-$ as the Esscher parameter.
 We denote the transformed MGFs of the jump sizes as
 \begin{align*}
     \mathcal{L}^{(+), \mathbb{Q}}(x) &\overset{\text{def}} = \frac{\mathcal{L}^{(+)}(x-\chi^+)}{\mathcal{L}^{(+)}(-\chi^+)} \text{, and }\\
@@ -1488,8 +1495,8 @@ To summarise,
 
 Next, we work out the Esscher transformed densities of the jump sizes (see Equation~(2.5) of \cite{gerber1995option}),
 \begin{align*}
-    \varpi^{+,\mathbb{Q}}(j) \overset{\text{def}}= \frac{e^{-\chi^+ j}\varpi^{+}(j)}{\int_\mathbb{R} e^{-\chi^+ y}\varpi^+(y) \text{d}y} &= \frac{1}{\eta^{+, \mathbb{Q}}}\exp\left(-\frac{1}{\eta^{+, \mathbb{Q}}}(j-\nu^+)\right)\mathbbm{1}_{\{j > \nu^+\}}\\
-    \varpi^{-,\mathbb{Q}}(j) \overset{\text{def}}= \frac{e^{-\chi^- j}\varpi^{-}(j)}{\int_\mathbb{R} e^{-\chi^- y}\varpi^-(y) \text{d}y}&= \frac{1}{\eta^{-, \mathbb{Q}}}\exp\left(\phantom{-}\frac{1}{\eta^{-, \mathbb{Q}}}(j-\nu^-)\right)\mathbbm{1}_{\{j < \nu^-\}},
+    \varpi^{+,\mathbb{Q}}(j) \overset{\text{def}}= \frac{e^{\chi^+ j}\varpi^{+}(j)}{\int_\mathbb{R} e^{\chi^+ y}\varpi^+(y) \text{d}y} &= \frac{1}{\eta^{+, \mathbb{Q}}}\exp\left(-\frac{1}{\eta^{+, \mathbb{Q}}}(j-\nu^+)\right)\mathbbm{1}_{\{j > \nu^+\}}\\
+    \varpi^{-,\mathbb{Q}}(j) \overset{\text{def}}= \frac{e^{\chi^- j}\varpi^{-}(j)}{\int_\mathbb{R} e^{\chi^- y}\varpi^-(y) \text{d}y}&= \frac{1}{\eta^{-, \mathbb{Q}}}\exp\left(\phantom{-}\frac{1}{\eta^{-, \mathbb{Q}}}(j-\nu^-)\right)\mathbbm{1}_{\{j < \nu^-\}},
 \end{align*}
 where
 \begin{align*}
@@ -1501,17 +1508,17 @@ where
 
 To summarise the parameter changes, the MGF of the jump intensities under the measure $\mathbb{Q}$ is
 \begin{align*}
-    \E^\mathbb{Q}\left(e^{\omega^+\lambda^+_T + \omega^-\lambda^-_T}|\mathcal{F}_t\right)
+    \E^\mathbb{Q}\left(e^{\omega^+\lambda^{+,\q}_T + \omega^-\lambda^{-,\q}_T}|\mathcal{F}_t\right)
     &= \exp\left(A(t,T) + C(t,T)\mathcal{L}^{(+)}(-\chi^+)\lambda^+_t+ D(t,T)\mathcal{L}^{(-)}(-\chi^-)\lambda^-_t\right)\\
     &= \exp\left(A(t,T) + C(t,T)\lambda^{+, \mathbb{Q}}_t+ D(t,T)\lambda^{-, \mathbb{Q}}_t\right),
 \end{align*}
-where the function $A, C$ and $D$ solve the following system of PDEs
+where the function $A, C$ and $D$ solve the following system of ODEs
 \begin{align*}
     \partial_t A(t,T) &= -\kappa^+\theta^+\mathcal{L}^{(+)}(-\chi^+)C(t,T)-\kappa^-\theta^-\mathcal{L}^{(-)}(-\chi^-)D(t,T), &A(T,T)&=0\\
     \partial_t C(t,T) &= -\mathcal{L}^{(+),\mathbb{Q}}(-C(t,T)\mathcal{L}^{(+)}(-\chi^+)\beta_{11}-D(t,T)\mathcal{L}^{(-)}(-\chi^-)\beta_{21})\\
-    &\quad+1 + \kappa^+C(t,T),&C(T,T)&=\omega^+\\
+    &\qquad {}+1 + \kappa^+C(t,T),&C(T,T)&=\omega^+\\
     \partial_t D(t,T) &= -\mathcal{L}^{(-),\mathbb{Q}}(-C(t,T)\mathcal{L}^{(+)}(-\chi^+)\beta_{12}-D(t,T)\mathcal{L}^{(-)}(-\chi^-)\beta_{22})\\
-    &\quad+1 + \kappa^-D(t,T),&D(T,T)&=\omega^-.
+    &\qquad {}+1 + \kappa^-D(t,T),&D(T,T)&=\omega^-.
 \end{align*}
 By comparing the above MGF under $\mathbb{Q}$ to the MGF under $\mathbb{P}$ in Proposition \ref{prop:MGF} (when $\omega=0$), we conclude that the measure change
 \begin{itemize}
@@ -1538,10 +1545,10 @@ By Ito's lemma and martingale property of conditional expectation,
     &-\sigma\varphi(t)\partial^2_{xm}H\\
     &+\kappa^+(\theta^+-\lambda^+)\partial_{\lambda^+} H
      +\kappa^-(\theta^--\lambda^-)\partial_{\lambda^-} H\\
-    &+\lambda^+ \left[\int_\mathbb{R}H(t, \omega^+, \omega^-; \lambda^++\beta_{11}j^+, \lambda^-+\beta_{21}j^+, m+\chi^+j^+, T)\varpi^+(j^+)\dd j^+\right.\\
-    &\qquad\left. - H(t, \omega^+, \omega^-; \lambda^+, \lambda^-, m, T)\right]\\
-    &+\lambda^- \left[\int_\mathbb{R}H(t, \omega^+, \omega^-; \lambda^++\beta_{12}j^-, \lambda^-+\beta_{22}j^-, m+\chi^-j^-, T)\varpi^-(j^-)\dd j^-\right.\\
-    &\qquad\left. - H(t, \omega^+, \omega^-; \lambda^+, \lambda^-, m, T)\right].
+    &+\lambda^+ \left[\int_\mathbb{R}H(t, \omega; x+j^+, \lambda^++\beta_{11}j^+, \lambda^-+\beta_{21}j^+, m+\chi^+j^+, T)\varpi^+(j^+)\dd j^+\right.\\
+    &\qquad\left.{}-H(t, \omega; x, \lambda^+, \lambda^-, m, T)\right]\\
+    &+\lambda^- \left[\int_\mathbb{R}H(t, \omega; x+j^-, \lambda^++\beta_{12}j^-, \lambda^-+\beta_{22}j^-, m+\chi^-j^-, T)\varpi^-(j^-)\dd j^-\right.\\
+    &\qquad\left.{}-H(t, \omega; x, \lambda^+, \lambda^-, m, T)\right].
 \end{align*}
 By the first martingale condition of process $(M_t)_{t\geq 0}$, Equation~\eqref{eq:M1}, we simplify the above equation:
 \begin{align}
@@ -1552,15 +1559,15 @@ By the first martingale condition of process $(M_t)_{t\geq 0}$, Equation~\eqref{
      -\sigma\varphi(t)\partial^2_{xm}H\nonumber\\
     &+\kappa^+(\theta^+-\lambda^+)\partial_{\lambda^+} H
      +\kappa^-(\theta^--\lambda^-)\partial_{\lambda^-} H\nonumber\\
-    &+\lambda^+ \left[\int_\mathbb{R}H(t, \omega^+, \omega^-; \lambda^++\beta_{11}j^+, \lambda^-+\beta_{21}j^+, m+\chi^+j^+, T)\varpi^+(j^+)\dd j^+\right.\nonumber\\
-    &\qquad\left. - H(t, \omega^+, \omega^-; \lambda^+, \lambda^-, m, T)\right]\nonumber\\
-    &+\lambda^- \left[\int_\mathbb{R}H(t, \omega^+, \omega^-; \lambda^++\beta_{12}j^-, \lambda^-+\beta_{22}j^-, m+\chi^-j^-, T)\varpi^-(j^-)\dd j^-\right.\nonumber\\
-    &\qquad\left. - H(t, \omega^+, \omega^-; \lambda^+, \lambda^-, m, T)\right]. \label{eq:drift_MGF_x_Q}
+    &+\lambda^+ \left[\int_\mathbb{R}H(t, \omega; x+j^+, \lambda^++\beta_{11}j^+, \lambda^-+\beta_{21}j^+, m+\chi^+j^+, T)\varpi^+(j^+)\dd j^+\right.\nonumber\\
+    &\qquad\left.{}-H(t, \omega; x, \lambda^+, \lambda^-, m, T)\right]\nonumber\\
+    &+\lambda^- \left[\int_\mathbb{R}H(t, \omega; x+j^-, \lambda^++\beta_{12}j^-, \lambda^-+\beta_{22}j^-, m+\chi^-j^-, T)\varpi^-(j^-)\dd j^-\right.\nonumber\\
+    &\qquad\left.{}-H(t, \omega; x, \lambda^+, \lambda^-, m, T)\right]. \label{eq:drift_MGF_x_Q}
 \end{align}
 Next, we write the form of $H$ such that it is comparable to the MGF under measure $\mathbb{P}$ stated in Proposition \ref{prop:MGF}:
 \begin{align*}
     H(t, \omega; x, \lambda^+, \lambda^-, m, T) &= \exp\left(A(t,T)+B(t,T)x+C(t,T)\mathcal{L}^{(+)}(-\chi^+)\lambda^+\right.\\
-    &\quad\left.{}+D(t,T)\mathcal{L}^{(-)}(-\chi^-)\lambda^-+E(t,T)m\right),
+    &\qquad\left.{}+D(t,T)\mathcal{L}^{(-)}(-\chi^-)\lambda^-+E(t,T)m\right),
 \end{align*}
 where functions $A$, $B$, $C$, and $D$ are defined in Proposition \ref{prop:MGF} with terminal conditions $A(T,T)=0$, $B(T,T)=\omega$, and $C(T,T)=D(T,T)=0$; $E$ is a time-dependent function with terminal condition $E(T,T)=1$.
 Inserting the partial derivatives of $H$ into Equation~\eqref{eq:drift_MGF_x_Q}
@@ -1590,7 +1597,7 @@ Group terms by state variables
 Since the above equation holds for all value of state variables, $x,\ \lambda^+,\ \lambda^-$, we infer for $t \leq T$, $\partial_t B(t,T)=\partial_t E(t,T)=0$, and thus $B(t,T)=\omega$ and $E(t,T)=1$.
 The above equation becomes
 \begin{align*}
-    0 & =\partial_t A+ \mu B + \frac{\sigma^2}{2}(\omega^2-\omega)+\kappa^+\theta^+\mathcal{L}^{(+)}(-\chi^+)C+\kappa^-\theta^-\mathcal{L}^{(-)}(-\chi^-)D - \omega\sigma\varphi(t) \\
+    0 & =\partial_t A+ \mu \omega + \frac{\sigma^2}{2}(\omega^2-\omega)+\kappa^+\theta^+\mathcal{L}^{(+)}(-\chi^+)C+\kappa^-\theta^-\mathcal{L}^{(-)}(-\chi^-)D - \omega\sigma\varphi(t) \\
     & +\lambda^{+}\Big[\mathcal{L}^{(+)}\left(-\omega-C \mathcal{L}^{(+)}\left(-\chi^{+}\right) \beta_{11}-D \mathcal{L}^{(-)}\left(-\chi^{-}\right) \beta_{21}- \chi^{+}\right)-1\\
     &\phantom{+\lambda^{+}\Big[} +\partial_t C\mathcal{L}^{(+)}(-\chi^+)
     -\E\left(e^{J^+}-1\right)\omega-q^+_1(\xi^+)\kappa^+-\kappa^+\mathcal{L}^{(+)}(-\chi^+)C
@@ -1634,7 +1641,7 @@ By choosing
     &= \exp\left(A(t,T)+\omega x + C(t,T)\mathcal{L}^{(+)}(-\chi^+)\lambda^{+}_t  + D(t,T)\mathcal{L}^{(-)}(-\chi^-)\lambda^{-}_t\right)\\
     &= \exp\left(A(t,T)+\omega x + C(t,T)\lambda^{+, \mathbb{Q}}_t +D(t,T)\lambda^{-, \mathbb{Q}}_t \right),
 \end{align*}
-where the functions $A$, $C$, and $D$ solve the following system of PDEs:
+where the functions $A$, $C$, and $D$ solve the following system of ODEs:
 \begin{align*}
     \partial_t A(t,T) &= -r\omega - \frac{\sigma^2}{2}(\omega^2-\omega)-\kappa^+\theta^{+,\mathbb{Q}}C(t,T)-\kappa^-\theta^{-,\mathbb{Q}}D(t,T)\\
     \partial_t C(t,T) &= -\mathcal{L}^{+, \mathbb{Q}}(-\omega-C(t,T)\beta^\mathbb{Q}_{11}-D(t,T)\beta^\mathbb{Q}_{21})+1
@@ -1644,7 +1651,6 @@ where the functions $A$, $C$, and $D$ solve the following system of PDEs:
 \end{align*}
  Finally, by comparing the above MGF under $\mathbb{Q}$ to that under $\mathbb{P}$ stated in Proposition \ref{prop:MGF}, we conclude that the dynamics of the log returns $\left\{X_t\right\}_{t \geq 0}$ under measure $\mathbb{Q}$ can be retrieved by the substitution of model parameters stated in Equation~\eqref{eq:mgf_q1}.
 
-{
 \subsection{Proof of Proposition~\ref{prop:true_mg}}\label{app:true_mg}
 
 Fix $T>0$ and a pair $(\chi^{+},\chi^{-})$ satisfying (C1), with the internal parameters
@@ -1665,9 +1671,11 @@ The factor $M^{W}$ is a Brownian stochastic exponential whose exponent is quadra
 
 \begin{remark}
   \label{remark:6.1}
-Repeating the drift computation of Appendix~\ref{proof:HawkesUnderQ} with $\varphi\equiv0$ shows that, under the
+Repeating the drift computation of Appendix~\ref{proof:prop:martingaleConditions} %
+with $\varphi\equiv0$ shows that, under the
 martingale conditions of Proposition~\ref{prop:martingaleConditions}, $M^{J}$ is by itself a strictly positive local martingale:
-In the computation of Appendix~\ref{proof:HawkesUnderQ}, the terms $-\tfrac12\varphi^{2}\dd t$ from $\dd m_t$ and
+In the computation of Appendix~\ref{proof:prop:martingaleConditions}, %
+the terms $-\tfrac12\varphi^{2}\dd t$ from $\dd m_t$ and
 $+\tfrac12\varphi^{2}\dd t$ from $\tfrac12\dd[m,m]$ cancel, so $M^{W}$ contributes no drift and
 conditions of Proposition~\ref{prop:martingaleConditions} pertain entirely to the jump factor.
 \end{remark}
@@ -1721,7 +1729,7 @@ $\Lp(-\chi^{+}),\Lm(-\chi^{-})$ and are finite precisely under \textup{(C1)}.
   into the exponential tilt $\kappa^{*}_i(\dd z)=e^{u\cdot
     z}\kappa_i(\dd z)$, i.e.\ $e^{\chi^{\pm}j}\varpi^{\pm}$;
   these are exactly the Esscher-transformed measures $\varpi^{\pm,\q}$
-  of Appendix~\ref{proof:prop:risk-neutralisation}.
+  of Appendix~\ref{proof:HawkesUnderQ}. %
   Since the diffusion is zero, the drift parameters are untilted, $\alpha^{*}=\alpha$ and $\beta^{*}=\beta$; the change of variables
   $\lQp_t=\Lp(-\chi^{+})\lambda^{+}_t$,
   $\lQm_t=\Lm(-\chi^{-})\lambda^{-}_t$ makes the transformed process
@@ -1737,7 +1745,8 @@ $\beta_{12},\beta_{22}\le0$ with
 $j>\nu^{+}>0$ and $j<\nu^{-}<0$ keep the state space invariant. Conservativeness follows as in (i) of
 Lemma~\ref{lemma:1}.
 \item Direct from $\ln M^{J}$ and the definitions of $\chi^{\pm}$ (Proposition~\ref{prop:martingaleConditions}); finiteness is the domain condition for $\Lp,\Lm$ (Section~\ref{subsec:model}), i.e.\ (C1).
-\item The tilt $e^{u\cdot z}$ acts on a positive jump as $e^{\chi^{+}j}$, with total mass $\Lp(-\chi^{+})$; the normalised tilt of the shifted exponential is again a shifted exponential with $\eta^{+,\q}= \eta^{+}/(1-\eta^{+}\chi^{+})$ --- exactly $\varpi^{+,\q}$ of Appendix~\ref{proof:prop:risk-neutralisation} --- and likewise for negative jumps.
+\item The tilt $e^{u\cdot z}$ acts on a positive jump as $e^{\chi^{+}j}$, with total mass $\Lp(-\chi^{+})$; the normalised tilt of the shifted exponential is again a shifted exponential with $\eta^{+,\q}= \eta^{+}/(1-\eta^{+}\chi^{+})$ --- exactly $\varpi^{+,\q}$ of Appendix~\ref{proof:HawkesUnderQ} %
+  --- and likewise for negative jumps.
 The drift is untilted (zero diffusion).
 Under the stated rescaling, the transformed intensity dynamics reproduce the intensity dynamics of   Proposition~\ref{prop:HawkesUnderQ}.
 \end{enumerate}
@@ -1745,7 +1754,7 @@ Under the stated rescaling, the transformed intensity dynamics reproduce the int
 
 \begin{lemma}[Identification of the $R^{*}$-system]
   \label{lemma:3}
-With $\LpQ(x)=\Lp(x-\chi^{+})/\Lp(-\chi^{+})$ and $\LmQ(x)=\Lm(x-\chi^{-})/\Lm(-\chi^{-})$ the transformed Laplace transforms of Appendix~\ref{proof:prop:risk-neutralisation},
+With $\LpQ(x)=\Lp(x-\chi^{+})/\Lp(-\chi^{+})$ and $\LmQ(x)=\Lm(x-\chi^{-})/\Lm(-\chi^{-})$ the transformed Laplace transforms of Appendix~\ref{proof:HawkesUnderQ},
 the generalized Riccati system of the transformed parameter set $(\alpha^{*},\beta^{*},0,\kappa^{*})$ is
 \begin{equation}
     \begin{aligned}
@@ -1754,10 +1763,7 @@ the generalized Riccati system of the transformed parameter set $(\alpha^{*},\be
     \end{aligned}\qquad g(0)=0.\tag{\text{$R^{*}$}}
     \label{eq:Rstar}
 \end{equation}
-Under $s=T-t$, $\big(g_1(s),g_2(s)\big)=\big(C(t,T),D(t,T)\big)$,
-system~(\ref{eq:Rstar}) is the $\q$-Riccati of
-Corollary~\ref{prop:MGF_q} at $\omega=0$ with terminal data
-$\omega^{+}=\omega^{-}=0$.
+Under $s=T-t$, $\big(g_1(s),g_2(s)\big)=\big(C(t,T),D(t,T)\big)$, system~(\ref{eq:Rstar}) is the $\q$-Riccati of Corollary~\ref{prop:MGF_q} at $\omega=0$ with terminal data $\omega^{+}=\omega^{-}=0$.
 Hence the system in \textup{(C3)} coincides with the $R^{*}$-system of \cite{Mayerhofer2011} for the transformed parameters. It is not an auxiliary pricing ODE: the $\q$-Riccati system of Corollary~\ref{prop:MGF_q} evaluated at $\omega=\omega^{+}=\omega^{-}=0$ reduces to it, so non-explosion of the pricing ODEs verifies the exact criterion of Theorem~4.4 rather than a proxy for it.
 \end{lemma}
 
@@ -1767,14 +1773,13 @@ The generalized Riccati equations of an affine pure-jump process with the parame
 
 \medskip
 \noindent\textbf{Proof of Proposition~\ref{prop:true_mg}.}
-By Lemma~\ref{lemma:1} (iii) it suffices to treat
-$M^{J}=M^{J}_0\exp(u\cdot Y)$, the ordinary exponential of an affine
-functional of the conservative affine process $Y$
-(Lemma~\ref{lemma:2}).
-It is a strictly positive local martingale (Remark~\ref{remark:6.1};
-equivalently, the local-martingale conditions (4.1)--(4.2) of \cite{Mayerhofer2011} hold, which are our conditions of Proposition~\ref{prop:martingaleConditions}).
+By Lemma~\ref{lemma:1} (iii) it suffices to treat $M^{J}_t=M^{J}_0\exp\{u\cdot(Y_t-Y_0)+q_2(\xi^{+},\xi^{-})\,t\}$,
+the ordinary exponential of an affine functional of the conservative affine process $Y$ (Lemma~\ref{lemma:2}).
+It is a strictly positive local martingale (Remark~\ref{remark:6.1}; equivalently, the local-martingale conditions (4.1)--(4.2) of \cite{Mayerhofer2011} hold, which are our conditions of Proposition~\ref{prop:martingaleConditions}).
 By Theorem~4.4 of \cite{Mayerhofer2011}, together with their Remark~4.5(i)--(ii) for the ordinary exponential of an affine functional, $M^{J}$ is a true martingale on $[0,T]$ if and only if the affine process with transformed parameters $(\alpha^{*},\beta^{*},0,\kappa^{*})$ of Eqs.~(4.7)--(4.9) is conservative, i.e.\ if and only if $g\equiv0$ is the only $\R^{2}_{-}$-valued local solution of the transformed Riccati system $\partial_t g=R^{*}_{I}(g,0)$, $g(0)=0$, where $R^{*}_{I}$ collects the intensity-block components of the generalized Riccati function, the accumulator components of $Y$ vanishing at zero argument.
-By Lemma~\ref{lemma:2} (c) the transformed jump measures are the Esscher measures $\varpi^{\pm,\q}$ of Appendix~\ref{proof:prop:risk-neutralisation}, so by Lemma~\ref{lemma:3} this transformed Riccati is the $\q$-Riccati of Corollary~\ref{prop:MGF_q} at $\omega=0$, i.e.\ system~\eqref{eq:Rstar}, and the criterion is condition (C3). Combining with Lemma~\ref{lemma:1} (iii) completes the proof.\hfill$\square$
+By Lemma~\ref{lemma:2} (c) the transformed jump measures are the Esscher measures $\varpi^{\pm,\q}$ of
+Appendix~\ref{proof:HawkesUnderQ}, %
+so by Lemma~\ref{lemma:3} this transformed Riccati is the $\q$-Riccati of Corollary~\ref{prop:MGF_q} at $\omega=0$, i.e.\ system~\eqref{eq:Rstar}, and the criterion is condition (C3). Combining with Lemma~\ref{lemma:1} (iii) completes the proof.\hfill$\square$
 
 \begin{remark}
   \label{remark:6.2}
@@ -1791,32 +1796,27 @@ used for longer-dated claims.
 
 \begin{remark}
   \label{remark:6.3}
-In the present finite-activity model, \textup{(C1)} in fact implies
-\textup{(C3)}. Under \textup{(C1)} the transformed jump measures
-$\kappa^{*}$ are Esscher-tilted shifted-exponential laws with finite
-means $\eta^{\pm,\q}$, hence satisfy the moment condition
-$\int(\lvert\xi_k\rvert\wedge\lvert\xi_k\rvert^{2})\,\kappa^{*}_j(\dd\xi)<\infty$
-of \cite{Mayerhofer2011}, Eq.~(3.5) (equivalently Lemma~9.2 of
-\cite{Duffie2003a}). By their  Remark~3.5(iii)/Remark~4.5(iii) this
-makes $R^{*}_{I}(\cdot,0)$ locally Lipschitz, so the trivial solution
-of~(\ref{eq:Rstar}) is the unique $\R^{2}_{-}$-valued one and the
-transformed process is conservative; this is the easy-to-check
-sufficient criterion of \cite{Kallsen2010}, Cor.~3.9. Hence $M$
-is a true martingale whenever \textup{(C1)} holds. We nonetheless retain \textup{(C3)} as the stated
-criterion and report the diagnostics in Section~\ref{sec:verif}.
+In the present finite-activity model, \textup{(C1)} in fact implies \textup{(C3)}. Under \textup{(C1)} the transformed jump measures $\kappa^{*}$ are Esscher-tilted shifted-exponential laws with finite means $\eta^{\pm,\q}$, hence satisfy the moment condition $\int(\lvert\xi_k\rvert\wedge\lvert\xi_k\rvert^{2})\,\kappa^{*}_j(\dd\xi)<\infty$ of \cite{Mayerhofer2011}, Eq.~(3.5) (equivalently Lemma~9.2 of \cite{Duffie2003a}).
+By their  Remark~3.5(iii)/Remark~4.5(iii) this makes $R^{*}_{I}(\cdot,0)$ locally Lipschitz, so the trivial solution of~(\ref{eq:Rstar}) is the unique $\R^{2}_{-}$-valued one and the  transformed process is conservative; this is the easy-to-check sufficient criterion of \cite{Kallsen2010}, Cor.~3.9.
+Hence $M$ is a true martingale whenever \textup{(C1)} holds. We nonetheless retain \textup{(C3)} as the stated criterion and report the diagnostics in Section~\ref{sec:verif}.
 \end{remark}
-}
 
 \subsection{Derivation of the likelihood}
 Suppose we observe $k-1$ jump events and collect the following:
 \begin{itemize}
-\item positive and negative jump event times\newline
-$\mathcal{T}^+ = \left\{T^{+}_{[1]}, T^{+}_{[2]},..., T^{+}_{[m]}\right\}$ and $\mathcal{T}^- =\left\{T^{-}_{[1]}, T^{-}_{[2]} ..., T^{-}_{[n]}\right\}$ respectively,
-\item the corresponding jump sizes of positive and negative jump events\newline
-$\left\{J^+(T^{+}_{[1]}), J^+(T^{+}_{[2]}),..., J^+(T^{+}_{[m]})\right\}$ and $\left\{J^-(T^{-}_{[1]}), J^-(T^{-}_{[2]}), ..., J^-(T^{-}_{[n]})\right\}$ respectively, and,
+\item positive and negative jump event times
+\[
+\mathcal{T}^+ = \left\{T^{+}_{[1]}, T^{+}_{[2]},..., T^{+}_{[m]}\right\}\qquad\text{and}\qquad \mathcal{T}^- =\left\{T^{-}_{[1]}, T^{-}_{[2]} ..., T^{-}_{[n]}\right\}
+\]
+respectively,
+\item the corresponding jump sizes of positive and negative jump events
+\[
+\left\{J^+(T^{+}_{[1]}), J^+(T^{+}_{[2]}),..., J^+(T^{+}_{[m]})\right\}\qquad\text{and}\qquad \left\{J^-(T^{-}_{[1]}), J^-(T^{-}_{[2]}), ..., J^-(T^{-}_{[n]})\right\}
+\]
+respectively, and,
 \item an ordered set of union jump times $\mathcal{T}^\pm = \mathcal{T}^+ \cup \mathcal{T}^- = \left\{T^\pm_{[1]}, T^\pm_{[2]},..., T^\pm_{[k-1]}\right\} $,
 \end{itemize}
- the hazard rate of observing the $k^{\text{th}}$ jump between time $T^\pm_{[k-1]}$ and $s > T^\pm_{[k-1]}$ is
+ the probability of observing the $k^{\text{th}}$ jump between time $T^\pm_{[k-1]}$ and $s > T^\pm_{[k-1]}$ is
 \begin{align*}
 F^\pm \big(s\big|T^\pm_{[k-1]}\big) &= 1-\exp\left(-\int_{T^\pm_{[k-1]}}^s(\lambda^+_t + \lambda^-_t)\dd t\right)\\
                                     &= 1-\exp\left(-I^+(T^\pm_{[k-1]}, s)-I^-(T^\pm_{[k-1]}, s)\right),
@@ -1828,11 +1828,11 @@ where
 \end{align*}
 The pdf of the inter-arrival time given the $(k-1)^\text{th}$ jump is
 \begin{align*}
-f^\pm  \big(s\big|T^\pm_{[k-1]}\big) = (\lambda^+_s + \lambda^-_s)\exp(-I^+-I^-).
+    f^\pm  \big(s\big|T^\pm_{[k-1]}\big) = (\lambda^+_s + \lambda^-_s)\exp(-I^+-I^-).
 \end{align*}
 Suppose the next jump happens at time $T^\pm_{[k]}$, the probability of this jump being a positive jump is
 \begin{align*}
-\mathbb{P}\left(\dd N^{(1)}(s)=1\big|s=T^\pm_{[k]}\right) = \frac{\lambda^+(T^\pm_{[k]}-)}{\lambda^+(T^\pm_{[k]}-)+\lambda^-(T^\pm_{[k]}-)},
+    \mathbb{P}\left(\dd N^{(1)}(s)=1\big|s=T^\pm_{[k]}\right) = \frac{\lambda^+(T^\pm_{[k]}-)}{\lambda^+(T^\pm_{[k]}-)+\lambda^-(T^\pm_{[k]}-)},
 \end{align*}
 where $\dd N^{(1)}(s) = N^{(1)}(s) - N^{(1)}(s-)$;
 And similarly for negative jump
@@ -1846,32 +1846,31 @@ Accordingly, the pdf of a positive jump occurring at time $s$ is
   and similarly for that of a negative jump
   \begin{align*}
     f^-  \big(s\big|T^\pm_{[k-1]}\big) = \lambda^-_s\exp(-I^+-I^-).
-    \end{align*}
+\end{align*}
 Therefore, the likelihood function of $\left\{\lambda^+_t\right\}_{t \leq T^\pm_{[k-1]}}$, $\left\{\lambda^-_t\right\}_{t \leq T^\pm_{[k-1]}}$,
 and the jump size densities $\varpi^+$ and $\varpi^-$ to the observed inter-arrival times is
 \begin{align*}
-&\mathbb{P}\left(\mathcal{T}^+, \mathcal{T}^-\big| \left\{\lambda^+_t\right\}_{t \leq T^\pm_{[k-1]}}, \left\{\lambda^-_t\right\}_{t \leq T^\pm_{[k-1]}}, \varpi^+, \varpi^-\right)\\
-&= \prod_{j=1}^m \lambda^+(T^+_{[j]})\varpi^+(J^+(T^+_{[j]})) \\
-&\times \prod_{j=1}^n \lambda^-(T^-_{[j]})\varpi^-(J^-(T^-_{[j]}))\\
-&\times \prod_{j=1}^{k-1}\exp\left(-I^+(T^\pm_{[j-1]}, T^\pm_{[j]}) - I^-(T^\pm_{[j-1]}, T^\pm_{[j]})\right).
+    &\mathbb{P}\left(\mathcal{T}^+, \mathcal{T}^-\big| \left\{\lambda^+_t\right\}_{t \leq T^\pm_{[k-1]}}, \left\{\lambda^-_t\right\}_{t \leq T^\pm_{[k-1]}}, \varpi^+, \varpi^-\right)\\
+    &= \prod_{j=1}^m \lambda^+(T^+_{[j]}-)\varpi^+(J^+(T^+_{[j]})) \\
+    &\times \prod_{j=1}^n \lambda^-(T^-_{[j]}-)\varpi^-(J^-(T^-_{[j]}))\\
+    &\times \prod_{j=1}^{k-1}\exp\left(-I^+(T^\pm_{[j-1]}, T^\pm_{[j]}) - I^-(T^\pm_{[j-1]}, T^\pm_{[j]})\right).
 \end{align*}
 
 \section{Goodness of fit assessment by Q-Q plot}\label{sec:QQplot}
 Our assessment relies on the work by \cite{watanabe1964discontinuous} who states that a Poisson process can be characterized by the form of its compensator, $\Lambda(T)=\int_0^T\lambda(t)\text{d}t$.
- This characterisation is later on known as the random time change theorem, see Section 7.4 of \citep{daley2003introduction} and reference therein.
+ This characterisation is later on known as the random time change theorem, see Section 7.4 of \citep{daley2003introduction} and references therein.
  We rewrite the multivariate random time change theorem stated in Section 9.3 of \cite{laub2021elements} in a bidimensional version to suit our purpose here.
- \begin{proposition}
-Bidimensional random time change. (Theorem 9.3 of \cite{laub2021elements}) \\
-Suppose we observe two counting processes, $N^{(1)}(t)$ and $N^{(2)}(t)$, which are characterised by intensities $\lambda^{+}_t$ and $\lambda^{-}_t$, respectively.
- The event arrival times of the two counting processes are labelled as
-  $\left\{T^{(1)}_1,\ T^{(1)}_2,...\right\}\text{ and } \left\{T^{(2)}_1,\ T^{(2)}_2,...\right\} $.
- In addition, suppose $\lambda_t = \lambda^{+}_t +\lambda^{-}_t$ is positive over $[0,\ T]$ and
- $\int_0^T \lambda(t) \text{d}t < \infty$ almost surely, then the transformed event arrival times
- \begin{equation*}
-    \left\{\int_0^{T^{(1)}_1}\lambda^+_t \text{d}t,\ \int_{0}^{T^{(1)}_2}\lambda^+_t \text{d}t,...\right\} \text{ and }
-    \left\{\int_0^{T^{(2)}_1}\lambda^-_t \text{d}t,\ \int_{0}^{T^{(2)}_2}\lambda^-_t \text{d}t,...\right\}
- \end{equation*}
- are events arrival times of two Poisson processes with unit rate.
+\begin{proposition}
+    Bidimensional random time change. (Theorem 9.3 of \cite{laub2021elements}) \\
+    Suppose we observe two counting processes, $N^{(1)}(t)$ and $N^{(2)}(t)$, which are characterised by intensities $\lambda^{+}_t$ and $\lambda^{-}_t$, respectively.
+    The event arrival times of the two counting processes are labelled as
+    $\left\{T^{(1)}_1,\ T^{(1)}_2,...\right\}\text{ and } \left\{T^{(2)}_1,\ T^{(2)}_2,...\right\}$.
+    In addition, suppose $\lambda_t = \lambda^{+}_t +\lambda^{-}_t$ is positive over $[0,\ T]$ and $\int_0^T \lambda(t) \text{d}t < \infty$ almost surely, then the transformed event arrival times
+    \begin{equation*}
+        \left\{\int_0^{T^{(1)}_1}\lambda^+_t \text{d}t,\ \int_{0}^{T^{(1)}_2}\lambda^+_t \text{d}t,...\right\} \text{ and }
+        \left\{\int_0^{T^{(2)}_1}\lambda^-_t \text{d}t,\ \int_{0}^{T^{(2)}_2}\lambda^-_t \text{d}t,...\right\}
+    \end{equation*}
+    are events arrival times of two Poisson processes with unit rate.
 \end{proposition}
 
 In other words, the transformed events inter-arrival times,
@@ -1880,15 +1879,12 @@ In other words, the transformed events inter-arrival times,
   &\left\{\int_0^{T^{(2)}_1}\lambda^-_t \text{d}t,\ \int_{T^{(2)}_1}^{T^{(2)}_2}\lambda^-_t \text{d}t,\ \int_{T^{(2)}_2}^{T^{(2)}_3}\lambda^-_t \text{d}t,...\right\}
 \end{align*}
 are two random variables that follows exponential distribution with unit rate.
-Note that the event of $N^{(2)}$ can arrive between two events of $N^{(1)}$ and vice versa, e.g. it is possible that
-$T^{(1)}_{k} < T^{(2)}_{j} < T^{(1)}_{k+1}$ for some integers $k$ and $j$.
+Note that the event of $N^{(2)}$ can arrive between two events of $N^{(1)}$ and vice versa, e.g. it is possible that $T^{(1)}_{k} < T^{(2)}_{j} < T^{(1)}_{k+1}$ for some integers $k$ and $j$.
 The random time change theorem enables us to perform residual analysis to assess the goodness-of-fit of time-inhomogeneous Poisson processes.
 
 \begin{theorem}
-Consider an unbounded, increasing sequence of time points $\{t_1,\ t_2,\ ...\}$ in $(0,\ \infty)$, and a monotone, continuous function
-$\Lambda(\cdot)$ such that $\lim_{t \rightarrow \infty}\Lambda(t)=\infty$ almost surely.
-The transformed sequence $\{\Lambda(t_1),\ \Lambda(t_2),\ ...\}$ is a realisation of a unit rate Poisson process if and only if the original sequence $\{t_1,\ t_2,\ ...\}$
-is a realisation from the point process characterised by $\Lambda(\cdot)$.
+Consider an unbounded, increasing sequence of time points $\{t_1,\ t_2,\ ...\}$ in $(0,\ \infty)$, and a monotone, continuous function $\Lambda(\cdot)$ such that $\lim_{t \rightarrow \infty}\Lambda(t)=\infty$ almost surely.
+The transformed sequence $\{\Lambda(t_1),\ \Lambda(t_2),\ ...\}$ is a realisation of a unit rate Poisson process if and only if the original sequence $\{t_1,\ t_2,\ ...\}$ is a realisation from the point process characterised by $\Lambda(\cdot)$.
 \end{theorem}
 
 \begin{proof}
