@@ -25,7 +25,7 @@ from stochvolmodels.products.accumulator import (
     AccumulatorState,
     AccumulatorTerms,
 )
-from stochvolmodels.pde_solvers._prepared_forward import PreparedForwardSteps
+from stochvolmodels.pde_solvers import PreparedForwardSteps
 
 
 class AccumulatorStatus(StrEnum):
@@ -115,6 +115,7 @@ class AccumulatorQuote:
     asof: str
     status: AccumulatorStatus
     diagnostics: AccumulatorDiagnostics | None
+    reference_pv: float | None = None
 
 
 def _discounts(terms, state, model, factors, currency):
@@ -135,6 +136,11 @@ def _discounts(terms, state, model, factors, currency):
 
 
 def _surviving_law(terms, state, model, discounts, nodes, width, substeps, *, prepare=False):
+    result, _ = _propagate_law(terms, state, model, discounts, nodes, width, substeps, prepare=prepare)
+    return result
+
+
+def _propagate_law(terms, state, model, discounts, nodes, width, substeps, *, prepare, delta_strike=None):
     idx = model.asset_ids.index(terms.asset_id)
     provider = model.marginal_pde_coefficient_provider(terms.asset_id)
     grid = Grid1D.uniform(-width, width, nodes)
@@ -151,6 +157,8 @@ def _surviving_law(terms, state, model, discounts, nodes, width, substeps, *, pr
     discounted = np.empty_like(levels)
     survival = []
     negative = boundary = mass_error = 0.0
+    tangent = np.zeros_like(weights) if delta_strike is not None else None
+    cash_tangent = 0.0
     previous_mass = 1.0
     density = grid.project_delta(0.0).copy()
     implicit = PDE1DSolver(TimeStepConfig(theta=1.0))
@@ -182,15 +190,35 @@ def _surviving_law(terms, state, model, discounts, nodes, width, substeps, *, pr
                 negative = max(negative, *(d.negative_mass for d in solution.diagnostics))
             else:
                 negative = max(negative, prepared.advance(segment, solver.config.theta, density))
+            if tangent is not None:
+                if prepared is None:
+                    tangent = solver.solve(grid, provider, boundaries, PDEDirection.FORWARD, segment, tangent).values
+                else:
+                    prepared.advance(segment, solver.config.theta, tangent)
             mass_error = max(mass_error, abs(grid.integrate(density) - previous_mass))
             boundary = max(boundary, float(np.abs(density[[0, -1]]) @ weights[[0, -1]]))
         keep = np.clip((log_barriers[j] - edges[:-1]) / cell_width, 0, 1)
         if terms.direction is AccumulatorDirection.DECUMULATOR:
             keep = 1 - keep
+        if tangent is not None:
+            # Differentiate the closing-barrier projection at fixed log-forward nodes.
+            direction = 1 if terms.direction is AccumulatorDirection.ACCUMULATOR else -1
+            fraction = (log_barriers[j] - edges[:-1]) / cell_width
+            active = ((fraction > 0) & (fraction < 1)).astype(float)
+            active[(fraction == 0) | (fraction == 1)] = .5
+            tangent = tangent * keep - direction * density * active / cell_width
         density = density * keep
         mass = density * weights
         remaining = float(np.sum(mass))
         mass_error = max(mass_error, remaining - previous_mass, -remaining)
+        if tangent is not None:
+            ratio = levels[j] / terms.original_spot
+            signed = direction * (ratio - delta_strike)
+            slope = 1. + (signed < 0) + .5 * (signed == 0)
+            fixing_delta = direction * ratio * slope * terms.notional / len(terms.fixing_times)
+            fixing_cash = terms.fixing_cash(levels[j], delta_strike)
+            cash_tangent += discounts[terms.payment_indices[first + j]] * (
+                (tangent * weights) @ fixing_cash + mass @ fixing_delta)
         survival.append(remaining)
         discounted[j] = discounts[terms.payment_indices[first + j]] * mass
         previous_mass = remaining
@@ -206,10 +234,10 @@ def _surviving_law(terms, state, model, discounts, nodes, width, substeps, *, pr
         negative,
         boundary,
         mass_error,
-    )
+    ), cash_tangent
 
 
-def _calculate(terms, state, model, discounts, config, locked_strike):
+def _calculate(terms, state, model, discounts, config, locked_strike, target_pv=0., reference_strike=None):
     nodes, width, steps = config.nodes, config.half_width, config.substeps
     previous_pv = previous_strike = None
     is_quote = locked_strike is None
@@ -233,7 +261,7 @@ def _calculate(terms, state, model, discounts, config, locked_strike):
                 np.inf if is_quote else None,
                 str(exc),
             )
-            return np.nan, np.nan, AccumulatorStatus.UNCERTIFIED, diagnostics
+            return np.nan, np.nan, AccumulatorStatus.UNCERTIFIED, diagnostics, None
         healthy = (
             negative <= config.mass_tolerance
             and mass_error <= config.mass_tolerance
@@ -242,11 +270,13 @@ def _calculate(terms, state, model, discounts, config, locked_strike):
         strike = locked_strike
         if is_quote:
             if not any(m > 0 for m in survival) and healthy:
-                return np.nan, np.nan, AccumulatorStatus.ZERO_EXPOSURE, None
+                return np.nan, np.nan, AccumulatorStatus.ZERO_EXPOSURE, None, None
             sign = 1 if terms.direction is AccumulatorDirection.ACCUMULATOR else -1
             bounds = np.asarray(bracket) / terms.original_spot
-            if sign * pv(bounds[0]) >= 0 >= sign * pv(bounds[1]):
-                strike = brentq(pv, *bounds, xtol=1e-13)
+            def residual(k):
+                return pv(k) - target_pv
+            if sign * residual(bounds[0]) >= 0 >= sign * residual(bounds[1]):
+                strike = brentq(residual, *bounds, xtol=1e-13)
             else:
                 healthy = False
         value = np.nan if strike is None else pv(strike)
@@ -276,11 +306,11 @@ def _calculate(terms, state, model, discounts, config, locked_strike):
                 not is_quote
                 or (
                     strike_delta <= config.strike_tolerance_bp
-                    and abs(value) <= terms.notional * 1e-5
+                    and abs(value - target_pv) <= terms.notional * 1e-5
                 )
             )
         ):
-            return strike, value, AccumulatorStatus.OK, diag
+            return strike, value, AccumulatorStatus.OK, diag, (pv(reference_strike) if reference_strike is not None else None)
         previous_pv, previous_strike = pv, strike
         # Hold or improve spatial resolution when widening the domain.
         growth = 1.0
@@ -297,7 +327,7 @@ def _calculate(terms, state, model, discounts, config, locked_strike):
         nodes = 2 * int(np.ceil((nodes - 1) / 2 * np.sqrt(2) * growth)) + 1
         width *= growth
         steps *= 2
-    return np.nan, np.nan, AccumulatorStatus.UNCERTIFIED, diag
+    return np.nan, np.nan, AccumulatorStatus.UNCERTIFIED, diag, None
 
 
 def quote_accumulator_strike(
@@ -307,8 +337,10 @@ def quote_accumulator_strike(
     discount_factors: ArrayLike,
     discount_currency: str,
     config: AccumulatorPdeConfig = AccumulatorPdeConfig(),
+    target_pv: float = 0.,
+    reference_strike_ratio: float | None = None,
 ) -> AccumulatorQuote:
-    """Solve a zero-premium issue strike, expressed as a ratio to original spot.
+    """Solve an issue strike for a signed settlement-currency PV, expressed as a ratio to original spot.
 
     Parameters
     ----------
@@ -326,18 +358,23 @@ def quote_accumulator_strike(
     Returns
     -------
     AccumulatorQuote
-        Strike ratio, signed par residual and diagnostics. A rejected quote has a NaN strike.
+        Strike ratio, signed PV minus target and diagnostics. A rejected quote has a NaN strike.
     """
+    if not np.isfinite(target_pv):
+        raise ValueError("target_pv must be finite settlement currency")
+    if reference_strike_ratio is not None and not (np.isfinite(reference_strike_ratio) and reference_strike_ratio > 0):
+        raise ValueError("reference_strike_ratio must be positive and finite")
     state = AccumulatorState.at_issue(terms, model.asof)
     discounts = _discounts(terms, state, model, discount_factors, discount_currency)
     if not np.isclose(
         model.spots[model.asset_ids.index(terms.asset_id)], terms.original_spot, rtol=1e-12, atol=0
     ):
         raise ValueError("issue quote requires original spot equal to current model spot")
-    strike, pv, status, diagnostics = _calculate(terms, state, model, discounts, config, None)
+    strike, pv, status, diagnostics, reference = _calculate(terms, state, model, discounts, config, None, target_pv, reference_strike_ratio)
     return AccumulatorQuote(
         strike_ratio=strike,
-        par_residual=pv,
+        par_residual=pv - target_pv,
+        reference_pv=reference,
         currency=terms.currency,
         asof=state.asof,
         status=status,
@@ -397,7 +434,7 @@ def value_accumulator(
     else:
         if model is None:
             raise ValueError("a live stochastic position requires a market model")
-        _, future, status, diag = _calculate(terms, state, model, discounts, config, strike_ratio)
+        _, future, status, diag, _ = _calculate(terms, state, model, discounts, config, strike_ratio)
     return AccumulatorValue(
         value=fixed + future,
         future_fixings_pv=future,
@@ -407,3 +444,23 @@ def value_accumulator(
         status=status,
         diagnostics=diag,
     )
+
+
+def accumulator_spot_delta(terms, state, model, *, strike_ratio, discount_factors, discount_currency,
+                           config=AccumulatorPdeConfig()):
+    """PV delta per native spot unit with a fixed strike, history, forward carry and local-vol grid.
+
+    Differentiate both survival at each closing barrier and the leveraged fixing payoff.
+    Fixed outstanding payments have zero delta. An uncertified price has no reported delta.
+    """
+    value = value_accumulator(terms, state, model, strike_ratio=strike_ratio,
+                              discount_factors=discount_factors, discount_currency=discount_currency, config=config)
+    if value.status in (AccumulatorStatus.FIXED, AccumulatorStatus.SETTLED):
+        return 0.
+    if value.status != AccumulatorStatus.OK:
+        return float("nan")
+    diag = value.diagnostics
+    discounts = _discounts(terms, state, model, discount_factors, discount_currency)
+    _, log_delta = _propagate_law(terms, state, model, discounts, diag.nodes, diag.half_width,
+                                  diag.substeps, prepare=True, delta_strike=strike_ratio)
+    return float(log_delta / model.spots[model.asset_ids.index(terms.asset_id)])

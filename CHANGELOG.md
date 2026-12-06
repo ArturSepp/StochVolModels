@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.21.0.dev8+stage7.1 (2026-12-06)
+
+Added sparse multi-expiry calibration, native forward extension, public prepared PDE steps, signed accrual quote targets, BRC issuance margins, per-name basket delta and vega, and accrual delta from the surviving density.
+
 ## 2.21.0.dev7 (2026-11-27)
 
 Add provisional BRC and accumulator pricing, sparse marginal fits, correlated basket paths and discounted Monte Carlo reductions. The accumulator reuses static forward theta factors between fixing dates and retains generic stepping for time-dependent coefficients.

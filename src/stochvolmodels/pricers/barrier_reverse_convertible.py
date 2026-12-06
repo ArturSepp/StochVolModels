@@ -423,8 +423,15 @@ def quote_brc_coupon(
     discount_factor: float,
     discount_currency: str,
     config: BrcConfig = BrcConfig(),
+    issuance_margin: float = 0.0,
 ) -> BrcQuote:
-    """Solve the par maturity coupon from expected loss for an issue struck at current spots."""
+    """Solve for issue PV equal to face times (1 - issuance_margin).
+
+    issuance_margin is a decimal fraction of face. Coupons are quoted per face
+    at payment. The default zero margin recovers the par coupon.
+    """
+    if not np.isfinite(issuance_margin) or not 0 <= issuance_margin < 1:
+        raise ValueError("issuance_margin must be a finite fraction in [0, 1)")
     idx = [model.asset_ids.index(a) for a in terms.asset_ids]
     if terms.fixing_time <= 0 or not np.allclose(
         terms.fixings, model.spots[idx], rtol=1e-12, atol=0
@@ -439,7 +446,7 @@ def quote_brc_coupon(
         discount_currency=discount_currency,
         config=config,
     )
-    funding = 1 / discount_factor - 1
+    funding = (1 - issuance_margin) / discount_factor - 1
     return BrcQuote(
         funding + base.expected_loss,
         base.loss_error,

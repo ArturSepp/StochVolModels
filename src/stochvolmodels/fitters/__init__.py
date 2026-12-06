@@ -29,7 +29,11 @@ from stochvolmodels.fitters.logsv_smile import (
     infer_strikes_from_deltas,
 )
 
+from .sparse_local_vol import SparseLocalVolFit, fit_sparse_local_vol
+from .sparse_surface import SparseSurfaceFit, fit_sparse_local_vol_surface
+
 __all__ = [
+    'SparseLocalVolFit', 'fit_sparse_local_vol', 'SparseSurfaceFit', 'fit_sparse_local_vol_surface',
     'DiagnosticReport',
     'SurfaceEvaluator',
     'diagnose_fit',

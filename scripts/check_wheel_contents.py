@@ -69,6 +69,7 @@ def check_retired_forwarders(members) -> None:
 PDE_FILES = {
     "stochvolmodels/pde_solvers/__init__.py",
     "stochvolmodels/pde_solvers/_prepared_forward.py",
+    "stochvolmodels/pde_solvers/prepared_forward.py",
     "stochvolmodels/pde_solvers/adi.py",
     "stochvolmodels/pde_solvers/boundaries.py",
     "stochvolmodels/pde_solvers/coefficients.py",
@@ -95,13 +96,16 @@ def check_pde_files(members) -> None:
 
 REQUIRED_RUNTIME_FILES = PDE_FILES | {
     "stochvolmodels/fitters/sparse_local_vol.py",
+    "stochvolmodels/fitters/sparse_surface.py",
     "stochvolmodels/models/basket/__init__.py",
     "stochvolmodels/models/basket/model.py",
+    "stochvolmodels/models/basket/forward_curve.py",
     "stochvolmodels/models/basket/simulation.py",
     "stochvolmodels/products/accumulator.py",
     "stochvolmodels/products/barrier_reverse_convertible.py",
     "stochvolmodels/pricers/accumulator.py",
     "stochvolmodels/pricers/barrier_reverse_convertible.py",
+    "stochvolmodels/pricers/brc_exposures.py",
     "stochvolmodels/pricers/_barrier_monitoring.py",
 
     "stochvolmodels/fitters/logsv_backbone.py",
