@@ -2,13 +2,13 @@
 myst:
   html_meta:
     description: >-
-      A jump-diffusion with positive and negative jumps whose intensities are self- and
-      cross-exciting Hawkes processes, in stochvolmodels: dynamics, the stationarity condition, the
-      affine moment generating function, option pricing, simulation and calibration, and the smiles
-      that clustering produces at the same average jump intensity.
+      Price options in Python with self-exciting jumps. Compare implied volatility smiles at
+      the same average jump intensity and check Fourier prices against Monte Carlo.
 ---
 
-# Jump-diffusion with clustered jumps
+<a id="jump-diffusion-with-clustered-jumps"></a>
+
+# Option pricing with a Hawkes jump-diffusion model
 
 *Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-09-27](https://github.com/ArturSepp/StochVolModels/commit/701a5ce4f2a25e39540a916a6ca1512f9a27ab92)*
 
@@ -38,6 +38,18 @@ tails of returns over horizons longer than the bursts, and self- and cross-excit
 and negative jumps make the skew vary over time and change sign (Liu, Packham and Sepp, 2025,
 abstract). The package prices the model from its MGF, simulates it, and calibrates it to option
 chains.
+
+### Compare volatility smiles
+
+From the root of a source checkout, run the offline smile comparison:
+
+```console
+python -c "from examples.docs.hawkes_jump_diffusion import Locals, run_local; run_local(Locals.SMILES)"
+```
+
+The example prints implied volatilities by strike and maturity for three levels of clustering.
+The [worked example](#worked-example) shows how the wings change while the average jump
+intensity stays fixed.
 
 ## Inputs, notation, and assumptions
 

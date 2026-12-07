@@ -2,12 +2,13 @@
 myst:
   html_meta:
     description: >-
-      The research papers behind stochvolmodels: the citation ledger, the documentation page each
-      paper supports, which published figures the site regenerates or reproduces, the commands that
-      replicate them, the classification of the paper directories and their known issues.
+      Run the Python commands for the LogSV and factor HJM papers. Recreate the volatility density
+      and USD swaption fits, and check which figures need historical data.
 ---
 
-# Research papers and replication
+<a id="research-papers-and-replication"></a>
+
+# Reproduce stochastic volatility papers and figures in Python
 
 *Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-08-16](https://github.com/ArturSepp/StochVolModels/commit/e9e01403a6ba36aad7708049028c64438a606234)*
 
@@ -19,6 +20,38 @@ including the bivariate Hawkes model in the accepted SIFIN article. Its experime
 also accompanies an authors' working draft, identified separately below. This page maps the
 papers to documentation, describes figure replication, and records data prerequisites
 and the known issues of the paper directories.
+
+## Replication commands
+
+From the root of a source checkout, install the research extra once:
+
+```console
+python -m pip install -e ".[research]"
+```
+
+Choose a figure to regenerate. Each command writes its image, numerical table and manifest
+to a new or empty directory outside the checkout.
+
+| Paper and figure | Command to run from the repository root |
+|---|---|
+| LogSV with quadratic drift (IJTAF), Fig. 1. [Steady-state volatility density](volatility_distribution_and_moments.md) from the paper's model parameters. | `python -m scripts.docs_analytics.run --only steady_state_density.png --output-root ../svm-logsv-fig1` |
+| Factor HJM (RDR), Fig. 5. [USD swaption smiles](app_swaptions_and_sofr_options.md) from the recorded market snapshot and the paper module's parameters. | `python -m scripts.docs_analytics.run --only rdr_fig5_swaption_fit.png --output-root ../svm-hjm-fig5` |
+
+The [figure inventory](#published-figures-on-this-site) identifies the source of each exhibit.
+To regenerate and validate the full bundle, then check the committed previews, run:
+
+```console
+python -m scripts.docs_analytics.run --all --output-root ../svm-all-figures
+python -m scripts.docs_analytics.validate --run-root ../svm-all-figures
+python -m scripts.docs_analytics.run --verify
+```
+
+`--only <exhibit>` regenerates one exhibit. Each documentation page's numbers are asserted by its
+canonical script, which runs offline, for example `python examples/docs/app_swaptions_and_sofr_options.py`;
+the [examples page](examples.md) lists them all. The narrow offline test lane of the IJTAF results
+runs with `pytest -m paper_replication`. The paper directories' own entry points run from the
+repository root, for example `python -m papers.logsv_model_with_quadratic_drift_ijtaf_2023.replication.figures.article_figures`;
+read `papers/README.md` and the README of the directory first.
 
 ## The papers
 
@@ -81,31 +114,6 @@ the two published articles:
 | IJTAF Fig. 10 | Recomputed with the package, the figure code needing `qis` | `qvar_option_smiles.png` | [QV options](quadratic_variance_options.md) |
 | RDR Figs. 1 to 4 | Not shown: no figure code for Figs. 1 to 3; Fig. 4 needs online US Treasury data | | |
 | RDR Figs. 5 to 9 | Regenerated from `calibration_fig_5_6_7.py` and `calibration_fig_8_9.py` with the modules' parameters, never cropped | `rdr_fig5_swaption_fit.png` to `rdr_fig9_sofr_mc.png` | [USD swaptions and SOFR options](app_swaptions_and_sofr_options.md) |
-
-## Replication commands
-
-The package itself does not import the paper code. Install the research extra for the paper
-directories, from a source checkout:
-
-```console
-python -m pip install -e ".[research]"
-```
-
-The registered exhibits are regenerated into a fresh directory outside the checkout and checked
-there; the committed previews are compared with the published manifest:
-
-```console
-python -m scripts.docs_analytics.run --all --output-root <fresh directory>
-python -m scripts.docs_analytics.validate --run-root <fresh directory>
-python -m scripts.docs_analytics.run --verify
-```
-
-`--only <exhibit>` regenerates one exhibit. Each documentation page's numbers are asserted by its
-canonical script, which runs offline, for example `python examples/docs/app_swaptions_and_sofr_options.py`;
-the [examples page](examples.md) lists them all. The narrow offline test lane of the IJTAF results
-runs with `pytest -m paper_replication`. The paper directories' own entry points run from the
-repository root, for example `python -m papers.logsv_model_with_quadratic_drift_ijtaf_2023.replication.figures.article_figures`;
-read `papers/README.md` and the README of the directory first.
 
 ## Reproducibility record
 
