@@ -16,8 +16,8 @@ Implemented in [stochvolmodels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
 Calibration finds the model parameters whose implied volatilities are closest to the market's.
-Sepp and Rakhmonov (2023, Section 6.2) calibrate the log-normal stochastic volatility (SV) model
-weekly to Bitcoin options by minimising a vega-weighted squared error of implied volatilities, with
+Sepp and Rakhmonov (2023, Section 6.2) calibrate the
+[log-normal stochastic volatility (LogSV) model](logsv_model.md) weekly to Bitcoin options by minimising a vega-weighted squared error of implied volatilities, with
 the mean-reversion rates fixed beforehand and a martingale constraint. This article describes the
 objective, the choice of free parameters, the constraints and engines of
 `LogSVPricer.calibrate_model_params_to_chain`, and shows on the bundled Bitcoin chain how well the

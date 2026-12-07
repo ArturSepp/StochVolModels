@@ -2,13 +2,13 @@
 myst:
   html_meta:
     description: >-
-      The Heston stochastic volatility model in stochvolmodels as a benchmark: square-root variance
-      dynamics, the closed-form moment generating function, the Feller condition and the stationary
-      gamma law, calibration and simulation, and a comparison with the log-normal SV model in
-      volatility distribution, smiles and fit to the bundled Bitcoin chain.
+      Price a European call with the Heston model, check Fourier prices against Monte Carlo,
+      and calibrate the model to implied volatilities on a bundled Bitcoin option chain.
 ---
 
-# The Heston model as a benchmark
+<a id="the-heston-model-as-a-benchmark"></a>
+
+# Heston option pricing and calibration in Python
 
 *Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-08-16](https://github.com/ArturSepp/StochVolModels/commit/e9e01403a6ba36aad7708049028c64438a606234)*
 
@@ -34,6 +34,32 @@ shocks sets the skew of the smile, and the vol-of-variance $\vartheta$ its curva
 Rakhmonov (2023, Section 1.1) cite evidence from VIX, S&P 500 implied and realized volatilities that
 favours log-normal volatility dynamics over the square-root ones (Christoffersen, Jacobs and
 Mimouni, 2010); the comparison below shows where the two differ in the package.
+
+### Price a European call
+
+This ten-year call has forward 100, strike 140 and unit discount. The
+[runnable example](../examples/docs/heston_model.py) imports `stochvolmodels as svm`
+and calls the public Heston pricer with an absolute premium tolerance of `1e-6`.
+
+```python
+def controlled_wing_price() -> float:
+    """Ten-year call with forward 100, unit discount and a premium tolerance of 1e-6."""
+    params = svm.HestonParams(v0=0.04, theta=0.04, kappa=0.5, rho=-0.9, volvol=1.0)
+    price, _ = svm.HestonPricer().price_vanilla(
+        params=params, ttm=10.0, forward=100.0, strike=140.0, optiontype="C",
+        fourier={"price_atol": 1e-6},
+    )
+    return price
+```
+
+From the root of a source checkout, run the example to print the premium, **0.29577444**:
+
+```console
+python -c "from examples.docs.heston_model import controlled_wing_price; print(f'{controlled_wing_price():.8f}')"
+```
+
+See [controlled Fourier pricing](#controlled-fourier-pricing) for the integration settings
+and the [worked example](#worked-example) for the fit to the Bitcoin option chain.
 
 ## Inputs, notation, and assumptions
 
@@ -91,20 +117,9 @@ extends the cutoff until two successive outer frequency bands have sufficiently 
 The tail check estimates truncation error. The default absolute target is one millionth
 of a unit of discounted premium per option.
 
-```python
-def controlled_wing_price() -> float:
-    """Ten-year call with forward 100, unit discount and a premium tolerance of 1e-6."""
-    params = svm.HestonParams(v0=0.04, theta=0.04, kappa=0.5, rho=-0.9, volvol=1.0)
-    price, _ = svm.HestonPricer().price_vanilla(
-        params=params, ttm=10.0, forward=100.0, strike=140.0, optiontype="C",
-        fourier={"price_atol": 1e-6},
-    )
-    return price
-```
-
-This call returns **0.29577444**. Omitting `fourier` or selecting `fourier="legacy"`
-gives **0.22052944** on the historical grid. The [runnable example](../examples/docs/heston_model.py)
-uses the same model parameters for the controlled price.
+The [ten-year call example](#price-a-european-call) uses an absolute premium tolerance of
+`1e-6` and returns **0.29577444**. Omitting `fourier` or selecting `fourier="legacy"`
+gives **0.22052944** on the historical grid with the same parameters.
 
 | Setting in `fourier` | Default | Meaning |
 |---|---:|---|

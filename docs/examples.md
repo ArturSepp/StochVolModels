@@ -2,12 +2,13 @@
 myst:
   html_meta:
     description: >-
-      Runnable stochvolmodels examples: documentation scripts, pricing, calibration and option-data
-      workflows, and the paper replication entry points, with their data requirements and the
-      pages they support.
+      Price a Heston call in Python, then fit LogSV to a bundled Bitcoin option chain and simulate
+      paths. Both examples run offline. Find more scripts by task and data requirement.
 ---
 
-# Examples and recipes
+<a id="examples-and-recipes"></a>
+
+# Python examples for stochastic volatility pricing and calibration
 
 *Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-09-27](https://github.com/ArturSepp/StochVolModels/commit/701a5ce4f2a25e39540a916a6ca1512f9a27ab92)*
 
@@ -21,6 +22,36 @@ they are not part of the wheel. Run them from a source checkout after an editabl
 `python -m pip install -e .`. The scripts marked "core" run offline on the core installation; the
 others need the `research` extra and, where stated, a local data cache.
 
+## Running the examples
+
+**Price a Heston call.** With a forward of 100, a strike of 140 and ten years to expiry,
+the controlled Fourier calculation gives a premium of 0.29577444 at unit discount.
+Run this from the checkout root:
+
+```console
+python -c "from examples.docs.heston_model import controlled_wing_price; print(f'{controlled_wing_price():.8f}')"
+```
+
+The [Heston pricing example](heston_model.md#price-a-european-call) shows the parameters and the pricer call.
+
+**Fit LogSV and simulate paths.** This example uses the bundled Bitcoin implied volatilities.
+It prints the fitted parameters, then simulates 4,096 risk-neutral paths through the four quoted expiries.
+
+```console
+python -m examples.getting_started.calibrate_and_simulate_logsv
+```
+
+See the [calibration guide](calibration.md) for the fitting objective and parameter constraints.
+
+### Running other scripts
+
+- Many scripts select their case with a `Locals` enum and a `run_local(local=...)` dispatcher; choose
+  the case at the bottom of the file. The documentation scripts run every case.
+- Most examples open Matplotlib windows. Set `MPLBACKEND=Agg` in automation.
+- The first call of a pricer compiles numba kernels, which takes seconds; later calls are fast.
+- Examples that import `stochvolmodels.pricers` or `stochvolmodels.utils` directly use advanced or
+  internal interfaces; see the [stability tiers](option_chains_and_conventions.md#stability-tiers).
+
 ## Package comparison examples
 
 The [library comparison](package_comparison.md) covers QuantLib, FinancePy, PyFENG, fypy,
@@ -29,7 +60,7 @@ results or to adapt the fitted LogSV dynamics to your own path simulation.
 
 | Question | Example | Inputs |
 |---|---|---|
-| How do I pass a calibrated model to a path simulator? | [Fit LogSV and simulate asset, volatility and integrated variance](../examples/getting_started/calibrate_and_simulate_logsv.py). Run `python -m examples.getting_started.calibrate_and_simulate_logsv` from the checkout. | Core, bundled 49-quote Bitcoin chain |
+| How do I pass a calibrated model to a path simulator? | [Fit LogSV and simulate asset, volatility and integrated variance](../examples/getting_started/calibrate_and_simulate_logsv.py). | Core, bundled 49-quote Bitcoin chain |
 | How much does the Fourier cutoff change a long-dated Heston call? | The [controlled wing case](heston_model.md#controlled-fourier-pricing) checks the premium at strike 140. | Core, fixed model parameters |
 | How much calibration work do analytic derivatives save? | The [four-parameter gradient benchmark](calibration.md#four-parameter-logsv-gradient) compares the full fits on the same IVs. | Core, bundled Bitcoin chain |
 | How do Heston and LogSV fit FX broker mids? | [Price errors in IV units by tenor and delta](calibration.md#five-tenor-fx-mid-iv-fit) from the [EUR/USD replay script](../examples/fitters/compare_eurusd_fx_grid.py). | Core and a local five-tenor OCA grid |
@@ -218,15 +249,6 @@ extra, and several need local data. Their status and prerequisites are described
 | `jump_risk_premia_clustered_jumps_sifin_2027` | `replication/hawkes_estimator.py`, `replication/risk_premia_calibration.py` | Accepted SIFIN article. [Manuscript, replication scope and exploratory scripts](https://github.com/ArturSepp/StochVolModels/blob/main/papers/jump_risk_premia_clustered_jumps_sifin_2027/README.md) |
 | `barrier_options_sv_wilmott_2022` | `replication/article_figures.py` | Published barrier-options paper (*Wilmott*, 2022) |
 | `t_distribution`, `forward_var` | `illustrations.py`, `calibrate_forward_var.py` | Exploratory terminal-law and forward-variance examples |
-
-## Running the examples
-
-- Each script selects its case with a `Locals` enum and a `run_local(local=...)` dispatcher; choose
-  the case at the bottom of the file. The documentation scripts run every case.
-- Most examples open Matplotlib windows. Set `MPLBACKEND=Agg` in automation.
-- The first call of a pricer compiles numba kernels, which takes seconds; later calls are fast.
-- Examples that import `stochvolmodels.pricers` or `stochvolmodels.utils` directly use advanced or
-  internal interfaces; see the [stability tiers](option_chains_and_conventions.md#stability-tiers).
 
 ## See also
 

@@ -175,9 +175,11 @@ explained with the martingale conditions above.
 .. autoexception:: stochvolmodels.CalibrationError
 ```
 
-## The Heston model as a benchmark
+<a id="the-heston-model-as-a-benchmark"></a>
 
-Explained in [The Heston model as a benchmark](heston_model.md).
+## Heston option pricing and calibration in Python
+
+Explained in [Heston option pricing and calibration in Python](heston_model.md).
 The analytic vanilla and implied-volatility methods accept the
 [controlled Fourier pricing settings](heston_model.md#controlled-fourier-pricing).
 
@@ -192,9 +194,11 @@ The analytic vanilla and implied-volatility methods accept the
    :members: price_chain, v0_sensitivity, forward_greeks, refined_for
 ```
 
-## Jump-diffusion with clustered jumps
+<a id="jump-diffusion-with-clustered-jumps"></a>
 
-Explained in [Jump-diffusion with clustered jumps](hawkes_jump_diffusion.md). These are advanced names.
+## Option pricing with a Hawkes jump-diffusion model
+
+Explained in [Option pricing with a Hawkes jump-diffusion model](hawkes_jump_diffusion.md). These are advanced names.
 
 ```{eval-rst}
 .. autoclass:: stochvolmodels.HawkesJDParams
@@ -779,11 +783,11 @@ one page.
 
 | Field | Default | Meaning | Explained in |
 |---|---|---|---|
-| `v0` | `0.04` | Initial variance | [The Heston model as a benchmark](heston_model.md) |
-| `theta` | `0.04` | Long-run variance | [The Heston model as a benchmark](heston_model.md) |
-| `kappa` | `4.0` | Mean-reversion rate of the variance | [The Heston model as a benchmark](heston_model.md) |
-| `rho` | `-0.5` | Correlation of the variance and price shocks | [The Heston model as a benchmark](heston_model.md) |
-| `volvol` | `0.4` | Volatility of the variance | [The Heston model as a benchmark](heston_model.md) |
+| `v0` | `0.04` | Initial variance | [Heston option pricing and calibration in Python](heston_model.md) |
+| `theta` | `0.04` | Long-run variance | [Heston option pricing and calibration in Python](heston_model.md) |
+| `kappa` | `4.0` | Mean-reversion rate of the variance | [Heston option pricing and calibration in Python](heston_model.md) |
+| `rho` | `-0.5` | Correlation of the variance and price shocks | [Heston option pricing and calibration in Python](heston_model.md) |
+| `volvol` | `0.4` | Volatility of the variance | [Heston option pricing and calibration in Python](heston_model.md) |
 
 ### `LogSVPricer.calibrate_model_params_to_chain` keywords
 
