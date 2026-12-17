@@ -716,6 +716,54 @@ grid width overrides the suggested starting width. Check convergence separately.
 variance. It rejects divergent moments even when vanilla pricing remains admissible.
 For example, a GARCH diffusion needs `volvol**2 < 2 * kappa` for a finite second moment.
 
+### One-factor transform pricing
+
+Use `OneFactorSVPricer` from `stochvolmodels.pricers.one_factor_sv` for European
+calls and puts under the money-market measure. Pass `method` and `settings` by
+keyword to `price_chain`, `price_slice` or `price_vanilla`. The chain result contains
+discounted premiums in the original quote order. At expiry the slice and vanilla
+interfaces return intrinsic value and an undefined implied volatility.
+
+| Parameter family | Methods available through `SVMethod` |
+|---|---|
+| Heston | `CHEBYSHEV` (default), `EXACT_TRANSFORM` |
+| Linear and quadratic LogSV | `CHEBYSHEV` (default), `AFFINE_EXPANSION` |
+| Gaussian, exponential OU, GARCH diffusion, 3/2 | `CHEBYSHEV` |
+
+Call `supported_methods(params)` to query this list. For example, with Heston parameters
+`p` and a chain `c`, use `OneFactorSVPricer().price_chain(c, p, method=SVMethod.EXACT_TRANSFORM)`.
+The legacy `HestonPricer` and `LogSVPricer` keep their own Fourier selectors. Omit
+`method` on those adapters for pricing and calibration.
+
+For a direct transform use `fn = resolve_transform(p, method=SVMethod.CHEBYSHEV)`.
+Each call to `fn(p, ttms, phi)` takes its own parameters of the selected family.
+Rows correspond to maturities and columns to frequencies. The values are raw complex
+expectations of the exponential of minus `phi` times the log forward return. Exact
+zeros contribute zero to the capped integral. The pricer rejects a modulus above
+one by more than 1e-10. The second-order LogSV expansion uses the existing coefficient
+equations with DOP853, checks that each maturity was reached and checks the real
+logarithm before exponentiation. A valid modulus alone cannot establish pricing
+accuracy. Compare expansion IVs with an independently refined Chebyshev valuation
+at the same parameters.
+
+With `settings=None`, adaptive integration targets an absolute premium error of
+1e-9 times the discounted forward at each strike. For stochastic collocation,
+the starting `grid` has degree 80. The standalone 3/2 half-width has a floor
+of eight log-variance units. The exponential OU half-width is capped at the
+larger of six and the initial distance from the log target plus two. An explicit
+width takes priority. The second solve increases degree 80 to 120 and enlarges
+the width by 20%. A change above `spatial_tol` raises a numerical error. Otherwise
+the second solve supplies the prices. This comparison measures premium stability,
+which can differ from IV stability when vega is small.
+
+For repeatable pricing, supply `SVSettings` with a frozen Fourier `plan` or the
+pair `u` and `du_weights`. The frequencies increase from a nonnegative value.
+Weights integrate in frequency units. The capped payoff divides by pi times
+the sum of squared frequency and one quarter exactly once. Fixed quadrature
+uses the requested spatial resolution once, so verify convergence separately.
+An implicit state width on this path uses the original family suggestion.
+Use `grid` only for Chebyshev pricing.
+
 ### Diagnostic and research boundaries
 
 Packaged diagnostics observe supplied data and model outputs; they do not select a fit,

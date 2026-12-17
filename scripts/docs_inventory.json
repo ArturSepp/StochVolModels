@@ -285,6 +285,15 @@
     ]
   },
   "parameters": {
+    "SVSettings": {
+      "docs/software_design.md": [
+        "grid",
+        "plan",
+        "u",
+        "du_weights",
+        "spatial_tol"
+      ]
+    },
     "GaussianVolParams": {
       "docs/software_design.md": [
         "sigma0",

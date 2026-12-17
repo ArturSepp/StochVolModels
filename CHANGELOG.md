@@ -4,6 +4,14 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev9 (2026-12-17), added.** The provisional `OneFactorSVPricer` accepts
+`SVMethod.CHEBYSHEV` across seven specifications, `EXACT_TRANSFORM` for Heston
+and `AFFINE_EXPANSION` for LogSV. `SVSettings` supports fixed raw-transform replay.
+Adaptive collocation checks spatial refinement and adjusts the standalone starting
+domain for exponential OU and 3/2. The Heston and LogSV pricing and calibration
+adapters reject an explicit `method` keyword, including `None`. Existing calls
+that omit the keyword retain their previous numerical paths.
+
 **2.21.0.dev8 (2026-12-17), added.** The provisional `models.gaussian_vol`,
 `models.exp_ou`, `models.garch_diffusion` and `models.three_halves` packages expose
 `GaussianVolParams`, `ExpOUParams`, `GarchDiffusionParams` and `ThreeHalvesParams`.

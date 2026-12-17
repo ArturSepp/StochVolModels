@@ -1,0 +1,458 @@
+"""One-factor European pricing under the money-market measure.
+
+The method fixes the transform, independently of the integration grid. The
+three methods share the capped payoff of Sepp and Rakhmonov (2023), Section 5.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from enum import Enum
+
+import numpy as np
+from numba.typed import List
+from scipy.integrate import solve_ivp
+
+from stochvolmodels.data.option_chain import OptionChain
+from stochvolmodels.models.heston.model import HestonModel
+from stochvolmodels.models.logsv import affine_expansion as expansion
+from stochvolmodels.models.one_factor import (
+    ExpOUParams,
+    GarchDiffusionParams,
+    GaussianVolParams,
+    HestonParams,
+    LogSvParams,
+    OneFactorParams,
+    ThreeHalvesParams,
+    factor_spec,
+    factor_width,
+)
+from stochvolmodels.pricers.chebyshev_pricer import ChebyshevGrid, chebyshev_transform
+from stochvolmodels.pricers.model_pricer import ModelPricer
+from stochvolmodels.utils import _fourier_quadrature as quadrature
+from stochvolmodels.utils.config import VariableType
+from stochvolmodels.utils.mgf_pricer import _vanilla_slice_with_raw_weights
+
+
+class SVMethod(str, Enum):
+    """Available one-factor return transform algorithms."""
+
+    CHEBYSHEV = "chebyshev"
+    EXACT_TRANSFORM = "exact_transform"
+    AFFINE_EXPANSION = "affine_expansion"
+
+
+_COLLOCATION = (SVMethod.CHEBYSHEV,)
+_METHODS = {
+    HestonParams: _COLLOCATION + (SVMethod.EXACT_TRANSFORM,),
+    GaussianVolParams: _COLLOCATION,
+    ExpOUParams: _COLLOCATION,
+    LogSvParams: _COLLOCATION + (SVMethod.AFFINE_EXPANSION,),
+    GarchDiffusionParams: _COLLOCATION,
+    ThreeHalvesParams: _COLLOCATION,
+}
+_MODULUS_TOL = 1e-10
+
+
+def _family(params: OneFactorParams) -> type:
+    """Return the registered owner, including for subclasses."""
+    for owner in type(params).__mro__:
+        if owner in _METHODS:
+            return owner
+    choices = ", ".join(cls.__name__ for cls in _METHODS)
+    raise TypeError(f"unsupported parameters {params!r}, expected one of {choices}")
+
+
+def supported_methods(params: OneFactorParams) -> tuple[SVMethod, ...]:
+    """List methods for this parameter family in default-first order."""
+    return _METHODS[_family(params)]
+
+
+@dataclass(frozen=True, eq=False)
+class SVSettings:
+    """Spatial and frequency settings for one pricing call.
+
+    Parameters
+    ----------
+    grid : ChebyshevGrid, optional
+        Starting grid for adaptive collocation or actual grid for fixed replay.
+        Other transforms have no spatial grid.
+    plan : FourierPlan, optional
+        Fixed Gauss–Kronrod panels. Omit for adaptive integration or explicit nodes.
+    u, du_weights : np.ndarray, optional
+        Increasing nonnegative frequencies and positive **unscaled** du weights.
+        Supply both instead of a plan. The arrays are copied and frozen.
+    spatial_tol : float
+        Maximum change in adaptive Chebyshev prices divided by discounted forward.
+        An explicit frequency grid replays once without automatic spatial refinement.
+    """
+
+    grid: ChebyshevGrid | None = None
+    plan: quadrature.FourierPlan | None = None
+    u: np.ndarray | None = None
+    du_weights: np.ndarray | None = None
+    spatial_tol: float = 2e-6
+
+    def __post_init__(self) -> None:
+        if self.grid is not None and not isinstance(self.grid, ChebyshevGrid):
+            raise TypeError(f"expected ChebyshevGrid, got {self.grid!r}")
+        if self.plan is not None and not isinstance(self.plan, quadrature.FourierPlan):
+            raise TypeError(f"expected FourierPlan, got {self.plan!r}")
+        if (isinstance(self.spatial_tol, bool)
+                or not isinstance(self.spatial_tol, (float, int, np.floating, np.integer))
+                or not np.isfinite(self.spatial_tol) or self.spatial_tol <= 0):
+            raise ValueError(f"spatial_tol must be finite and positive, got {self.spatial_tol!r}")
+        if self.u is None and self.du_weights is None:
+            return
+        if self.plan is not None or self.u is None or self.du_weights is None:
+            raise ValueError("supply either plan or both u and du_weights")
+        for name, value in (("u", self.u), ("du_weights", self.du_weights)):
+            arr = np.asarray(value)
+            if (arr.dtype.kind not in "iuf" or arr.ndim != 1 or not arr.size
+                    or not np.isfinite(arr).all()):
+                raise ValueError(f"expected a nonempty finite real vector for {name}, got {arr!r}")
+            fixed = np.frombuffer(arr.astype(float).tobytes(), dtype=float)
+            object.__setattr__(self, name, fixed)
+        if self.u.shape != self.du_weights.shape:
+            raise ValueError(f"unequal lengths: {self.u.size=}, {self.du_weights.size=}")
+        if self.u[0] < 0 or np.any(np.diff(self.u) <= 0) or np.any(self.du_weights <= 0):
+            raise ValueError("require strictly increasing nonnegative u and positive du_weights")
+
+    @property
+    def fixed(self) -> bool:
+        """Return whether pricing must use the exact requested quadrature."""
+        return self.plan is not None or self.u is not None
+
+
+def _expansion_logs(p: LogSvParams, times: np.ndarray, phi: np.ndarray) -> np.ndarray:
+    """Solve the second-order coefficient system, IJTAF Eqs. (4.14) and (4.24).
+
+    Each requested tenor starts at the terminal condition. This makes a single
+    expiry independent of other tenors in the chain. Inspect the log modulus
+    before exponentiation, including at nodes that would overflow.
+    """
+    # In the zero-noise limit the quadratic drift still moves volatility.
+    # Integrate that path exactly instead of truncating its state dependence.
+    integrated = factor_spec(p).deterministic_variance(p, times)
+    if integrated is not None:
+        return 0.5 * integrated[:, None] * (phi * (1 + phi))
+    powers = (p.sigma0 - p.theta) ** np.arange(5)
+    logs = np.zeros((times.size, phi.size), dtype=complex)
+    for j, z in enumerate(phi):
+        if z == 0 or z == -1:
+            continue
+        args = expansion.func_a_ode_quadratic_terms(
+            p.theta, p.kappa1, p.kappa2, p.beta, p.volvol, z, 0j,
+            expansion_order=expansion.ExpansionOrder.SECOND,
+        )
+        for i, t in enumerate(times):
+            if t == 0:
+                continue
+            at = f"expiry={t:g}, u={z.imag:g}"
+            sol = solve_ivp(expansion.func_rhs, (0., t), np.zeros(5, complex), args=args,
+                            method="DOP853", rtol=1e-11, atol=1e-13)
+            if (not sol.success or not len(sol.t) or sol.t[-1] != t
+                    or not np.isfinite(sol.y).all()):
+                reached = sol.t[-1] if len(sol.t) else None
+                raise FloatingPointError(
+                    f"incomplete coefficient ODE at {at}, reached={reached}: {sol.message}"
+                )
+            log = sol.y[:, -1] @ powers
+            if not np.isfinite(log) or log.real > np.log1p(_MODULUS_TOL):
+                raise FloatingPointError(f"invalid log modulus {log.real:g} at {at}")
+            logs[i, j] = log
+    return logs
+
+
+class _TransformError(FloatingPointError):
+    """Transform failure carrying its own expiry and node context."""
+
+
+@dataclass(frozen=True)
+class _Resolved:
+    """Bind a family and numerical policy without capturing a trial parameter vector."""
+
+    family: type
+    method: SVMethod
+    settings: SVSettings
+
+    @property
+    def label(self) -> str:
+        """Identify a model and method in numerical errors."""
+        return f"{self.family.__name__}/{self.method.name}"
+
+    def __call__(self, params: OneFactorParams, ttms: np.ndarray, phi: np.ndarray) -> np.ndarray:
+        if _family(params) is not self.family:
+            raise TypeError(f"{self.label} cannot evaluate {type(params).__name__}")
+        factor_spec(params).validate(params)
+        t = np.asarray(ttms, dtype=float)
+        z = np.asarray(phi, dtype=complex)
+        if t.ndim != 1 or not t.size or not np.isfinite(t).all() or np.any(t < 0):
+            raise ValueError(f"expected finite nonnegative maturities, got {t!r}")
+        if (z.ndim != 1 or not z.size or not np.isfinite(z).all()
+                or (z.real < -1).any() or (z.real > 0).any()):
+            raise ValueError(f"expected a vector with -1 <= Re(phi) <= 0, got {z!r}")
+        try:
+            with np.errstate(over="raise", invalid="raise", under="ignore"):
+                if self.method is SVMethod.CHEBYSHEV:
+                    values = chebyshev_transform(
+                        params, t, z, grid=self.settings.grid or ChebyshevGrid(),
+                    )
+                elif self.method is SVMethod.EXACT_TRANSFORM:
+                    model = HestonModel(params)
+                    values = np.exp([model.log_mgf_grid(ttm=x, phi_grid=z) for x in t])
+                else:
+                    values = np.exp(_expansion_logs(params, t, z))
+        except (FloatingPointError, np.linalg.LinAlgError, OverflowError) as exc:
+            raise _TransformError(
+                f"{self.label}, expiries={t}, u={z.imag.min():g}..{z.imag.max():g}: {exc}"
+            ) from exc
+        if values.shape != (t.size, z.size):
+            raise _TransformError(
+                f"{self.label} incomplete transform {values.shape}, expected {(t.size, z.size)}"
+            )
+        invalid = ~np.isfinite(values) | (np.abs(values) > 1 + _MODULUS_TOL)
+        if invalid.any():
+            i, j = np.argwhere(invalid)[0]
+            raise _TransformError(
+                f"{self.label} invalid transform {values[i,j]!r} at expiry={t[i]:g}, "
+                f"u={z[j].imag:g}, modulus limit 1 + {_MODULUS_TOL:g}"
+            )
+        return values
+
+
+def resolve_transform(
+    params: OneFactorParams, *, method: SVMethod = SVMethod.CHEBYSHEV,
+    settings: SVSettings | None = None,
+) -> _Resolved:
+    """Resolve a raw transform callable for one family and one method.
+
+    The callable accepts (params, ttms, phi) and returns a complex array with
+    one row per expiry and one column per frequency. Its modulus tolerance
+    is 1e-10 on the closed martingale strip. A trial supplies its own dynamics.
+    """
+    family = _family(params)
+    choices = _METHODS[family]
+    if not isinstance(method, SVMethod) or method not in choices:
+        raise ValueError(f"{family.__name__} cannot use {method!r}, supported: {choices}")
+    if settings is None:
+        settings = SVSettings()
+    if not isinstance(settings, SVSettings):
+        raise TypeError(f"expected SVSettings or None, got {settings!r}")
+    if method is not SVMethod.CHEBYSHEV and settings.grid is not None:
+        raise ValueError(f"{method.name} has no state grid, got {settings.grid!r}")
+    if method is not SVMethod.CHEBYSHEV and settings.spatial_tol != 2e-6:
+        raise ValueError(f"{method.name} has no spatial tolerance, got {settings.spatial_tol!r}")
+    factor_spec(params).validate(params)
+    return _Resolved(family, method, settings)
+
+
+def _validate_premiums(
+    label: str, t: float, forward: float, discount: float, strikes: np.ndarray,
+    codes: np.ndarray, prices: np.ndarray,
+) -> None:
+    """Check open Black bounds and static arbitrage in discounted call equivalents."""
+    scale = discount * forward
+    k = strikes / forward
+    call = codes == "C"
+    price = prices / scale
+    # Check in premium units before normalising. Subtracting after division
+    # can move an exactly intrinsic quote inside the open interval.
+    lo = discount * np.maximum(np.where(call, forward - strikes, strikes - forward), 0.)
+    hi = discount * np.where(call, forward, strikes)
+
+    def fail(reason: str, i: int) -> None:
+        raise FloatingPointError(
+            f"{label} {reason} at expiry={t:g}, quote={i}, K={strikes[i]:g}, "
+            f"{codes[i]} premium={prices[i]:.12g}"
+        )
+
+    bad = ~np.isfinite(price) | (prices <= lo) | (prices >= hi)
+    if bad.any():
+        fail("outside open Black bounds", int(np.flatnonzero(bad)[0]))
+    order = np.argsort(k)
+    calls = (price + np.where(call, 0., 1 - k))[order]
+    step = np.diff(k[order])
+    change = np.diff(calls)
+    tol = 1e-12
+    for reason, invalid in (
+        ("put-call parity", (step == 0) & (np.abs(change) > tol)),
+        ("monotonicity", (change > tol) | (change < -step - tol)),
+    ):
+        if invalid.any():
+            fail(reason, int(order[np.flatnonzero(invalid)[0]+1]))
+    unique = np.r_[True, step > 0]
+    widths = np.diff(k[order][unique])
+    slopes = np.diff(calls[unique]) / widths
+    invalid = np.diff(slopes) < -tol * (1 / widths[:-1] + 1 / widths[1:])
+    if invalid.any():
+        fail("convexity", int(order[unique][np.flatnonzero(invalid)[0]+1]))
+
+
+def _adaptive_grid(params: OneFactorParams, grid: ChebyshevGrid | None) -> ChebyshevGrid:
+    """Choose a starting domain for standalone pricing, respecting explicit widths.
+
+    A very wide exponential OU domain amplifies the high-level potential.
+    Keep the log target in range. Three-halves requires more room at the
+    upper end to resolve fast variance reversion. Preserve the prototype
+    suggestions for other families and for fixed-grid experiments.
+    """
+    grid = grid or ChebyshevGrid()
+    if grid.width is not None:
+        return grid
+    width = factor_width(params)
+    if isinstance(params, ExpOUParams):
+        distance = abs(np.log(params.sigma0) - params.m)
+        width = min(width, max(6., distance + 2.))
+    elif isinstance(params, ThreeHalvesParams):
+        width = max(8., width)
+    return ChebyshevGrid(grid.degree, float(width))
+
+
+def _prices(
+    transform: _Resolved, params: OneFactorParams, times: np.ndarray, forwards: np.ndarray,
+    discounts: np.ndarray, strikes: list[np.ndarray], types: list[np.ndarray],
+) -> list[np.ndarray]:
+    """Apply a fixed plan or select the adaptive panels with the same raw contraction."""
+    settings = transform.settings
+    if settings.fixed:
+        if settings.plan is not None:
+            u, weights = settings.plan.nodes, settings.plan.weights
+        else:
+            u, weights = settings.u, settings.du_weights
+        phi = -0.5 + 1j * u
+        samples = transform(params, times, phi)
+        return [_vanilla_slice_with_raw_weights(row, phi, weights, f, k, cp, d)
+                for row, f, k, cp, d in zip(samples, forwards, strikes, types, discounts,
+                                            strict=True)]
+    budgets = [{"price_atol": np.full(len(k), 1e-9 * d * f)}
+               for k, d, f in zip(strikes, discounts, forwards, strict=True)]
+    _, prices, _ = quadrature.integrate_vanilla_chain(
+        lambda phi: transform(params, times, phi), ttms=times, forwards=forwards,
+        strikes_ttms=strikes, optiontypes_ttms=types, discfactors=discounts,
+        is_spot_measure=True, settings=budgets, raw_transform=True,
+    )
+    return prices
+
+
+def _request(
+    params: OneFactorParams, method: SVMethod, settings: SVSettings | None,
+    variable_type: VariableType, is_spot_measure: bool,
+) -> _Resolved:
+    """Reject unsupported pricing requests before computing a transform."""
+    if variable_type != VariableType.LOG_RETURN or is_spot_measure is not True:
+        raise ValueError(f"require LOG_RETURN and money-market measure, got "
+                         f"{variable_type=}, {is_spot_measure=}")
+    return resolve_transform(params, method=method, settings=settings)
+
+
+def _quotes(f: float, d: float, k: np.ndarray, cp: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Validate strikes and ordinary option codes, preserving order and duplicates."""
+    if not np.isin(cp, ("C", "P")).all():
+        raise ValueError(f"expected C or P, got {cp!r}")
+    return quadrature._checked_quotes(f, d, k, cp, True)
+
+
+class OneFactorSVPricer(ModelPricer):
+    """Price European calls and puts by an explicitly selected one-factor transform."""
+
+    def price_chain(
+        self, option_chain: OptionChain, params: OneFactorParams, *,
+        method: SVMethod = SVMethod.CHEBYSHEV, settings: SVSettings | None = None,
+        variable_type: VariableType = VariableType.LOG_RETURN, is_spot_measure: bool = True,
+    ) -> List[np.ndarray]:
+        """Return discounted premiums in chain order, without filtering quotes.
+
+        Omit settings for adaptive integration at 1e-9 times the discounted
+        forward per premium. For a stochastic Chebyshev transform, compare
+        the starting and enlarged domains and return the finer solution.
+        A fixed plan or explicit nodes replay the requested grid once.
+
+        Raises
+        ------
+        FloatingPointError
+            On integration failure, excessive state error or invalid prices.
+        """
+        resolved = _request(params, method, settings, variable_type, is_spot_measure)
+        cfg = resolved.settings
+        chain = option_chain
+        t = np.asarray(chain.ttms, dtype=float)
+        if (t.ndim != 1 or not t.size or not np.isfinite(t).all() or np.any(t < 0)
+                or np.any(np.diff(t) <= 0)):
+            raise ValueError(f"expected increasing nonnegative maturities, got {t!r}")
+        forwards = np.asarray(chain.forwards, dtype=float)
+        discounts = np.asarray(chain.discfactors, dtype=float)
+        quotes = [_quotes(f, d, k, cp) for _, f, d, k, cp in zip(
+            t, forwards, discounts, chain.strikes_ttms, chain.optiontypes_ttms, strict=True,
+        )]
+        # OptionChain normally requires positive maturities. Also accept a zero
+        # row on an expiring chain, without feeding it to the quadrature.
+        offset = int(t[0] == 0)
+        if isinstance(params, GaussianVolParams) and params.volvol == 0:
+            if params.sigma0 == params.theta == 0:
+                offset = len(t)
+        output = [d * np.maximum(np.where(cp == "C", f - k, k - f), 0.)
+                  for (k, cp), f, d in zip(quotes[:offset], forwards, discounts)]
+        if offset == len(t):
+            return List(output)
+        t, forwards, discounts = t[offset:], forwards[offset:], discounts[offset:]
+        strikes = [k for k, _ in quotes[offset:]]
+        codes = [cp for _, cp in quotes[offset:]]
+
+        def price(transform: _Resolved) -> list[np.ndarray]:
+            try:
+                return _prices(transform, params, t, forwards, discounts, strikes, codes)
+            except FloatingPointError as exc:
+                # A whole-batch transform can fail before any panel was sampled.
+                # Preserve its actual expiry and node instead of the quadrature's
+                # provisional worst quote, which defaults to the first expiry.
+                if (isinstance(exc, quadrature.QuadratureError)
+                        and isinstance(exc.__cause__, _TransformError)):
+                    raise exc.__cause__ from None
+                if isinstance(exc, _TransformError):
+                    raise
+                raise FloatingPointError(f"{transform.label}, grid={transform.settings.grid}, "
+                                         f"expiries={t}: {exc}") from exc
+
+        stochastic = params.volvol != 0 or (isinstance(params, LogSvParams) and params.beta != 0)
+        if stochastic and method is SVMethod.CHEBYSHEV and not cfg.fixed:
+            grid = _adaptive_grid(params, cfg.grid)
+            prices = price(replace(resolved, settings=replace(cfg, grid=grid)))
+            width = grid.width
+            n = grid.degree
+            refined = ChebyshevGrid(n + 2 * ((n + 3) // 4), 1.2 * width)
+            fine = price(replace(resolved, settings=replace(cfg, grid=refined)))
+            changes = [np.abs(a - b) / (d * f) for a, b, d, f in zip(
+                prices, fine, discounts, forwards, strict=True,
+            )]
+            i = int(np.argmax([row.max() for row in changes]))
+            j = int(np.argmax(changes[i]))
+            gap = changes[i][j]
+            if not np.isfinite(gap) or gap > cfg.spatial_tol:
+                raise FloatingPointError(
+                    f"{resolved.label} state grid price change {gap:.12g} exceeds "
+                    f"{cfg.spatial_tol:g} at expiry={t[i]:g}, quote={j}, K={strikes[i][j]:g}, "
+                    f"grid=({n}, {width:g}) -> {refined}"
+                )
+            prices = fine
+        else:
+            prices = price(resolved)
+        for args in zip(t, forwards, discounts, strikes, codes, prices, strict=True):
+            _validate_premiums(resolved.label, *args)
+        return List(output + prices)
+
+    def price_slice(
+        self, params: OneFactorParams, ttm: float, forward: float, strikes: np.ndarray,
+        optiontypes: np.ndarray, discfactor: float = 1., *,
+        method: SVMethod = SVMethod.CHEBYSHEV, settings: SVSettings | None = None,
+        variable_type: VariableType = VariableType.LOG_RETURN, is_spot_measure: bool = True,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Price a slice. At expiry return intrinsic values and undefined IVs."""
+        if ttm == 0:
+            _request(params, method, settings, variable_type, is_spot_measure)
+            k, cp = _quotes(forward, discfactor, strikes, optiontypes)
+            value = discfactor * np.maximum(np.where(cp == "C", forward-k, k-forward), 0.)
+            return value, np.full_like(value, np.nan)
+        return super().price_slice(params, ttm, forward, strikes, optiontypes, discfactor,
+                                   method=method, settings=settings, variable_type=variable_type,
+                                   is_spot_measure=is_spot_measure)

@@ -240,6 +240,53 @@ def _vanilla_slice_with_weights(
     return option_prices
 
 
+def _vanilla_slice_with_raw_weights(
+    transform: np.ndarray, phi_grid: np.ndarray, dp: np.ndarray,
+    forward: float, strikes: np.ndarray, optiontypes: np.ndarray, discfactor: float,
+) -> np.ndarray:
+    """Invert the raw money-market transform by the IJTAF capped payoff, Eq. (5.4).
+
+    Parameters
+    ----------
+    transform, phi_grid : np.ndarray
+        Raw E[exp(-phi X)] and corresponding nodes on Re(phi) = -1/2.
+        Underflow to an exact zero contributes a zero term.
+    dp : np.ndarray
+        Positive integration weights for du, before payoff scaling.
+    forward, strikes, optiontypes, discfactor
+        Forward, strikes, C/P codes and discount factor for a single expiry.
+
+    Returns
+    -------
+    np.ndarray
+        Discounted premiums in input order.
+    """
+    phi = np.asarray(phi_grid, dtype=complex)
+    values = np.asarray(transform, dtype=complex)
+    weights = np.asarray(dp, dtype=float)
+    if (phi.ndim != 1 or not phi.size or values.shape != phi.shape or weights.shape != phi.shape
+            or not np.isfinite(phi).all() or np.any(phi.real != -0.5)
+            or not np.isfinite(weights).all() or np.any(weights <= 0)):
+        raise ValueError("require aligned raw values, half-contour nodes and positive du weights")
+    k = np.asarray(strikes, dtype=float)
+    codes = np.asarray(optiontypes)
+    if (k.ndim != 1 or k.shape != codes.shape or not np.isin(codes, ("C", "P")).all()
+            or np.any(k <= 0) or not np.isfinite(k).all()
+            or not np.isfinite([forward, discfactor]).all() or min(forward, discfactor) <= 0):
+        raise ValueError("require positive forward, discount and strikes with C/P codes")
+    if not np.isfinite(values).all():
+        index = np.flatnonzero(~np.isfinite(values))[0]
+        raise FloatingPointError(f"nonfinite raw transform at u={phi[index].imag:g}")
+    with np.errstate(invalid="raise", over="raise", divide="raise", under="ignore"):
+        payoff = (weights / np.pi) / (phi.imag**2 + 0.25)
+        phase = np.exp(-np.log(forward / k)[:, None] * phi)
+        capped = k * np.sum((phase * values).real * payoff, axis=1)
+        prices = discfactor * (np.where(codes == "C", forward, k) - capped)
+    if not np.isfinite(prices).all():
+        raise FloatingPointError("nonfinite raw capped integral")
+    return prices
+
+
 @njit(cache=False, fastmath=True)
 def digital_slice_pricer_with_mgf_grid(log_mgf_grid: np.ndarray,
                                        phi_grid: np.ndarray,

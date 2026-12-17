@@ -12,7 +12,10 @@ from typing import Literal
 
 import numpy as np
 
-from stochvolmodels.utils.mgf_pricer import _vanilla_slice_with_weights
+from stochvolmodels.utils.mgf_pricer import (
+    _vanilla_slice_with_raw_weights,
+    _vanilla_slice_with_weights,
+)
 
 
 # QUADPACK DQK15, Piessens et al. (1983), https://netlib.org/quadpack/dqk15.f
@@ -262,10 +265,12 @@ def integrate_vanilla_chain(
     seed_panels: int = 9, scenario_count: int = 1, initial_edges: np.ndarray | None = None,
     initial_refinements: int = 0, discarded_evaluations: int = 0,
     fixed_plan: FourierPlan | None = None, grouped_quotes: bool = False,
-    quantities: Sequence[_Quantity] | None = None,
+    quantities: Sequence[_Quantity] | None = None, raw_transform: bool = False,
 ) -> tuple[FourierPlan, list[np.ndarray], QuadratureDiagnostics]:
     """Preflight all quotes together and value every expiry on the accepted frozen grid.
 
+    Set raw_transform for money-market prices from unlogged values. The
+    sampling and panel error estimates use the same weights for both paths.
     Each transform batch has one row per expiry and one column per new frequency.
     All strikes at a maturity share that row. The initial batch covers consecutive
     dyadic shells. Later bisections and extensions request only new nodes. Active
@@ -279,6 +284,8 @@ def integrate_vanilla_chain(
     and tail checks use the derivative's units and tolerances. Forward delta includes
     the derivative of the additive call term.
     """
+    if raw_transform and (not is_spot_measure or quantities is not None):
+        raise ValueError("raw transforms require ordinary money-market prices")
     rows = [_checked_quotes(f, d, k, types, is_spot_measure)
             for f, d, k, types in zip(forwards, discfactors, strikes_ttms, optiontypes_ttms,
                                       strict=True)]
@@ -375,7 +382,8 @@ def integrate_vanilla_chain(
                     raise FloatingPointError(f"nonfinite {name} at frequency {frequency:g}")
                 samples[row] = values
                 with np.errstate(over="raise", invalid="raise", under="ignore"):
-                    transform = np.exp(values) if quantities[row] == "price" else values
+                    transform = (np.exp(values) if quantities[row] == "price" and not raw_transform
+                                 else values)
                     kernels[row] = transform / denominator
             if next(transformed, None) is not None:
                 raise ValueError("unexpected extra expiry in log transforms")
@@ -459,7 +467,11 @@ def integrate_vanilla_chain(
         samples = np.concatenate([p.samples for p in panels], axis=1)
         prices = []
         for values, f, (k, types), d, quantity in zip(samples, forwards, rows, discfactors, quantities):
-            if quantity == "price":
+            if raw_transform:
+                prices.append(_vanilla_slice_with_raw_weights(
+                    values, -0.5 + 1j * plan.nodes, plan.weights, f, k, types, d,
+                ))
+            elif quantity == "price":
                 prices.append(plan.price_vanillas(values, forward=f, strikes=k, optiontypes=types,
                                                   discfactor=d, is_spot_measure=is_spot_measure))
             else:

@@ -524,6 +524,11 @@ The former `pricers.density_pricer` names remain aliases to these objects.
 
 ## Provisional and experimental surfaces
 
+For money-market calls and puts, import `OneFactorSVPricer`, `SVMethod`,
+`SVSettings`, `supported_methods` and `resolve_transform` from
+`stochvolmodels.pricers.one_factor_sv`. See [one-factor pricing](software_design.md#one-factor-transform-pricing)
+for the supported model and method pairs, validation rules and replay conventions.
+
 The [one-factor families](software_design.md#one-factor-volatility-families) expose
 `GaussianVolParams`, `ExpOUParams`, `GarchDiffusionParams` and `ThreeHalvesParams`
 from their respective model packages. The parameter tables below give the required fields.
@@ -793,6 +798,16 @@ one page.
 | `kappa` | `4.0` | Mean-reversion rate of the variance | [Heston option pricing and calibration in Python](heston_model.md) |
 | `rho` | `-0.5` | Correlation of the variance and price shocks | [Heston option pricing and calibration in Python](heston_model.md) |
 | `volvol` | `0.4` | Volatility of the variance | [Heston option pricing and calibration in Python](heston_model.md) |
+
+### `SVSettings` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `grid` | `None` | Chebyshev degree and optional state width | [Software design](software_design.md) |
+| `plan` | `None` | Frozen FourierPlan for exact grid replay | [Software design](software_design.md) |
+| `u` | `None` | Strictly increasing nonnegative frequencies | [Software design](software_design.md) |
+| `du_weights` | `None` | Positive quadrature weights before the payoff denominator | [Software design](software_design.md) |
+| `spatial_tol` | `2e-6` | Adaptive collocation price change in discounted forward units | [Software design](software_design.md) |
 
 ### `GaussianVolParams` fields
 

@@ -420,6 +420,8 @@ class LogSVPricer(ModelPricer):
         Each new frequency is propagated through the required expiries before the
         final grid is frozen. Omission or ``fourier="legacy"`` selects the uniform grid.
         """
+        if "method" in kwargs:
+            raise TypeError(f"Use OneFactorSVPricer for method={kwargs['method']!r}")
         model_prices = logsv_chain_pricer(params=params,
                                           ttms=option_chain.ttms,
                                           forwards=option_chain.forwards,
@@ -573,6 +575,8 @@ class LogSVPricer(ModelPricer):
             sigma0 = 0.41, theta = 0.38, beta = 0.50, epsilon = 3.06 for Bitcoin
             on 20 June 2023.
         """
+        if "method" in kwargs:
+            raise TypeError(f"Use OneFactorSVPricer for method={kwargs['method']!r}")
         controlled = quadrature.uses_controlled_fourier(fourier)
         gradient_modes = (LogsvModelCalibrationType.PARAMS4, LogsvModelCalibrationType.PARAMS5)
         gradient_supported = (controlled and calibration_engine == CalibrationEngine.ANALYTIC

@@ -22,6 +22,7 @@
       "/models/three_halves/factor.py",
       "/models/three_halves/params.py",
       "/pricers/chebyshev_pricer.py",
+      "/pricers/one_factor_sv.py",
       "/pde_solvers/",
       "/fitters/dupire.py",
       "/fitters/lsv_fixed_point.py",

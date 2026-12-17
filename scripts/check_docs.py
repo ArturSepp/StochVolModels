@@ -83,6 +83,7 @@ API_PAGE = "docs/api.md"
 # Dataclass fields and keyword arguments whose meaning is owned by one page each. The API page
 # lists them in one table per source under "## Parameter maps".
 PARAMETER_SOURCES = {
+    "SVSettings": ("src/stochvolmodels/pricers/one_factor_sv.py", "SVSettings", None),
     "GaussianVolParams": (
         "src/stochvolmodels/models/gaussian_vol/params.py", "GaussianVolParams", None
     ),
