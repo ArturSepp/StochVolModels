@@ -265,6 +265,8 @@ class HestonPricer(ModelPricer):
             Controlled quadrature exhausted a work limit or encountered a nonfinite integral.
             The exception's ``diagnostics`` attribute records the work and error estimates.
         """
+        if "method" in kwargs:
+            raise TypeError(f"Use OneFactorSVPricer for method={kwargs['method']!r}")
         variable_type = kwargs.get("variable_type", VariableType.LOG_RETURN)
         if quadrature.uses_controlled_fourier(fourier):
             if variable_type != VariableType.LOG_RETURN or not kwargs.get("is_spot_measure", True):
@@ -389,6 +391,8 @@ class HestonPricer(ModelPricer):
         run and checks the fitted premiums on a wider, finer grid. Omission or
         ``"legacy"`` selects the historical objective.
         """
+        if "method" in kwargs:
+            raise TypeError(f"Use OneFactorSVPricer for method={kwargs['method']!r}")
         controlled = quadrature.uses_controlled_fourier(fourier)
         if controlled:
             validate_calibration_options(kwargs)

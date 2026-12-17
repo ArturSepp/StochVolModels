@@ -167,6 +167,23 @@ def _fit_summary(frame: pd.DataFrame, label: str) -> dict[str, str | int | float
                 else None,
             }
         )
+    iv = frame.loc[frame.iv_reason.eq("valid")]
+    relative = (iv.iv_residual / iv.iv_mid).to_numpy(dtype=float)
+    result["iv_weighted_relative_rmse"] = (
+        float(np.sqrt(np.average(relative**2, weights=iv.weight))) if iv.weight.sum() else np.nan
+    )
+    spreads = frame.loc[frame.iv_coverage_reason.eq("valid")]
+    hits = spreads.iv_inside_bid_ask.to_numpy(dtype=float)
+    coverage_weight = float(spreads.weight.sum())
+    result.update(
+        n_iv_coverage=len(spreads),
+        n_iv_inside_bid_ask=int(hits.sum()),
+        iv_coverage_weight_sum=coverage_weight,
+        iv_coverage_status="pass" if coverage_weight > 0 else "not_checked",
+        iv_weighted_inside_bid_ask_fraction=(
+            float(np.average(hits, weights=spreads.weight)) if coverage_weight > 0 else np.nan
+        ),
+    )
     prices = frame.loc[frame.price_reason.eq("valid")]
     result["price_inside_bid_ask_fraction"] = (
         float(prices.inside_bid_ask.mean()) if len(prices) else np.nan
@@ -227,7 +244,9 @@ def diagnose_fit(
     DiagnosticReport
         ``quotes``, ``expiries`` and ``summary`` tables. Metric status ``pass``
         means evaluated, not economically acceptable. Coverage is a fraction.
-        Both aggregate RMSEs are computed from individual observations.
+        IV residuals use explicit mids when available. Relative IV RMSE divides
+        by each midpoint. IV coverage includes both endpoints and renormalises
+        weights on valid two-sided IV quotes independently of the RMSEs.
     """
     if model_prices is None and model_ivols is None:
         raise ValueError("provide model_prices or model_ivols")
@@ -254,6 +273,7 @@ def diagnose_fit(
         for name, value in {
             "model_price": model_prices,
             "model_iv": model_ivols,
+            "iv_mid": chain.mid_ivs,
             "bid_price": chain.bid_prices,
             "ask_price": chain.ask_prices,
             "bid_iv": chain.bid_ivs,
@@ -294,6 +314,22 @@ def diagnose_fit(
                 row[f"{kind}_market"] = market
                 row[f"{kind}_reason"] = reason
                 row[f"{kind}_residual"] = model - (bid + ask) / 2 if reason == "valid" else np.nan
+            row["iv_coverage_reason"] = row["iv_reason"]
+            row["iv_inside_bid_ask"] = (
+                bool(row["bid_iv"] <= row["model_iv"] <= row["ask_iv"])
+                if row["iv_reason"] == "valid" else None
+            )
+            if chain.mid_ivs is None:
+                row["iv_mid"] = (row["bid_iv"] + row["ask_iv"]) / 2
+            else:
+                mid, model = row["iv_mid"], row["model_iv"]
+                if not np.isfinite(mid) or mid <= 0:
+                    row["iv_reason"] = "invalid_mid"
+                elif not np.isfinite(model) or model <= 0:
+                    row["iv_reason"] = "invalid_or_missing_model"
+                else:
+                    row["iv_reason"] = "valid"
+                row["iv_residual"] = model - mid if row["iv_reason"] == "valid" else np.nan
             valid = row["price_reason"] == "valid"
             bid, ask, model = row["bid_price"], row["ask_price"], row["model_price"]
             row["inside_bid_ask"] = bool(bid <= model <= ask) if valid else None

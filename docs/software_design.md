@@ -686,6 +686,150 @@ operations and `scipy.special` for special functions, including exact integer co
 Ruff rejects `math` and `cmath` imports by default; explicit import-line exceptions retain
 `math.erf` in the Numba kernel and `math.fsum` for accurate valuation sums.
 
+### One-factor volatility families
+
+The provisional `stochvolmodels.models.one_factor` registry selects the local generator
+by parameter class. Use annualised decimal volatilities and time in years. Each family
+exposes its own parameters. The [API reference](api.md#parameter-maps) lists the fields.
+
+| Import below `stochvolmodels.models` | Parameter class | Factor dynamics |
+|---|---|---|
+| `gaussian_vol` | `GaussianVolParams` | The signed loading starts at `sigma0` and reverts to `theta`. Squaring gives variance. A negative loading reverses the sign of instantaneous covariance. |
+| `exp_ou` | `ExpOUParams` | Volatility starts at `sigma0`. Its logarithm reverts to `m`. |
+| `garch_diffusion` | `GarchDiffusionParams` | Variance starts at `v0` and reverts to `theta` with noise proportional to variance. |
+| `three_halves` | `ThreeHalvesParams` | Variance starts at `v0`. In the drift `a * v - c * v**2`, `a` sets linear growth and `c` sets quadratic mean reversion. The diffusion is `volvol * v**1.5`. |
+
+For the first three models, `kappa` is the rate of mean reversion. In all four,
+`volvol` scales the factor diffusion and `rho` correlates the two Brownian drivers.
+Use the existing `HestonParams` for square-root variance. For `LogSvParams`, set
+`kappa2=0` explicitly for linear drift. Both LogSV drifts share a generator.
+Here `volvol` is the residual loading and `beta` is the loading on the return driver.
+
+`factor_spec(params)` supplies validation, the state coordinate, boundary policy and
+local rates. After validation, `factor_coefficients(params, y)` returns the drift,
+factor variance rate, signed covariance rate with log returns and instantaneous asset
+variance. Heston uses absolute variance nodes. Other coordinates are displacements
+from the initial signed loading, log volatility or log variance. An explicit positive
+grid width overrides the suggested starting width. Check convergence separately.
+
+`stationary_moments(params)` returns the first and second raw moments of instantaneous
+variance. It rejects divergent moments even when vanilla pricing remains admissible.
+For example, a GARCH diffusion needs `volvol**2 < 2 * kappa` for a finite second moment.
+
+### One-factor transform pricing
+
+Use `OneFactorSVPricer` from `stochvolmodels.pricers.one_factor_sv` for European
+calls and puts under the money-market measure. Pass `method` and `settings` by
+keyword to `price_chain`, `price_slice` or `price_vanilla`. The chain result contains
+discounted premiums in the original quote order. At expiry the slice and vanilla
+interfaces return intrinsic value and an undefined implied volatility.
+
+| Parameter family | Methods available through `SVMethod` |
+|---|---|
+| Heston | `CHEBYSHEV` (default), `EXACT_TRANSFORM` |
+| Linear and quadratic LogSV | `CHEBYSHEV` (default), `AFFINE_EXPANSION` |
+| Gaussian, exponential OU, GARCH diffusion, 3/2 | `CHEBYSHEV` |
+
+Call `supported_methods(params)` to query this list. For example, with Heston parameters
+`p` and a chain `c`, use `OneFactorSVPricer().price_chain(c, p, method=SVMethod.EXACT_TRANSFORM)`.
+The legacy `HestonPricer` and `LogSVPricer` keep their own Fourier selectors. Omit
+`method` on those adapters for pricing and calibration.
+
+For a direct transform use `fn = resolve_transform(p, method=SVMethod.CHEBYSHEV)`.
+Each call to `fn(p, ttms, phi)` takes its own parameters of the selected family.
+Rows correspond to maturities and columns to frequencies. The values are raw complex
+expectations of the exponential of minus `phi` times the log forward return. Exact
+zeros contribute zero to the capped integral. The pricer rejects a modulus above
+one by more than 1e-10. The second-order LogSV expansion uses the existing coefficient
+equations with DOP853, checks that each maturity was reached and checks the real
+logarithm before exponentiation. A valid modulus alone cannot establish pricing
+accuracy. Compare expansion IVs with an independently refined Chebyshev valuation
+at the same parameters.
+
+With `settings=None`, adaptive integration targets an absolute premium error of
+1e-9 times the discounted forward at each strike. For stochastic collocation,
+the starting `grid` has degree 80. The standalone 3/2 half-width has a floor
+of eight log-variance units. The exponential OU half-width is capped at the
+larger of six and the initial distance from the log target plus two. An explicit
+width takes priority. The second solve increases degree 80 to 120 and enlarges
+the width by 20%. A change above `spatial_tol` raises a numerical error. Otherwise
+the second solve supplies the prices. This comparison measures premium stability,
+which can differ from IV stability when vega is small.
+
+For repeatable pricing, supply `SVSettings` with a frozen Fourier `plan` or the
+pair `u` and `du_weights`. The frequencies increase from a nonnegative value.
+Weights integrate in frequency units. The capped payoff divides by pi times
+the sum of squared frequency and one quarter exactly once. Fixed quadrature
+uses the requested spatial resolution once, so verify convergence separately.
+An implicit state width on this path uses the original family suggestion.
+Use `grid` only for Chebyshev pricing.
+
+### One-factor calibration
+
+`OneFactorSVPricer.fit_chain` accepts a native starting object and an `SVFitSpec`.
+The keys in `bounds` select the free coordinates. Omitted fields and historical
+mean-reversion speeds stay fixed. Use a positive lower bound for log-state levels.
+The four families with volatility aliases also accept their native level names.
+Use each level once.
+
+| Family | Level coordinates | Noise coordinates | Constraint |
+|---|---|---|---|
+| Heston | `v0`, `theta` in variance | `rho`, `volvol` | Zero initial variance allowed. Feller slack is reported. |
+| Signed Gaussian | `initial_vol`, `target_vol` | `rho`, `volvol` | Signed levels are preserved. |
+| Exponential OU | `initial_vol`, `target_vol` | `rho`, `volvol` | Log target, nonpositive correlation for positive noise. |
+| Linear and quadratic LogSV | `sigma0`, `theta` | `beta`, `volvol` | Independent loading and beta at most kappa2. Set kappa2 to zero for linear drift. |
+| GARCH diffusion | `initial_vol`, `target_vol` | `rho`, `volvol` | Square both levels, nonpositive correlation for positive noise. |
+| 3/2 | `initial_vol`, `target_vol` | `rho`, `volvol` | Square the initial level, set c to a divided by target squared and check the martingale inequality directly. |
+
+With `moment_policy=SVMomentPolicy.FINITE_VARIANCE_SECOND_MOMENT`, the
+`moment_margin` reduces the upper bound of one on the GARCH ratio
+ν²/(2κ) and the linear LogSV ratio 3(β²+ε²)/(2κ₁). For two free linear
+loadings the optimiser uses total diffusion and a fraction of the feasible
+leverage interval. Quadratic drift with positive speeds needs no such cap.
+
+For example, given a quoted chain and Heston parameters, fit two variances.
+
+<!-- fragment -->
+```python
+from stochvolmodels.pricers.one_factor_sv import OneFactorSVPricer, SVFitSpec
+
+pricer = OneFactorSVPricer()
+spec = SVFitSpec(bounds={"v0": (0.0, 0.5), "theta": (0.001, 1.0)}, min_abs_delta=0.05)
+fit = pricer.fit_chain(chain, params0, spec=spec)
+prices = pricer.price_chain(fit.selected_chain, fit.params, method=fit.method,
+                            settings=fit.final_settings)
+```
+
+Use explicit positive market mids or the arithmetic bid/ask IV midpoint.
+`min_abs_delta` screens absolute undiscounted market forward deltas strictly
+above the chosen value. The validated study range is above 0.05. Each retained
+expiry receives equal weight. `is_vega_weighted` chooses actual-maturity
+Black vegas or equal strike weights within an expiry. The `loss` uses
+100 times the decimal IV error times the square root of the weight.
+`SVLoss.RELATIVE_IV` also divides by the midpoint.
+
+The default fit prepares a 15-point Kronrod plan and holds nodes, strike phases
+and weights fixed through finite differences. Final pricing rechecks embedded
+Gauss error and the tail and refines the Chebyshev state grid. Explicit
+`validation_settings` give fixed grids in order. The last supplies the returned
+prices and all preceding grids must agree within `iv_tol_pp` IV points.
+The solver accepts `max_nfev`, `ftol`, `xtol`, `gtol` and `diff_step`. Set
+`x_scale` to a positive scalar or `"jac"` for inverse Jacobian column norms.
+With explicit Fourier nodes or panels, `search_width` may map trial parameters
+to a positive Chebyshev width. Omit the explicit search domain in this case.
+The frequency grid stays fixed. The result records the width at the solution.
+A successful expansion fit retains its own prices and checks the maximum IV
+gap against Chebyshev once. Setting `expansion_gap_tol_pp` rejects an unavailable
+benchmark or a gap above that limit.
+
+`SVFitResult.to_dict()` produces a strict JSON record. Pass `selected_chain`,
+`prices`, `ivols`, `weights` and `weight_label` to `diagnose_fit` with the
+applicable price unit and spread floor. Multiply the weighted decimal IV RMSE
+by 100 for points. Multiply `iv_weighted_relative_rmse` and
+`iv_weighted_inside_bid_ask_fraction` by 100 for percent. IV coverage includes
+both endpoints and uses only valid two-sided IV spreads. Each metric divides
+by the eligible weight and is null when that weight is zero.
+
 ### Diagnostic and research boundaries
 
 Packaged diagnostics observe supplied data and model outputs; they do not select a fit,

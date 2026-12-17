@@ -285,6 +285,71 @@
     ]
   },
   "parameters": {
+    "SVFitSpec": {
+      "docs/software_design.md": [
+        "bounds",
+        "min_abs_delta",
+        "is_vega_weighted",
+        "loss",
+        "moment_policy",
+        "moment_margin",
+        "expansion_gap_tol_pp",
+        "validation_settings",
+        "iv_tol_pp",
+        "max_nfev",
+        "ftol",
+        "xtol",
+        "gtol",
+        "diff_step",
+        "x_scale",
+        "search_width"
+      ]
+    },
+    "SVSettings": {
+      "docs/software_design.md": [
+        "grid",
+        "plan",
+        "u",
+        "du_weights",
+        "spatial_tol"
+      ]
+    },
+    "GaussianVolParams": {
+      "docs/software_design.md": [
+        "sigma0",
+        "theta",
+        "kappa",
+        "volvol",
+        "rho"
+      ]
+    },
+    "ExpOUParams": {
+      "docs/software_design.md": [
+        "sigma0",
+        "m",
+        "kappa",
+        "volvol",
+        "rho"
+      ]
+    },
+    "GarchDiffusionParams": {
+      "docs/software_design.md": [
+        "v0",
+        "theta",
+        "kappa",
+        "volvol",
+        "rho"
+      ]
+    },
+    "ThreeHalvesParams": {
+      "docs/software_design.md": [
+        "v0",
+        "a",
+        "c",
+        "volvol",
+        "rho"
+      ]
+    },
     "LogSvParams": {
       "docs/logsv_model.md": [
         "sigma0",

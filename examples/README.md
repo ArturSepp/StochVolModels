@@ -58,6 +58,7 @@ The first run includes Numba compilation.
 
 | Script | Command | Expected result |
 |---|---|---|
+| `pricers/run_chebyshev.py` | `python -m examples.pricers.run_chebyshev` | Premiums and annual Black IVs for seven one-factor models on the same 12-day and six-month synthetic option chain. |
 | `pricers/run_heston_pricer.py` | `python -m examples.pricers.run_heston_pricer` | Three spot-option prices and annual Black implied volatilities (IVs) for the same slice. |
 | `pricers/run_lognormal_sv_pricer.py` | `python -m examples.pricers.run_lognormal_sv_pricer` | A three-month ATM call near 0.19770 per unit forward, followed by a slice and a two-expiry chain. |
 | `pricers/run_hawkes_jd_pricer.py` | `python -m examples.pricers.run_hawkes_jd_pricer` | A three-month ATM call premium on a forward of 100 and its annual Black IV. |

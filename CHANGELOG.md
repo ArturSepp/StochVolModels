@@ -4,6 +4,34 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev11 (2026-12-17), changed.** Use `OneFactorSVPricer` for the seven
+one-factor models. The provisional `ChebyshevPricer` and parameter imports
+from `models.one_factor` have been removed. Import parameters from their model
+families. The grid and raw Chebyshev transform remain available.
+`SVFitSpec` now accepts optional trial domain widths and Jacobian scaling.
+The robust volatility study uses the package interface for fit and replay.
+
+**2.21.0.dev10 (2026-12-17), added.** `OneFactorSVPricer.fit_chain` and its
+parameter-only wrapper support bounded calibration on fixed market quotes,
+absolute and relative IV losses, optional stationary moment limits and
+independent final-grid checks. Expansion fits report the Chebyshev gap.
+`diagnose_fit` records relative IV RMSE and weighted IV spread coverage.
+
+**2.21.0.dev9 (2026-12-17), added.** The provisional `OneFactorSVPricer` accepts
+`SVMethod.CHEBYSHEV` across seven specifications, `EXACT_TRANSFORM` for Heston
+and `AFFINE_EXPANSION` for LogSV. `SVSettings` supports fixed raw-transform replay.
+Adaptive collocation checks spatial refinement and adjusts the standalone starting
+domain for exponential OU and 3/2. The Heston and LogSV pricing and calibration
+adapters reject an explicit `method` keyword, including `None`. Existing calls
+that omit the keyword retain their previous numerical paths.
+
+**2.21.0.dev8 (2026-12-17), added.** The provisional `models.gaussian_vol`,
+`models.exp_ou`, `models.garch_diffusion` and `models.three_halves` packages expose
+`GaussianVolParams`, `ExpOUParams`, `GarchDiffusionParams` and `ThreeHalvesParams`.
+`models.one_factor.factor_spec` selects family coefficients, grid conventions,
+deterministic limits and stationary variance moments for these models, Heston and
+both LogSV drifts. Existing parameter imports and collocation defaults are preserved.
+
 **2026-11-29, fixed.** The rough log-normal SV paper's saved-fit replay again binds
 saved quotes to the option panel under pandas 3.1. pandas 3.0 and earlier kept only
 17 digit characters when parsing a CSV decimal, and the saved quote tables store

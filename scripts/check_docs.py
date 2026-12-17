@@ -83,6 +83,20 @@ API_PAGE = "docs/api.md"
 # Dataclass fields and keyword arguments whose meaning is owned by one page each. The API page
 # lists them in one table per source under "## Parameter maps".
 PARAMETER_SOURCES = {
+    "SVFitSpec": ("src/stochvolmodels/pricers/one_factor_sv.py", "SVFitSpec", None),
+    "SVSettings": ("src/stochvolmodels/pricers/one_factor_sv.py", "SVSettings", None),
+    "GaussianVolParams": (
+        "src/stochvolmodels/models/gaussian_vol/params.py", "GaussianVolParams", None
+    ),
+    "ExpOUParams": (
+        "src/stochvolmodels/models/exp_ou/params.py", "ExpOUParams", None
+    ),
+    "GarchDiffusionParams": (
+        "src/stochvolmodels/models/garch_diffusion/params.py", "GarchDiffusionParams", None
+    ),
+    "ThreeHalvesParams": (
+        "src/stochvolmodels/models/three_halves/params.py", "ThreeHalvesParams", None
+    ),
     "LogSvParams": ("src/stochvolmodels/models/logsv/params.py", "LogSvParams", None),
     "HestonParams": ("src/stochvolmodels/models/heston/params.py", "HestonParams", None),
     "LogSVPricer.calibrate_model_params_to_chain": (

@@ -3,8 +3,8 @@ myst:
   html_meta:
     description: >-
       stochvolmodels API reference: the stable and advanced public names grouped by the page that
-      explains them, the provisional and experimental surfaces, and parameter maps for LogSvParams,
-      HestonParams and LogSV calibration.
+      explains them, the provisional and experimental surfaces, and parameter maps for one-factor
+      volatility models and LogSV calibration.
 ---
 
 # API reference
@@ -524,6 +524,21 @@ The former `pricers.density_pricer` names remain aliases to these objects.
 
 ## Provisional and experimental surfaces
 
+For money-market calls and puts, import `OneFactorSVPricer`, `SVMethod`,
+`SVSettings`, `supported_methods` and `resolve_transform` from
+`stochvolmodels.pricers.one_factor_sv`. See [one-factor pricing](software_design.md#one-factor-transform-pricing)
+for the supported model and method pairs, validation rules and replay conventions.
+
+Import `SVFitSpec`, `SVFitResult`, `SVLoss` and `SVMomentPolicy` from the same
+module. Use `OneFactorSVPricer.fit_chain(chain, params0, spec=spec)` for the full
+result or `calibrate_model_params_to_chain` for its parameters. Both take the
+same method and settings. See [calibration](software_design.md#one-factor-calibration).
+
+The [one-factor families](software_design.md#one-factor-volatility-families) expose
+`GaussianVolParams`, `ExpOUParams`, `GarchDiffusionParams` and `ThreeHalvesParams`
+from their respective model packages. The parameter tables below give the required fields.
+Use `stochvolmodels.models.one_factor.factor_spec` to inspect the coordinate and boundary rule.
+
 The provisional [finite-difference solvers](software_design.md#generic-finite-difference-solvers)
 are available as `stochvolmodels.pde_solvers.PDE1DSolver` and `PDE2DADISolver`.
 The same solver package exposes `TranslationJump` for additive or level-multiplicative
@@ -788,6 +803,77 @@ one page.
 | `kappa` | `4.0` | Mean-reversion rate of the variance | [Heston option pricing and calibration in Python](heston_model.md) |
 | `rho` | `-0.5` | Correlation of the variance and price shocks | [Heston option pricing and calibration in Python](heston_model.md) |
 | `volvol` | `0.4` | Volatility of the variance | [Heston option pricing and calibration in Python](heston_model.md) |
+
+### `SVFitSpec` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `bounds` | `required` | Named free coordinates with finite lower and upper bounds | [Software design](software_design.md) |
+| `min_abs_delta` | `None` | Strict absolute market forward delta cutoff | [Software design](software_design.md) |
+| `is_vega_weighted` | `True` | Black vega weights within equally weighted expiries | [Software design](software_design.md) |
+| `loss` | `SVLoss.ABSOLUTE_IV` | Absolute IV points or relative percent | [Software design](software_design.md) |
+| `moment_policy` | `SVMomentPolicy.NONE` | Optional second moment condition on stationary variance | [Software design](software_design.md) |
+| `moment_margin` | `1e-4` | Fractional buffer below a diffusion threshold | [Software design](software_design.md) |
+| `expansion_gap_tol_pp` | `None` | Reject excessive or unavailable Chebyshev gaps when set | [Software design](software_design.md) |
+| `validation_settings` | `()` | Fixed post-fit grids in evaluation order | [Software design](software_design.md) |
+| `iv_tol_pp` | `0.005` | Maximum grid change in IV points | [Software design](software_design.md) |
+| `max_nfev` | `100` | Maximum solver evaluations | [Software design](software_design.md) |
+| `ftol` | `1e-9` | Relative cost tolerance | [Software design](software_design.md) |
+| `xtol` | `1e-9` | Relative step tolerance | [Software design](software_design.md) |
+| `gtol` | `1e-9` | Gradient tolerance | [Software design](software_design.md) |
+| `diff_step` | `None` | Relative finite difference step | [Software design](software_design.md) |
+| `x_scale` | `1.0` | Positive solver scale or `"jac"` for Jacobian scaling | [Software design](software_design.md) |
+| `search_width` | `None` | Optional trial-dependent Chebyshev width function | [Software design](software_design.md) |
+
+### `SVSettings` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `grid` | `None` | Chebyshev degree and optional state width | [Software design](software_design.md) |
+| `plan` | `None` | Frozen FourierPlan for exact grid replay | [Software design](software_design.md) |
+| `u` | `None` | Strictly increasing nonnegative frequencies | [Software design](software_design.md) |
+| `du_weights` | `None` | Positive quadrature weights before the payoff denominator | [Software design](software_design.md) |
+| `spatial_tol` | `2e-6` | Adaptive collocation price change in discounted forward units | [Software design](software_design.md) |
+
+### `GaussianVolParams` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `sigma0` | Required | Initial signed return loading | [Software design](software_design.md) |
+| `theta` | Required | Long-run signed loading | [Software design](software_design.md) |
+| `kappa` | Required | Mean-reversion rate of the signed loading | [Software design](software_design.md) |
+| `volvol` | Required | Diffusion of the loading in volatility units | [Software design](software_design.md) |
+| `rho` | Required | Correlation of the return and factor Brownian motions | [Software design](software_design.md) |
+
+### `ExpOUParams` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `sigma0` | Required | Initial positive volatility | [Software design](software_design.md) |
+| `m` | Required | Long-run mean of log volatility | [Software design](software_design.md) |
+| `kappa` | Required | Mean-reversion rate of log volatility | [Software design](software_design.md) |
+| `volvol` | Required | Diffusion of log volatility | [Software design](software_design.md) |
+| `rho` | Required | Correlation of the return and log-volatility shocks | [Software design](software_design.md) |
+
+### `GarchDiffusionParams` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `v0` | Required | Initial positive variance | [Software design](software_design.md) |
+| `theta` | Required | Long-run variance | [Software design](software_design.md) |
+| `kappa` | Required | Mean-reversion rate of variance | [Software design](software_design.md) |
+| `volvol` | Required | Diffusion per unit of variance | [Software design](software_design.md) |
+| `rho` | Required | Correlation of the return and variance shocks | [Software design](software_design.md) |
+
+### `ThreeHalvesParams` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `v0` | Required | Initial positive variance | [Software design](software_design.md) |
+| `a` | Required | Linear growth rate of variance | [Software design](software_design.md) |
+| `c` | Required | Coefficient of the negative quadratic variance drift | [Software design](software_design.md) |
+| `volvol` | Required | Loading multiplying variance to the power 3/2 | [Software design](software_design.md) |
+| `rho` | Required | Correlation of the return and variance shocks | [Software design](software_design.md) |
 
 ### `LogSVPricer.calibrate_model_params_to_chain` keywords
 
