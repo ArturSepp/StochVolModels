@@ -30,13 +30,13 @@ THREE = ThreeHalvesParams(0.04, 1.5, 10.0, 2.5, 0.6)
 CASES = (HESTON, SIGNED, EXP, LINEAR, QUAD, GARCH, THREE)
 
 
-def test_registry_and_compatibility_imports() -> None:
+def test_registry_uses_only_family_imports() -> None:
     """A parameter class has one owner, even when it covers two drift specifications."""
     classes = {type(p) for p in CASES}
     assert len(classes) == 6
     assert classes == set(get_args(sv.OneFactorParams)) == set(sv._FACTOR_SPECS)
     for cls in classes:
-        assert getattr(sv, cls.__name__) is cls
+        assert not hasattr(sv, cls.__name__)
     assert sv.factor_spec(LINEAR) is sv.factor_spec(QUAD)
     assert sv.factor_spec(QUAD).coordinate == sv.factor_spec(EXP).coordinate
     assert sv.factor_spec(QUAD).boundary is Boundary.LOG_LEVEL

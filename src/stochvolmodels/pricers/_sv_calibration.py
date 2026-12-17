@@ -139,6 +139,17 @@ def _checked(label, c, prices):
     return tuple(prices), ivols
 
 
+def _trial_grid(fn, p, width):
+    """Change only the collocation width. The Fourier plan stays fixed."""
+    if width is None:
+        return fn
+    value = width(p)
+    if value is None:
+        raise ValueError("search_width must return a positive finite width, got None")
+    grid = replace(fn.settings.grid, width=float(value))
+    return replace(fn, settings=replace(fn.settings, grid=grid))
+
+
 class FrozenPrices:
     """Cache phases and weights, recomputing the full transform on each trial."""
 
@@ -155,13 +166,14 @@ class FrozenPrices:
                                               chain.optiontypes_ttms, chain.discfactors,
                                               strict=True)]
 
-    def __call__(self, p):
-        grid = self.fn.settings.grid
+    def __call__(self, p, width=None):
+        transform = _trial_grid(self.fn, p, width)
+        grid = transform.settings.grid
         if isinstance(p, sv.HestonParams) and grid is not None and (
             grid.width is not None and p.v0 >= grid.width
         ):
             raise Inadmissible(f"Heston v0={p.v0} exceeds grid domain [0, {grid.width})")
-        values = self.fn(p, self.chain.ttms, self.phi)
+        values = transform(p, self.chain.ttms, self.phi)
         prices = [_contract_raw(row, *args) for row, args in zip(values, self.terms, strict=True)]
         return _checked(self.fn.label, self.chain, prices)
 
@@ -241,6 +253,11 @@ def fit(chain: OptionChain, p0: OneFactorParams, spec: sv.SVFitSpec,
         g.grid is not None or g.spatial_tol != 2e-6 for g in spec.validation_settings
     ):
         raise ValueError(f"state grid unavailable for {fn.method}")
+    if spec.search_width is not None and (
+        fn.method is not sv.SVMethod.CHEBYSHEV or not fn.settings.fixed
+        or (fn.settings.grid is not None and fn.settings.grid.width is not None)
+    ):
+        raise ValueError("search_width requires fixed Chebyshev quadrature and implicit width")
     mapping = ParameterMap(p0, spec)
     data = select(chain, spec)
     c = data.chain
@@ -260,7 +277,7 @@ def fit(chain: OptionChain, p0: OneFactorParams, spec: sv.SVFitSpec,
 
     def objective(x):
         try:
-            return residual(price(mapping.decode(x))[1])
+            return residual(price(mapping.decode(x), spec.search_width)[1])
         except (Inadmissible, FloatingPointError, OverflowError) as exc:
             failures[str(exc)] += 1
             return np.full(data.mids.size, 1000.)
@@ -268,13 +285,14 @@ def fit(chain: OptionChain, p0: OneFactorParams, spec: sv.SVFitSpec,
     ready = perf_counter()
     result = least_squares(
         objective, mapping.x0, bounds=tuple(mapping.bounds), ftol=spec.ftol, xtol=spec.xtol,
-        gtol=spec.gtol, max_nfev=spec.max_nfev, diff_step=spec.diff_step,
+        x_scale=spec.x_scale, gtol=spec.gtol, max_nfev=spec.max_nfev, diff_step=spec.diff_step,
     )
     solved = perf_counter()
     x = validate_optimization_result(result, list(mapping.encoded.values()))
     try:
         p = mapping.decode(x)
         checks = mapping.check(p)
+        search = _trial_grid(search, p, spec.search_width)
         final, prices, ivols, original, errors = _final(
             fn, p, c, search, spec.validation_settings, spec.iv_tol_pp,
         )

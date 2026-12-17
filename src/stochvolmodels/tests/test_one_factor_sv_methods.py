@@ -8,15 +8,21 @@ import pytest
 
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.models import one_factor as factors
+from stochvolmodels.models.exp_ou import ExpOUParams
+from stochvolmodels.models.garch_diffusion import GarchDiffusionParams
+from stochvolmodels.models.gaussian_vol import GaussianVolParams
+from stochvolmodels.models.heston.params import HestonParams
+from stochvolmodels.models.logsv.params import LogSvParams
+from stochvolmodels.models.three_halves import ThreeHalvesParams
 from stochvolmodels.pricers import one_factor_sv as sv
 from stochvolmodels.pricers.heston_pricer import HestonPricer
 from stochvolmodels.pricers.logsv_pricer import LogSVPricer
 from stochvolmodels.utils import mgf_pricer as mgf
 
-H = factors.HestonParams(v0=0.04, theta=0.05, kappa=2., rho=-0.5, volvol=0.3)
-L = factors.LogSvParams(0.24, 0.22, 2., 4., -0.05, 0.10)
-G = factors.GaussianVolParams(-0.18, -0.20, 2., 0.1, 0.3)
-E = factors.ExpOUParams(0.2, np.log(0.22), 2., 0.65, -0.25)
+H = HestonParams(v0=0.04, theta=0.05, kappa=2., rho=-0.5, volvol=0.3)
+L = LogSvParams(0.24, 0.22, 2., 4., -0.05, 0.10)
+G = GaussianVolParams(-0.18, -0.20, 2., 0.1, 0.3)
+E = ExpOUParams(0.2, np.log(0.22), 2., 0.65, -0.25)
 C = sv.SVMethod.CHEBYSHEV
 A = sv.SVMethod.AFFINE_EXPANSION
 X = sv.SVMethod.EXACT_TRANSFORM
@@ -266,11 +272,11 @@ def test_quote_rejections(values, reason) -> None:
 def test_standalone_width_policy_and_overrides() -> None:
     wide = replace(E, volvol=4.)
     distant = replace(wide, m=np.log(wide.sigma0) - 7.)
-    three = factors.ThreeHalvesParams(.04, 1.5, 10., 2.5, .6)
+    three = ThreeHalvesParams(.04, 1.5, 10., 2.5, .6)
     assert sv._adaptive_grid(wide, None).width == 6.
     assert sv._adaptive_grid(distant, None).width == 9.
     assert sv._adaptive_grid(three, None).width == 8.
-    for p in (H, L, replace(L, kappa2=0.), factors.GarchDiffusionParams(.04, .05, 2., 1., -.4)):
+    for p in (H, L, replace(L, kappa2=0.), GarchDiffusionParams(.04, .05, 2., 1., -.4)):
         assert sv._adaptive_grid(p, None).width == factors.factor_width(p)
     for p in (wide, distant, three):
         grid = sv.ChebyshevGrid(76, 5.5)

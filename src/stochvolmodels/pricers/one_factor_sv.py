@@ -8,26 +8,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields, is_dataclass, replace
 from enum import Enum
-from typing import Mapping
+from typing import Callable, Mapping
 
 import numpy as np
 from numba.typed import List
 from scipy.integrate import solve_ivp
 
 from stochvolmodels.data.option_chain import OptionChain
+from stochvolmodels.models.exp_ou import ExpOUParams
+from stochvolmodels.models.garch_diffusion import GarchDiffusionParams
+from stochvolmodels.models.gaussian_vol import GaussianVolParams
 from stochvolmodels.models.heston.model import HestonModel
+from stochvolmodels.models.heston.params import HestonParams
 from stochvolmodels.models.logsv import affine_expansion as expansion
-from stochvolmodels.models.one_factor import (
-    ExpOUParams,
-    GarchDiffusionParams,
-    GaussianVolParams,
-    HestonParams,
-    LogSvParams,
-    OneFactorParams,
-    ThreeHalvesParams,
-    factor_spec,
-    factor_width,
-)
+from stochvolmodels.models.logsv.params import LogSvParams
+from stochvolmodels.models.one_factor import OneFactorParams, factor_spec, factor_width
+from stochvolmodels.models.three_halves import ThreeHalvesParams
 from stochvolmodels.pricers.chebyshev_pricer import ChebyshevGrid, chebyshev_transform
 from stochvolmodels.pricers.model_pricer import ModelPricer
 from stochvolmodels.utils import _fourier_quadrature as quadrature
@@ -172,6 +168,11 @@ class SVFitSpec:
         Relative cost, step and gradient stopping tolerances.
     diff_step : float, optional
         Relative finite difference step. Omit for SciPy's automatic choice.
+    x_scale : float or "jac"
+        Solver scale or inverse Jacobian column norms.
+    search_width : callable, optional
+        Map trial parameters to a positive Chebyshev domain width. Requires
+        fixed quadrature with no explicit search width. Validation grids stay fixed.
     """
 
     bounds: Mapping[str, tuple[float, float]]
@@ -188,8 +189,18 @@ class SVFitSpec:
     xtol: float = 1e-9
     gtol: float = 1e-9
     diff_step: float | None = None
+    x_scale: float | str = 1.0
+    search_width: Callable[[OneFactorParams], float] | None = None
 
     def __post_init__(self) -> None:
+        if self.search_width is not None and not callable(self.search_width):
+            raise TypeError(f"expected callable search_width, got {self.search_width!r}")
+        scale = self.x_scale
+        if not (isinstance(scale, str) and scale == "jac") and (
+            isinstance(scale, bool) or not isinstance(scale, (int, float, np.floating))
+            or not np.isfinite(scale) or scale <= 0
+        ):
+            raise ValueError(f"expected positive x_scale or 'jac', got {scale!r}")
         if not isinstance(self.bounds, Mapping) or not self.bounds:
             raise ValueError(f"expected a nonempty bounds mapping, got {self.bounds!r}")
         if not isinstance(self.loss, SVLoss) or not isinstance(self.moment_policy, SVMomentPolicy):

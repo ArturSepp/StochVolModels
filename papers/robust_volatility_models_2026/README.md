@@ -19,6 +19,161 @@ affects the inferred volatility risk premium.
 | [paper](paper/) | Manuscript [PDF](paper/robust_volatility_models.pdf), [LaTeX source](paper/robust_volatility_models.tex), and figures |
 | [replication](replication/) | Scripts for the empirical analysis, option calibration, and manuscript exhibits |
 
+## Reproduce the seven-model Chebyshev study
+
+The [one-factor runner](replication/one_factor_sv/) prices seven specifications
+on SPXW, GLD, TLT, TLT+ and two BTC snapshots. It keeps the four maturities on
+each surface equally weighted. Within each maturity, it weights contracts by
+Black vega after filtering on absolute market forward delta strictly above
+0.05. The main objective is squared IV error. Historical mean reversion stays
+fixed. The extra March BTC Heston calibration is a sensitivity only.
+
+### Offline inputs
+
+Use Python 3.12 with the package and its research dependencies installed.
+Run the commands below from the repository root in PowerShell. Set
+`$PythonExe` to that environment's Python executable and `$offline` to a
+directory containing the following original files. The checkout and the
+package distributions exclude market data and calibration results.
+
+| File relative to `$offline` | Use |
+|---|---|
+| `calibration_finite_variance_moment_20261216/quotes.csv` | Four US quote sets |
+| `calibration_btc_positive_20261216/results.json` | November BTC |
+| `calibration_btc_positive_20261216/2024-03-04/results.json` | March BTC |
+| `calibration_vega_20261216/fits.json` | Study design and warm starts, SHA-256 prefix `42319ee15c2c57ad` |
+| `calibration_delta_20261217/fits.json` | Five-delta fixed vectors and benchmark IVs, prefix `ede0420318fb651c` |
+
+The one-time preparation checks all five SHA-256 digests. Use `--archive` with
+the full path to the last file if it is stored separately. Preparation creates
+a new `one_factor_sv/local/inputs/` directory with `quotes.csv`, `design.json`,
+`warm.json`, `archive.json` and `inputs.json`. Reuse this directory on later
+runs, or supply a new `--target` to preparation and the matching `--inputs`
+to the runner and validator.
+
+```powershell
+$env:PYTHONPATH = 'src'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = '1'
+$env:MPLBACKEND = 'Agg'
+$p = 'papers.robust_volatility_models_2026.replication.one_factor_sv'
+$run = "$p.run"
+$rep = 'papers/robust_volatility_models_2026/replication'
+$offline = $rep  # Change this if using an external data directory
+$runs = "$rep/one_factor_sv/local/runs"
+& $PythonExe -B -m "$p.prepare" --source $offline
+```
+
+### Fixed vectors, refits and rankings
+
+```powershell
+& $PythonExe -B -m $run --stage replay --workers 8
+& $PythonExe -B -m $run --stage fit --workers 8
+& $PythonExe -B -m $run --stage report
+```
+
+Each command prints a fresh UTC-stamped directory under `$runs`. Replay
+reprices fixed parameters on three grids. Fit starts from the earlier vega
+study, with a 100-evaluation budget and the archived relative difference step.
+Both write per-case JSON, `fits.json` and a final `complete.json`. Fit records
+parameters, active bounds, invalid trials, retries, grids and timings in
+seconds. Worker warm-up and input preparation are outside the optimisation
+timer. Wall time includes process startup and file output.
+
+Report takes the latest completed replay and fit by default. Use
+`--replay-dir` and `--fit-dir` to pin particular runs. Outputs include
+`selection.csv`, `quotes.csv`, `quote_changes.csv`, `changes.csv`,
+`convergence.csv`, `surface_metrics.csv`, `model_rankings.csv`, the matching
+`fixed_` score tables and six smile plots. Compare unrounded scores before
+rounding the six equal-surface means. At a zero leverage boundary the archived
+finite-difference step can affect the optimum. Keep fixed-vector scores and
+optimiser outcomes distinct.
+
+For deterministic starts from observed ATM levels and historical loadings, use
+`--stage fit --start market --inputs <directory> --output <separate-root>`.
+Only `quotes.csv` and `design.json` in the prepared schema are needed for
+this fit. A fresh calibration through `OneFactorSVPricer.fit_chain` takes a
+chain, parameters and a fit specification directly.
+
+### Independent checks and supplementary experiments
+
+Run these checks in a source checkout. The validator uses analytical
+transforms for Heston, signed Gaussian and 3/2, and extrapolates two
+finite-difference meshes for the other four specifications. Its sibling
+`*-validation-replay` directory includes `frequencies.csv` (318 nodes) and
+`summary.csv` for the legacy expansion comparison. Each validation directory
+contains `references.json` and the digest of the result it checked.
+
+```powershell
+function Get-CompletedStudyRun([string]$stage) {
+    $dir = Get-ChildItem -LiteralPath $runs -Directory -Filter "*Z-$stage" |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'complete.json') } |
+        Sort-Object Name | Select-Object -Last 1
+    if (!$dir) { throw "No completed $stage run" }
+    $dir.FullName
+}
+$fixed = Get-CompletedStudyRun replay
+$fitted = Get-CompletedStudyRun fit
+& $PythonExe -B -m "$p.validation" $fixed
+& $PythonExe -B -m "$p.validation" $fitted
+foreach ($stage in 'relative','bounds','loadings') {
+    & $PythonExe -B -m $run --stage $stage --fit-dir $fixed
+    & $PythonExe -B -m "$p.validation" (Get-CompletedStudyRun $stage)
+}
+& $PythonExe -B -m $run --stage sensitivity
+& $PythonExe -B -m "$p.validation" (Get-CompletedStudyRun sensitivity)
+```
+
+These separate runs refit with relative IV loss, relax one active box bound
+at a time, profile quadratic LogSV loadings and check the original March BTC
+Heston cap. Each study writes its own fits. The first three also write changes
+from the starting scores. The constraints on moments and martingality remain
+in force.
+
+### Original four-surface comparison
+
+For the separate equal-strike manuscript exhibits, supply these files under
+`$offline`. Replace `<stem>` with each of `spxw`, `gld`, `tlt` and `tlt_positive`.
+
+- `calibration_seven_chebyshev_20261216/quotes.csv`, `<stem>_heston.json` and `<stem>_quadratic.json` in the same directory.
+- `calibration_chebyshev_fixed_kappa_20261216/quote_results.csv`, `<stem>_heston.json` and `<stem>_chebyshev.json` in the same directory.
+- `spx_physical_pricing_20261124/quote_fits.csv` for the single-premium SPXW curve.
+
+```powershell
+& $PythonExe -B -m "$p.exhibits" --source $offline
+$uniform = (Get-ChildItem -LiteralPath $runs -Directory -Filter '*Z-uniform' |
+    Sort-Object Name | Select-Object -Last 1).FullName
+& $PythonExe -B -m "$p.check_uniform" --source $offline --exhibits $uniform
+```
+
+The first command reconstructs three tables and the SPXW plot using saved
+fits for 393 quotes. The second verifies the numerical results and writes
+`numerical_checks.csv` once. These quotes and weights stay separate from the
+420-quote five-delta comparison.
+
+### Historical December scripts
+
+For the original dated Chebyshev scripts, use a separate source checkout at
+commit `aa70e9ee4aed4a572ab041a4e18ba52a1447d519` with its own `src` on
+`PYTHONPATH`. These scripts depend on the prototype API and check old source
+and data hashes. Place the US and BTC inputs and the vega starts above in
+their original directories under `$rep` in that checkout. Also supply
+`calibration_finite_variance_moment_20261216/comparison.csv` and its 28
+`<stem>_<model>.json` files for the four stems above and `heston`,
+`gaussian`, `quadratic`, `expou`, `threehalves`, `linear` and `garch`.
+
+```powershell
+$dated = 'papers.robust_volatility_models_2026.replication.calibration_delta_20261217'
+& $PythonExe -B -m "$dated.study" --workers 8
+& $PythonExe -B -m "$dated.report"
+```
+
+The historical study writes into its own dated folder and skips validated
+results. Use a disposable output copy for a fresh run. To regenerate only
+the historical report, supply the original five-delta `fits.json` there and
+run just the report command. Keep the original offline files unchanged.
+
 ## Build the manuscript
 
 From the StochVolModels repository root, run the following with a LaTeX

@@ -1,9 +1,4 @@
-"""Provisional one-factor diffusion registry and compatibility imports.
-
-The parameter class selects the generator. Both LogSV drift specifications
-use LogSvParams. The four family parameter names remain available here
-while the working-paper code migrates to the family packages.
-"""
+"""One-factor registry keyed by the parameter classes of the six model families."""
 
 from __future__ import annotations
 
@@ -13,30 +8,32 @@ import numpy as np
 
 from stochvolmodels.models._factor import FactorCoefficients, FactorSpec, VarianceMoments
 from stochvolmodels.models.exp_ou.factor import SPEC as EXP_OU
-from stochvolmodels.models.exp_ou.params import ExpOUParams
+from stochvolmodels.models.exp_ou.params import ExpOUParams as _ExpOUParams
 from stochvolmodels.models.garch_diffusion.factor import SPEC as GARCH_DIFFUSION
-from stochvolmodels.models.garch_diffusion.params import GarchDiffusionParams
+from stochvolmodels.models.garch_diffusion.params import (
+    GarchDiffusionParams as _GarchDiffusionParams,
+)
 from stochvolmodels.models.gaussian_vol.factor import SPEC as GAUSSIAN_VOL
-from stochvolmodels.models.gaussian_vol.params import GaussianVolParams
+from stochvolmodels.models.gaussian_vol.params import GaussianVolParams as _GaussianVolParams
 from stochvolmodels.models.heston.factor import SPEC as HESTON
-from stochvolmodels.models.heston.params import HestonParams
+from stochvolmodels.models.heston.params import HestonParams as _HestonParams
 from stochvolmodels.models.logsv.factor import SPEC as LOGSV
-from stochvolmodels.models.logsv.params import LogSvParams
+from stochvolmodels.models.logsv.params import LogSvParams as _LogSvParams
 from stochvolmodels.models.three_halves.factor import SPEC as THREE_HALVES
-from stochvolmodels.models.three_halves.params import ThreeHalvesParams
+from stochvolmodels.models.three_halves.params import ThreeHalvesParams as _ThreeHalvesParams
 
 
-OneFactorParams = (HestonParams | GaussianVolParams | ExpOUParams | LogSvParams
-                   | GarchDiffusionParams | ThreeHalvesParams)
+OneFactorParams = (_HestonParams | _GaussianVolParams | _ExpOUParams | _LogSvParams
+                   | _GarchDiffusionParams | _ThreeHalvesParams)
 P = TypeVar("P", bound=OneFactorParams)
 
 _FACTOR_SPECS: dict[type[OneFactorParams], FactorSpec[Any]] = {
-    HestonParams: HESTON,
-    GaussianVolParams: GAUSSIAN_VOL,
-    ExpOUParams: EXP_OU,
-    LogSvParams: LOGSV,
-    GarchDiffusionParams: GARCH_DIFFUSION,
-    ThreeHalvesParams: THREE_HALVES,
+    _HestonParams: HESTON,
+    _GaussianVolParams: GAUSSIAN_VOL,
+    _ExpOUParams: EXP_OU,
+    _LogSvParams: LOGSV,
+    _GarchDiffusionParams: GARCH_DIFFUSION,
+    _ThreeHalvesParams: THREE_HALVES,
 }
 
 

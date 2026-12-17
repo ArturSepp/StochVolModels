@@ -24,7 +24,7 @@ quadratic drift, with the Heston model as benchmark. Its core depends on no sibl
 than [vanilla-option-pricers](https://github.com/ArturSepp/VanillaOptionPricers).
 
 The provisional `stochvolmodels.pde_solvers` module provides `PDE1DSolver` and `PDE2DADISolver`
-for evolving option values backward or densities forward. The 2.21.0.dev10 source checkout
+for evolving option values backward or densities forward. The 2.21.0.dev11 source checkout
 also supports partial integro-differential equations (PIDEs) with exponential jumps.
 The two-name example computes the probability that both names stay above their default
 barriers under shared and individual jumps. [Two-name survival example](pde_solvers.md#two-name-survival-with-continuous-barriers) ·

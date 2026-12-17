@@ -8,6 +8,12 @@ import numpy as np
 import pytest
 
 from stochvolmodels.data.option_chain import OptionChain
+from stochvolmodels.models.exp_ou import ExpOUParams
+from stochvolmodels.models.garch_diffusion import GarchDiffusionParams
+from stochvolmodels.models.gaussian_vol import GaussianVolParams
+from stochvolmodels.models.heston.params import HestonParams
+from stochvolmodels.models.logsv.params import LogSvParams
+from stochvolmodels.models.three_halves import ThreeHalvesParams
 from stochvolmodels.fitters.diagnostics import diagnose_fit
 from stochvolmodels.pricers import _sv_calibration as sc
 from stochvolmodels.pricers import one_factor_sv as sv
@@ -20,13 +26,13 @@ PRICER = sv.OneFactorSVPricer()
 EXACT = sv.SVMethod.EXACT_TRANSFORM
 EXPANSION = sv.SVMethod.AFFINE_EXPANSION
 FINITE = sv.SVMomentPolicy.FINITE_VARIANCE_SECOND_MOMENT
-HESTON = sv.HestonParams(v0=.04, theta=.05, kappa=2., rho=-.35, volvol=.5)
-LINEAR = sv.LogSvParams(sigma0=.2, theta=.22, kappa1=2., kappa2=0., beta=-.25, volvol=.4)
+HESTON = HestonParams(v0=.04, theta=.05, kappa=2., rho=-.35, volvol=.5)
+LINEAR = LogSvParams(sigma0=.2, theta=.22, kappa1=2., kappa2=0., beta=-.25, volvol=.4)
 QUAD = replace(LINEAR, kappa2=3.)
-GARCH = sv.GarchDiffusionParams(v0=.04, theta=.05, kappa=2., rho=-.4, volvol=.6)
-OU = sv.ExpOUParams(sigma0=.2, m=np.log(.22), kappa=2., rho=-.4, volvol=.4)
-GAUSS = sv.GaussianVolParams(sigma0=.2, theta=.22, kappa=2., rho=-.4, volvol=.09)
-THREE = sv.ThreeHalvesParams(v0=.04, a=2., c=40., rho=-.4, volvol=3.)
+GARCH = GarchDiffusionParams(v0=.04, theta=.05, kappa=2., rho=-.4, volvol=.6)
+OU = ExpOUParams(sigma0=.2, m=np.log(.22), kappa=2., rho=-.4, volvol=.4)
+GAUSS = GaussianVolParams(sigma0=.2, theta=.22, kappa=2., rho=-.4, volvol=.09)
+THREE = ThreeHalvesParams(v0=.04, a=2., c=40., rho=-.4, volvol=3.)
 PLAN = FourierPlan(np.r_[0., 2. ** np.arange(-1, 10)])
 BASE = sv.SVFitSpec(bounds={"v0": (.01, .1)}, min_abs_delta=.05)
 NOISE = sv.SVFitSpec(bounds={"beta": (-3., 1.), "volvol": (.2, 5.)}, moment_policy=FINITE)
@@ -58,7 +64,7 @@ def test_recover_smile(p, width):
     search = sv.SVSettings(plan=PLAN, grid=sv.ChebyshevGrid(degree, width))
     fine = replace(search, grid=sv.ChebyshevGrid(degree+24, 1.2 * width))
     c = _market(p, sv.SVMethod.CHEBYSHEV, fine)
-    if isinstance(p, sv.LogSvParams):
+    if isinstance(p, LogSvParams):
         bounds = dict(sigma0=(.1, .3), theta=(.1, .35), beta=(-1., .2), volvol=(.2, 1.))
     else:
         bounds = dict(v0=(.02, .08), theta=(.02, .09)) if p is HESTON else dict(
@@ -383,3 +389,39 @@ def test_signed_levels_and_direct_three_halves_inequality():
     direct = ParameterMap(edge, replace(BASE, bounds={"c": (.1, 1.)}))
     with pytest.raises(sc.Inadmissible, match="volvol"):
         direct.decode(np.array([.49]))
+
+
+def test_search_policy_keeps_nodes_and_records_solved_domain(monkeypatch):
+    """Recompute state width only, preserving the requested solver scaling."""
+    seen = []
+    solver = sc.least_squares
+
+    def observe(fun, x0, **kwargs):
+        assert kwargs["x_scale"] == "jac"
+        return solver(fun, x0, **kwargs)
+
+    def trial_width(p):
+        seen.append(p.v0)
+        return 1.2 + p.v0
+
+    monkeypatch.setattr(sc, "least_squares", observe)
+    spec = replace(BASE, x_scale="jac", search_width=trial_width)
+    cfg = sv.SVSettings(plan=PLAN, grid=sv.ChebyshevGrid(40))
+    fit = PRICER.fit_chain(_market(), replace(HESTON, v0=.038), spec=spec, settings=cfg)
+    assert len(set(seen)) > 1
+    assert fit.search_settings.plan is PLAN
+    assert fit.search_settings.grid.width == 1.2 + fit.params.v0
+    assert fit.params.v0 == pytest.approx(.04, abs=1e-6)
+
+
+def test_search_controls_reject_ambiguous_requests():
+    for scale in (0., -1., True, np.nan, "auto"):
+        with pytest.raises(ValueError, match="x_scale"):
+            replace(BASE, x_scale=scale)
+    with pytest.raises(TypeError, match="search_width"):
+        replace(BASE, search_width=.5)
+    spec = replace(BASE, search_width=lambda p: 1.)
+    cfg = sv.SVSettings(plan=PLAN, grid=sv.ChebyshevGrid(40, 1.2))
+    for settings in (None, cfg):
+        with pytest.raises(ValueError, match="search_width"):
+            PRICER.fit_chain(_chain(), HESTON, spec=spec, settings=settings)

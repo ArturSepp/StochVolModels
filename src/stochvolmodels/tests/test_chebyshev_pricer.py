@@ -7,14 +7,16 @@ import pytest
 from scipy.special import ndtr
 
 from stochvolmodels.data.option_chain import OptionChain
+from stochvolmodels.models.exp_ou import ExpOUParams
+from stochvolmodels.models.garch_diffusion import GarchDiffusionParams
+from stochvolmodels.models.gaussian_vol import GaussianVolParams
 from stochvolmodels.models.heston.params import HestonParams
 from stochvolmodels.models.logsv.params import LogSvParams
-from stochvolmodels.models.one_factor import (
-    ExpOUParams, GarchDiffusionParams, GaussianVolParams, ThreeHalvesParams,
-)
+from stochvolmodels.models.three_halves import ThreeHalvesParams
 from stochvolmodels.pricers.chebyshev_pricer import (
-    ChebyshevGrid, ChebyshevPricer, chebyshev_transform,
+    ChebyshevGrid, chebyshev_transform,
 )
+from stochvolmodels.pricers.one_factor_sv import OneFactorSVPricer, SVSettings
 from stochvolmodels.tests._chebyshev_references import (
     analytical, finite_difference, reference_prices,
 )
@@ -71,7 +73,7 @@ def test_short_maturity_high_frequencies(p):
 @pytest.mark.slow
 @pytest.mark.parametrize("p", MODELS, ids=NAMES)
 def test_prices_against_independent_pde_and_analytical_solutions(p):
-    prices = ChebyshevPricer().price_chain(_slice(), p)[0]
+    prices = OneFactorSVPricer().price_chain(_slice(), p)[0]
     coarse = reference_prices(p, n=400, steps=128)
     fine = reference_prices(p, n=800, steps=256, order=36)
     np.testing.assert_allclose(coarse, fine, rtol=0, atol=1e-6)
@@ -87,7 +89,7 @@ def test_prices_on_ragged_chain_and_discounted_parity():
                         discfactors=np.array([0.99, 0.98]), ids=None,
                         strikes_ttms=[np.array([101.0, 101.0]), np.array([90.0, 100.0, 110.0])],
                         optiontypes_ttms=[np.array(["P", "C"]), np.array(["P", "C", "C"])])
-    prices = ChebyshevPricer(spatial_tol=None).price_chain(chain, HESTON)
+    prices = OneFactorSVPricer().price_chain(chain, HESTON)
     assert prices[0][1] - prices[0][0] == pytest.approx(-0.99 * 2, abs=1e-11)
     np.testing.assert_allclose(prices[1], 100 * reference_prices(HESTON, exact=True),
                                rtol=0, atol=1e-7)
@@ -127,14 +129,16 @@ def test_martingale_equalities_and_invalid_requests():
     with pytest.raises(ValueError, match="strip"):
         chebyshev_transform(HESTON, [1.0], [-1.1])
     with pytest.raises(ValueError, match="money-market"):
-        ChebyshevPricer().price_chain(_slice(), HESTON, is_spot_measure=False)
-    with pytest.raises(ValueError, match="log-return"):
-        ChebyshevPricer().price_chain(_slice(), HESTON, variable_type=VariableType.Q_VAR)
+        OneFactorSVPricer().price_chain(_slice(), HESTON, is_spot_measure=False)
+    with pytest.raises(ValueError, match="LOG_RETURN"):
+        OneFactorSVPricer().price_chain(_slice(), HESTON, variable_type=VariableType.Q_VAR)
 
 
 def test_underresolved_domain_fails_closed():
     with pytest.raises(FloatingPointError, match="state grid price change"):
-        ChebyshevPricer(ChebyshevGrid(24, 0.1)).price_chain(_slice(), EXP_OU)
+        OneFactorSVPricer().price_chain(
+            _slice(), EXP_OU, settings=SVSettings(grid=ChebyshevGrid(24, 0.1)),
+        )
 
 
 @pytest.mark.parametrize("p", [
@@ -151,7 +155,7 @@ def test_black_limit(p):
     times = np.array([0.0, 0.1, 2.0])
     expected = np.exp(0.5 * 0.04 * times[:, None] * phi * (1 + phi))
     np.testing.assert_allclose(chebyshev_transform(p, times, phi), expected, rtol=0, atol=2e-15)
-    prices = ChebyshevPricer().price_chain(_slice(), p)[0]
+    prices = OneFactorSVPricer().price_chain(_slice(), p)[0]
     k = _slice().strikes_ttms[0]
     std = 0.2 * np.sqrt(0.5)
     d1 = -np.log(k) / std + 0.5 * std
@@ -166,4 +170,4 @@ def test_deterministic_variance_term_structure_and_zero_gaussian():
     ref = np.array([analytical(p, maturity, phi) for maturity in t])
     np.testing.assert_allclose(chebyshev_transform(p, t, phi), ref, rtol=0, atol=1e-13)
     zero = replace(GAUSSIAN, sigma0=0.0, theta=0.0, volvol=0.0)
-    np.testing.assert_array_equal(ChebyshevPricer().price_chain(_slice(), zero)[0], np.zeros(3))
+    np.testing.assert_array_equal(OneFactorSVPricer().price_chain(_slice(), zero)[0], np.zeros(3))

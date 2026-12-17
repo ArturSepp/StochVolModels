@@ -822,6 +822,8 @@ one page.
 | `xtol` | `1e-9` | Relative step tolerance | [Software design](software_design.md) |
 | `gtol` | `1e-9` | Gradient tolerance | [Software design](software_design.md) |
 | `diff_step` | `None` | Relative finite difference step | [Software design](software_design.md) |
+| `x_scale` | `1.0` | Positive solver scale or `"jac"` for Jacobian scaling | [Software design](software_design.md) |
+| `search_width` | `None` | Optional trial-dependent Chebyshev width function | [Software design](software_design.md) |
 
 ### `SVSettings` fields
 

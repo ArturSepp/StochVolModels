@@ -5,10 +5,13 @@ from dataclasses import fields, replace
 
 import numpy as np
 
-from stochvolmodels.models.one_factor import (
-    ExpOUParams, GarchDiffusionParams, GaussianVolParams, HestonParams, LogSvParams,
-    OneFactorParams, ThreeHalvesParams, factor_spec, stationary_moments,
-)
+from stochvolmodels.models.exp_ou import ExpOUParams
+from stochvolmodels.models.garch_diffusion import GarchDiffusionParams
+from stochvolmodels.models.gaussian_vol import GaussianVolParams
+from stochvolmodels.models.heston.params import HestonParams
+from stochvolmodels.models.logsv.params import LogSvParams
+from stochvolmodels.models.one_factor import OneFactorParams, factor_spec, stationary_moments
+from stochvolmodels.models.three_halves import ThreeHalvesParams
 from stochvolmodels.pricers.one_factor_sv import SVFitSpec, SVMomentPolicy
 
 

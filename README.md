@@ -109,7 +109,7 @@ Core dependencies:
 - `matplotlib >= 3.8.0`
 - `seaborn >= 0.13.0`
 
-Version 2.21.0.dev10 requires Python 3.11.5 or newer. Versions 2.6.0 through 2.18.7 required
+Version 2.21.0.dev11 requires Python 3.11.5 or newer. Versions 2.6.0 through 2.18.7 required
 Python 3.11 or newer. Python 3.12 is the development and primary CI interpreter.
 Published version 2.5.0 retains its original Python 3.10 requirement.
 
@@ -215,7 +215,7 @@ and slice pricing (`price_vanilla`, `price_slice`), model implied vols from chai
 [software design](docs/software_design.md).
 
 The provisional `PDE1DSolver` and `PDE2DADISolver` evolve values backward or densities
-forward. In the 2.21.0.dev10 source checkout, pass a compound-Poisson process as
+forward. In the 2.21.0.dev11 source checkout, pass a compound-Poisson process as
 `jump=` to solve a partial integro-differential equation (PIDE) with exponential jumps.
 The two-name example uses shared and name-specific
 arrivals to price first-default protection. [Solver guide](docs/pde_solvers.md) ·
@@ -496,7 +496,7 @@ package in your research, please cite the software and the relevant papers:
   author    = {Sepp, Artur},
   title     = {{StochVolModels}: Fourier-transform pricing, Monte Carlo validation, and calibration of European options under stochastic-volatility models in {Python}},
   year      = {2026},
-  version   = {2.21.0.dev10},
+  version   = {2.21.0.dev11},
   publisher = {Python Package Index},
   url       = {https://pypi.org/project/stochvolmodels/}
 }

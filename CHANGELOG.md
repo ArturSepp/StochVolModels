@@ -4,6 +4,13 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev11 (2026-12-17), changed.** Use `OneFactorSVPricer` for the seven
+one-factor models. The provisional `ChebyshevPricer` and parameter imports
+from `models.one_factor` have been removed. Import parameters from their model
+families. The grid and raw Chebyshev transform remain available.
+`SVFitSpec` now accepts optional trial domain widths and Jacobian scaling.
+The robust volatility study uses the package interface for fit and replay.
+
 **2.21.0.dev10 (2026-12-17), added.** `OneFactorSVPricer.fit_chain` and its
 parameter-only wrapper support bounded calibration on fixed market quotes,
 absolute and relative IV losses, optional stationary moment limits and

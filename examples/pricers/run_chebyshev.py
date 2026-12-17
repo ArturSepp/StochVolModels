@@ -10,10 +10,11 @@ from enum import Enum, auto
 import numpy as np
 
 from stochvolmodels import HestonParams, LogSvParams, OptionChain
-from stochvolmodels.models.one_factor import (
-    ExpOUParams, GarchDiffusionParams, GaussianVolParams, ThreeHalvesParams,
-)
-from stochvolmodels.pricers.chebyshev_pricer import ChebyshevPricer, chebyshev_transform
+from stochvolmodels.models.exp_ou import ExpOUParams
+from stochvolmodels.models.garch_diffusion import GarchDiffusionParams
+from stochvolmodels.models.gaussian_vol import GaussianVolParams
+from stochvolmodels.models.three_halves import ThreeHalvesParams
+from stochvolmodels.pricers.one_factor_sv import OneFactorSVPricer, SVMethod, resolve_transform
 
 
 class Locals(Enum):
@@ -38,7 +39,8 @@ def run_local(local: Locals = Locals.SMILES) -> None:
     if local == Locals.TRANSFORM:
         phi = -0.5 + 1j * np.array([0.0, 2.0, 10.0])
         for name, p in models.items():
-            print(name, chebyshev_transform(p, times, phi), sep="\n")
+            raw = resolve_transform(p, method=SVMethod.CHEBYSHEV)
+            print(name, raw(p, times, phi), sep="\n")
         return
 
     chain = OptionChain(ttms=times, forwards=np.array([100.0, 100.0]),
@@ -46,10 +48,12 @@ def run_local(local: Locals = Locals.SMILES) -> None:
                                       np.array([90.0, 100.0, 110.0])],
                         optiontypes_ttms=[np.array(["P", "C", "C"])] * 2,
                         discfactors=np.exp(-0.04 * times), ids=np.array(["12d", "6m"]))
-    pricer = ChebyshevPricer()
+    pricer = OneFactorSVPricer()
     print("Model              Term      K        Premium       Black IV")
     for name, p in models.items():
-        prices, vols = pricer.compute_chain_prices_with_vols(chain, p)
+        prices, vols = pricer.compute_chain_prices_with_vols(
+            chain, p, method=SVMethod.CHEBYSHEV,
+        )
         for i, term in enumerate(chain.ids):
             for k, price, vol in zip(chain.strikes_ttms[i], prices[i], vols[i], strict=True):
                 print(f"{name:18s} {term:4s} {k:7.2f} {price:14.6f} {vol:13.4%}")

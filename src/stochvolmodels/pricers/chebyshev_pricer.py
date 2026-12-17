@@ -1,30 +1,23 @@
-"""Chebyshev collocation of the one-factor return transform and vanilla pricing.
+"""Chebyshev grid and raw one-factor return transform.
 
-Import ChebyshevPricer from this module. Existing HestonParams and LogSvParams
-are accepted directly. Other parameter classes live in their family packages.
-The solver is independent of the existing affine and finite expansion pricers.
+Use OneFactorSVPricer for vanilla prices and calibration.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 
 import numpy as np
-from numba.typed import List
 from scipy.linalg import expm
 
-from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.models._factor import Boundary
+from stochvolmodels.models.gaussian_vol import GaussianVolParams
 from stochvolmodels.models.heston.params import HestonParams
 from stochvolmodels.models.one_factor import (
-    GaussianVolParams, LogSvParams, OneFactorParams, deterministic_variance, factor_spec,
-    factor_width,
+    OneFactorParams, deterministic_variance, factor_spec, factor_width,
 )
-from stochvolmodels.pricers.model_pricer import ModelPricer
-from stochvolmodels.utils import _fourier_quadrature as quadrature
-from stochvolmodels.utils.config import VariableType
 
 
 @dataclass(frozen=True)
@@ -212,79 +205,3 @@ def chebyshev_transform(params: OneFactorParams, ttms: np.ndarray, phi_grid: np.
                 matrices[:, diag, diag] += (0.5 * f * (1 + f))[:, None] * var
                 values[np.ix_(positive, idx)] = _action(matrices, row, t[positive])
     return values
-
-
-class ChebyshevPricer(ModelPricer):
-    """European vanillas by one-factor collocation and adaptive Fourier inversion.
-
-    Parameters
-    ----------
-    grid : ChebyshevGrid
-        Starting spatial resolution and low-frequency domain. Width means upper variance for
-        Heston and half-width in the chosen state coordinate for other models.
-    spatial_tol : float or None
-        Maximum price change as a fraction of discounted forward on increasing
-        degree by about 50% and width by 20%. Return refined prices or raise on
-        disagreement. None runs only the starting grid, useful after convergence
-        checks during calibration. The difference is an empirical diagnostic.
-    """
-
-    def __init__(self, grid: ChebyshevGrid = ChebyshevGrid(), spatial_tol: float | None = 2e-6):
-        super().__init__()
-        if spatial_tol is not None and (not np.isfinite(spatial_tol) or spatial_tol <= 0):
-            raise ValueError(f"spatial_tol must be positive or None, got {spatial_tol!r}")
-        self.grid = grid
-        self.spatial_tol = spatial_tol
-
-    def price_chain(self, option_chain: OptionChain, params: OneFactorParams, *,
-                    variable_type: VariableType = VariableType.LOG_RETURN,
-                    is_spot_measure: bool = True, fourier: Mapping[str, object] | None = None
-                    ) -> List[np.ndarray]:
-        """Price discounted calls and puts. Fourier price_atol is in premium units."""
-        if variable_type != VariableType.LOG_RETURN or not is_spot_measure:
-            raise ValueError(f"only money-market log-return vanillas, got {variable_type=}, "
-                             f"{is_spot_measure=}")
-        chain = option_chain
-        width = factor_width(params)
-        if (isinstance(params, GaussianVolParams) and params.volvol == 0
-                and params.sigma0 == params.theta == 0):
-            prices = List()
-            for f, k, types, d in zip(chain.forwards, chain.strikes_ttms,
-                                      chain.optiontypes_ttms, chain.discfactors, strict=True):
-                if not np.isin(types, ["C", "P"]).all():
-                    raise ValueError(f"only calls and puts are supported, got {types!r}")
-                prices.append(d * np.maximum(np.where(types == "C", f - k, k - f), 0.0))
-            return prices
-        scale = np.asarray(chain.forwards) * np.asarray(chain.discfactors)
-        options = dict(fourier or {})
-        options.setdefault("price_atol", [np.full(len(k), 1e-9 * s)
-                                         for k, s in zip(chain.strikes_ttms, scale, strict=True)])
-        settings = quadrature.vanilla_settings_by_expiry(options, chain.strikes_ttms)
-
-        def solve(grid: ChebyshevGrid) -> List[np.ndarray]:
-            def logs(phi: np.ndarray) -> np.ndarray:
-                f = chebyshev_transform(params, chain.ttms, phi, grid=grid)
-                # The quadrature takes finite logs. An underflowed zero has
-                # exactly zero weight on exponentiating this finite sentinel.
-                return np.log(f, out=np.full_like(f, -1000.0), where=f != 0)
-
-            _, prices, _ = quadrature.integrate_vanilla_chain(
-                logs, ttms=chain.ttms, forwards=chain.forwards, discfactors=chain.discfactors,
-                strikes_ttms=chain.strikes_ttms, optiontypes_ttms=chain.optiontypes_ttms,
-                is_spot_measure=True, settings=settings,
-            )
-            return prices
-
-        prices = solve(self.grid)
-        stochastic = params.volvol > 0 or (isinstance(params, LogSvParams) and params.beta != 0)
-        if self.spatial_tol is not None and stochastic:
-            degree = self.grid.degree
-            refined = solve(ChebyshevGrid(degree + 2 * ((degree + 3) // 4),
-                                          1.2 * (self.grid.width or width)))
-            gap = max(np.max(abs(x - y)) / s for x, y, s in
-                      zip(prices, refined, scale, strict=True))
-            if gap > self.spatial_tol:
-                raise FloatingPointError(f"state grid price change {gap:.3g} exceeds "
-                                         f"{self.spatial_tol:g}, increase degree or width")
-            prices = refined
-        return List(prices)

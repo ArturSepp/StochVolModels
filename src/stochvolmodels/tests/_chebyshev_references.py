@@ -9,12 +9,13 @@ import numpy as np
 from numba import njit
 from scipy.special import loggamma, roots_legendre
 
+from stochvolmodels.models.exp_ou import ExpOUParams
+from stochvolmodels.models.garch_diffusion import GarchDiffusionParams
+from stochvolmodels.models.gaussian_vol import GaussianVolParams
 from stochvolmodels.models.heston.model import HestonModel
 from stochvolmodels.models.heston.params import HestonParams
 from stochvolmodels.models.logsv.params import LogSvParams
-from stochvolmodels.models.one_factor import (
-    ExpOUParams, GarchDiffusionParams, GaussianVolParams, ThreeHalvesParams,
-)
+from stochvolmodels.models.three_halves import ThreeHalvesParams
 
 
 def analytical(p, t, phi):

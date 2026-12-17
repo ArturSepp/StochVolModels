@@ -813,7 +813,11 @@ and weights fixed through finite differences. Final pricing rechecks embedded
 Gauss error and the tail and refines the Chebyshev state grid. Explicit
 `validation_settings` give fixed grids in order. The last supplies the returned
 prices and all preceding grids must agree within `iv_tol_pp` IV points.
-The solver accepts `max_nfev`, `ftol`, `xtol`, `gtol` and `diff_step`.
+The solver accepts `max_nfev`, `ftol`, `xtol`, `gtol` and `diff_step`. Set
+`x_scale` to a positive scalar or `"jac"` for inverse Jacobian column norms.
+With explicit Fourier nodes or panels, `search_width` may map trial parameters
+to a positive Chebyshev width. Omit the explicit search domain in this case.
+The frequency grid stays fixed. The result records the width at the solution.
 A successful expansion fit retains its own prices and checks the maximum IV
 gap against Chebyshev once. Setting `expansion_gap_tol_pp` rejects an unavailable
 benchmark or a gap above that limit.
