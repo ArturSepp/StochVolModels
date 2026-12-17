@@ -66,6 +66,7 @@ def deterministic_variance(p: LogSvParams, times: np.ndarray) -> np.ndarray | No
         return None
 
     def variance(t: np.ndarray) -> np.ndarray:
+        """Evaluate instantaneous variance along the deterministic volatility path."""
         speed = p.kappa1 + p.kappa2 * p.theta
         gap = p.sigma0 - p.theta
         decay = np.exp(-speed * t)

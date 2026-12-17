@@ -270,12 +270,14 @@ def fit(chain: OptionChain, p0: OneFactorParams, spec: sv.SVFitSpec,
         raise CalibrationError(f"{fn.label} preflight failed: {exc}") from exc
 
     def residual(ivols):
+        """Scale quote-level IV errors using the selected loss and fixed market weights."""
         result = scale * (np.concatenate(ivols) - data.mids)
         if not np.isfinite(result).all():
             raise FloatingPointError("nonfinite IV residual")
         return result
 
     def objective(x):
+        """Return trial residuals or a fixed-length penalty for an invalid trial."""
         try:
             return residual(price(mapping.decode(x), spec.search_width)[1])
         except (Inadmissible, FloatingPointError, OverflowError) as exc:

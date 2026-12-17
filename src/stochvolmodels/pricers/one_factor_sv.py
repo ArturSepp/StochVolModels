@@ -599,6 +599,7 @@ class OneFactorSVPricer(ModelPricer):
         codes = [cp for _, cp in quotes[offset:]]
 
         def price(transform: _Resolved) -> list[np.ndarray]:
+            """Price the remaining expiries and preserve the failing transform node on error."""
             try:
                 return _prices(transform, params, t, forwards, discounts, strikes, codes)
             except FloatingPointError as exc:
