@@ -285,6 +285,42 @@
     ]
   },
   "parameters": {
+    "GaussianVolParams": {
+      "docs/software_design.md": [
+        "sigma0",
+        "theta",
+        "kappa",
+        "volvol",
+        "rho"
+      ]
+    },
+    "ExpOUParams": {
+      "docs/software_design.md": [
+        "sigma0",
+        "m",
+        "kappa",
+        "volvol",
+        "rho"
+      ]
+    },
+    "GarchDiffusionParams": {
+      "docs/software_design.md": [
+        "v0",
+        "theta",
+        "kappa",
+        "volvol",
+        "rho"
+      ]
+    },
+    "ThreeHalvesParams": {
+      "docs/software_design.md": [
+        "v0",
+        "a",
+        "c",
+        "volvol",
+        "rho"
+      ]
+    },
     "LogSvParams": {
       "docs/logsv_model.md": [
         "sigma0",

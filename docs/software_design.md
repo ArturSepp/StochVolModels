@@ -686,6 +686,36 @@ operations and `scipy.special` for special functions, including exact integer co
 Ruff rejects `math` and `cmath` imports by default; explicit import-line exceptions retain
 `math.erf` in the Numba kernel and `math.fsum` for accurate valuation sums.
 
+### One-factor volatility families
+
+The provisional `stochvolmodels.models.one_factor` registry selects the local generator
+by parameter class. Use annualised decimal volatilities and time in years. Each family
+exposes its own parameters. The [API reference](api.md#parameter-maps) lists the fields.
+
+| Import below `stochvolmodels.models` | Parameter class | Factor dynamics |
+|---|---|---|
+| `gaussian_vol` | `GaussianVolParams` | The signed loading starts at `sigma0` and reverts to `theta`. Squaring gives variance. A negative loading reverses the sign of instantaneous covariance. |
+| `exp_ou` | `ExpOUParams` | Volatility starts at `sigma0`. Its logarithm reverts to `m`. |
+| `garch_diffusion` | `GarchDiffusionParams` | Variance starts at `v0` and reverts to `theta` with noise proportional to variance. |
+| `three_halves` | `ThreeHalvesParams` | Variance starts at `v0`. In the drift `a * v - c * v**2`, `a` sets linear growth and `c` sets quadratic mean reversion. The diffusion is `volvol * v**1.5`. |
+
+For the first three models, `kappa` is the rate of mean reversion. In all four,
+`volvol` scales the factor diffusion and `rho` correlates the two Brownian drivers.
+Use the existing `HestonParams` for square-root variance. For `LogSvParams`, set
+`kappa2=0` explicitly for linear drift. Both LogSV drifts share a generator.
+Here `volvol` is the residual loading and `beta` is the loading on the return driver.
+
+`factor_spec(params)` supplies validation, the state coordinate, boundary policy and
+local rates. After validation, `factor_coefficients(params, y)` returns the drift,
+factor variance rate, signed covariance rate with log returns and instantaneous asset
+variance. Heston uses absolute variance nodes. Other coordinates are displacements
+from the initial signed loading, log volatility or log variance. An explicit positive
+grid width overrides the suggested starting width. Check convergence separately.
+
+`stationary_moments(params)` returns the first and second raw moments of instantaneous
+variance. It rejects divergent moments even when vanilla pricing remains admissible.
+For example, a GARCH diffusion needs `volvol**2 < 2 * kappa` for a finite second moment.
+
 ### Diagnostic and research boundaries
 
 Packaged diagnostics observe supplied data and model outputs; they do not select a fit,

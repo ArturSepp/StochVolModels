@@ -1,13 +1,13 @@
 """Chebyshev collocation of the one-factor return transform and vanilla pricing.
 
 Import ChebyshevPricer from this module. Existing HestonParams and LogSvParams
-are accepted directly. Other parameter classes live in models.one_factor.
+are accepted directly. Other parameter classes live in their family packages.
 The solver is independent of the existing affine and finite expansion pricers.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -16,10 +16,11 @@ from numba.typed import List
 from scipy.linalg import expm
 
 from stochvolmodels.data.option_chain import OptionChain
+from stochvolmodels.models._factor import Boundary
 from stochvolmodels.models.heston.params import HestonParams
 from stochvolmodels.models.one_factor import (
-    GarchDiffusionParams, GaussianVolParams, LogSvParams, OneFactorParams, ThreeHalvesParams,
-    deterministic_variance, factor_coefficients, factor_width,
+    GaussianVolParams, LogSvParams, OneFactorParams, deterministic_variance, factor_spec,
+    factor_width,
 )
 from stochvolmodels.pricers.model_pricer import ModelPricer
 from stochvolmodels.utils import _fourier_quadrature as quadrature
@@ -33,16 +34,18 @@ class ChebyshevGrid:
     degree: int = 80
     width: float | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (not isinstance(self.degree, (int, np.integer)) or self.degree < 8
                 or self.degree % 2):
-            raise ValueError("degree must be an even integer >= 8")
+            raise ValueError(f"degree must be an even integer >= 8, got {self.degree!r}")
         if self.width is not None and (not np.isfinite(self.width) or self.width <= 0):
-            raise ValueError("width must be finite and positive")
+            raise ValueError(f"width must be finite and positive, got {self.width!r}")
 
 
 @lru_cache(maxsize=16)
-def _basis(n: int, width: float, ratio: float, log_state: bool):
+def _basis(
+    n: int, width: float, ratio: float, log_state: bool
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Differentiate in physical coordinates and eliminate remote Neumann rows."""
     z = np.cos(np.arange(n + 1) * np.pi / n)
     z[n // 2] = 0.0
@@ -79,24 +82,27 @@ def _basis(n: int, width: float, ratio: float, log_state: bool):
     return y[active], d[active] @ extend, d2[active] @ extend, z, w, extend
 
 
-def _operator(p, degree, width, ratio):
+def _operator(
+    p: OneFactorParams, degree: int, width: float, ratio: float
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Return the phi-independent operator and the two transform loadings."""
-    log_state = isinstance(p, (LogSvParams, GarchDiffusionParams, ThreeHalvesParams))
+    spec = factor_spec(p)
+    log_state = spec.boundary is Boundary.LOG_LEVEL
     y, d1, d2, z, w, extend = _basis(degree, width, ratio, log_state)
-    x = 0.0
+    x = spec.initial_state(p)
     if ratio:
-        x = 2 * (1 + ratio) * p.v0 / (ratio * width + p.v0) - 1.0
+        x = 2 * (1 + ratio) * x / (ratio * width + x) - 1.0
     nearest = np.argmin(abs(x - z))
     if abs(x - z[nearest]) < 1e-14:
         row = extend[nearest]
     else:
         weights = w / (x - z)
         row = (weights / weights.sum()) @ extend
-    b, a, cov, var = factor_coefficients(p, y)
+    b, a, cov, var = spec.factor_coefficients(p, y)
     return b[:, None] * d1 + 0.5 * a[:, None] * d2, cov[:, None] * d1, var, row
 
 
-def _action(matrices, row, times):
+def _action(matrices: np.ndarray, row: np.ndarray, times: np.ndarray) -> np.ndarray:
     """Project exp(t A) 1, reusing one decomposition per frequency across times."""
     count, n, _ = matrices.shape
     values = np.empty((times.size, count), dtype=complex)
@@ -119,7 +125,9 @@ def _action(matrices, row, times):
     return values
 
 
-def _bands(p, degree, width, frequencies):
+def _bands(
+    p: OneFactorParams, degree: int, width: float, frequencies: np.ndarray
+) -> Iterator[tuple[np.ndarray | slice, float, float]]:
     """Group frequencies sharing a state grid. The low-frequency grid is the default."""
     if isinstance(p, HestonParams):
         # The variance layer narrows with frequency. Bound the inverse
@@ -175,15 +183,15 @@ def chebyshev_transform(params: OneFactorParams, ttms: np.ndarray, phi_grid: np.
     if grid.width is not None:
         width = grid.width
     if isinstance(params, HestonParams) and params.v0 >= width:
-        raise ValueError("Heston variance upper bound must exceed v0")
+        raise ValueError(f"Heston variance upper bound {width!r} must exceed v0={params.v0!r}")
     t = np.asarray(ttms)
     phi = np.asarray(phi_grid, dtype=complex)
     if (t.ndim != 1 or not t.size or t.dtype.kind not in "fiu"
             or not np.isfinite(t).all() or np.any(t < 0)):
-        raise ValueError("require a vector of finite nonnegative maturities")
+        raise ValueError(f"require a vector of finite nonnegative maturities, got {t!r}")
     if (phi.ndim != 1 or not phi.size or not np.isfinite(phi).all()
             or np.any((phi.real < -1) | (phi.real > 0))):
-        raise ValueError("require finite frequencies in the strip -1 <= Re(phi) <= 0")
+        raise ValueError(f"require frequencies in the strip -1 <= Re(phi) <= 0, got {phi!r}")
     values = np.ones((t.size, phi.size), dtype=complex)
     active = np.flatnonzero((phi != 0) & (phi != -1))
     positive = t > 0
@@ -224,7 +232,7 @@ class ChebyshevPricer(ModelPricer):
     def __init__(self, grid: ChebyshevGrid = ChebyshevGrid(), spatial_tol: float | None = 2e-6):
         super().__init__()
         if spatial_tol is not None and (not np.isfinite(spatial_tol) or spatial_tol <= 0):
-            raise ValueError("spatial_tol must be positive or None")
+            raise ValueError(f"spatial_tol must be positive or None, got {spatial_tol!r}")
         self.grid = grid
         self.spatial_tol = spatial_tol
 
@@ -234,7 +242,8 @@ class ChebyshevPricer(ModelPricer):
                     ) -> List[np.ndarray]:
         """Price discounted calls and puts. Fourier price_atol is in premium units."""
         if variable_type != VariableType.LOG_RETURN or not is_spot_measure:
-            raise ValueError("only money-market log-return vanillas are supported")
+            raise ValueError(f"only money-market log-return vanillas, got {variable_type=}, "
+                             f"{is_spot_measure=}")
         chain = option_chain
         width = factor_width(params)
         if (isinstance(params, GaussianVolParams) and params.volvol == 0
@@ -243,7 +252,7 @@ class ChebyshevPricer(ModelPricer):
             for f, k, types, d in zip(chain.forwards, chain.strikes_ttms,
                                       chain.optiontypes_ttms, chain.discfactors, strict=True):
                 if not np.isin(types, ["C", "P"]).all():
-                    raise ValueError("only calls and puts are supported")
+                    raise ValueError(f"only calls and puts are supported, got {types!r}")
                 prices.append(d * np.maximum(np.where(types == "C", f - k, k - f), 0.0))
             return prices
         scale = np.asarray(chain.forwards) * np.asarray(chain.discfactors)
@@ -252,8 +261,8 @@ class ChebyshevPricer(ModelPricer):
                                          for k, s in zip(chain.strikes_ttms, scale, strict=True)])
         settings = quadrature.vanilla_settings_by_expiry(options, chain.strikes_ttms)
 
-        def solve(grid):
-            def logs(phi):
+        def solve(grid: ChebyshevGrid) -> List[np.ndarray]:
+            def logs(phi: np.ndarray) -> np.ndarray:
                 f = chebyshev_transform(params, chain.ttms, phi, grid=grid)
                 # The quadrature takes finite logs. An underflowed zero has
                 # exactly zero weight on exponentiating this finite sentinel.

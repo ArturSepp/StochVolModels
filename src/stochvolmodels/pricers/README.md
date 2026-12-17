@@ -1,8 +1,8 @@
 # stochvolmodels.pricers
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
-Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../CITATION.cff).
+Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
 Combine a model with an instrument and valuation method. ModelPricer derives slice and single-option helpers from price_chain.
 
@@ -37,3 +37,4 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | [`_barrier_monitoring.py`](_barrier_monitoring.py) | Within-step any-name lower-barrier probabilities under a frozen log diffusion. | — | [brc_local_vol.py](../../../examples/brc_local_vol.py) | — |
 | [`barrier_reverse_convertible.py`](barrier_reverse_convertible.py) | Cash-settled worst-of BRC pricing in the settlement money-market measure. | [`models.basket.model`](../models/basket/model.py), [`models.basket.simulation`](../models/basket/simulation.py), [`models.lsv.simulation`](../models/lsv/simulation.py), [`pricers._barrier_monitoring`](_barrier_monitoring.py), [`products.barrier_reverse_convertible`](../products/barrier_reverse_convertible.py), [`valuation`](../valuation.py) | [brc_local_vol.py](../../../examples/brc_local_vol.py) | — |
 | [`accumulator.py`](accumulator.py) | Quote par strikes and value fixed-strike accumulators by propagating the settlement-measure density between scheduled closes. | [`models.basket`](../models/basket/__init__.py), [`pde_solvers`](../pde_solvers/__init__.py), [`pde_solvers._prepared_forward`](../pde_solvers/_prepared_forward.py), [`products.accumulator`](../products/accumulator.py) | [accumulator_local_vol.py](../../../examples/accumulator_local_vol.py) | — |
+| [`chebyshev_pricer.py`](chebyshev_pricer.py) | Compute the one-factor transform by Chebyshev collocation and invert it for European options. | [`data.option_chain`](../data/option_chain.py), [`models._factor`](../models/_factor.py), [`models.heston.params`](../models/heston/params.py), [`models.one_factor`](../models/one_factor.py), [`pricers.model_pricer`](model_pricer.py), [`utils._fourier_quadrature`](../utils/_fourier_quadrature.py), [`utils.config`](../utils/config.py) | [test_chebyshev_pricer.py](../tests/test_chebyshev_pricer.py) | — |

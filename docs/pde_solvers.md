@@ -18,7 +18,7 @@ density on a finite grid. The provisional `stochvolmodels.pde_solvers` API provi
 one-dimensional theta stepping and two-dimensional alternating-direction implicit (ADI)
 stepping. Adding exponential jumps gives a partial integro-differential equation (PIDE).
 Its jump term depends on the expected change in value at each arrival. The
-two-name survival example below uses the 2.21.0.dev7 source checkout. The unsplit
+two-name survival example below uses the 2.21.0.dev8 source checkout. The unsplit
 reference solver and positive spatial discretization described below are repository experiments.
 
 ## Overview
@@ -139,7 +139,7 @@ forward translations and is mutually exclusive with `jump`.
 
 ### Two-name survival with continuous barriers
 
-Install the core package from the 2.21.0.dev7 checkout with `python -m pip install -e .`.
+Install the core package from the 2.21.0.dev8 checkout with `python -m pip install -e .`.
 From the same repository root, run the pricing example and its independent check.
 Both computations use only the bundled inputs and run offline.
 

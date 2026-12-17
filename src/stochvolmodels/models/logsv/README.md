@@ -1,8 +1,8 @@
 # stochvolmodels.models.logsv
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
-Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../../CITATION.cff).
+Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
 Own the quadratic-drift log-normal volatility parameters, simulation, affine expansion, moments and PDE coefficients.
 
@@ -22,3 +22,4 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | [`moments.py`](moments.py) | Moments of the volatility process and the expected quadratic variance. | [`models.logsv.params`](params.py) | [run_vol_moments_ode.py](../../../../examples/models/run_vol_moments_ode.py) | — |
 | [`params.py`](params.py) | Parameters of the log-normal beta SV model with quadratic drift. | [`models.base`](../base.py), [`models.rough_logsv.kernel_fit`](../rough_logsv/kernel_fit.py), [`utils.config`](../../utils/config.py), [`utils.funcs`](../../utils/funcs.py)<br>Lazy [`models.logsv.grids`](grids.py), [`models.logsv.kernel`](kernel.py), [`models.logsv.moments`](moments.py) | [run_logsv_pde_pricer.py](../../../../examples/pricers/run_logsv_pde_pricer.py) | — |
 | [`simulation.py`](simulation.py) | LogSV terminal-state propagation and reproducible chain random tapes. | [`utils.funcs`](../../utils/funcs.py) | [run_rough_logsv_perf.py](../../../../examples/models/run_rough_logsv_perf.py) | — |
+| [`factor.py`](factor.py) | Linear and quadratic LogSV with separate return and residual loadings. Define the generator, grid width, deterministic limit and stationary variance moments. | [`models._factor`](../_factor.py), [`models.logsv.params`](params.py) | [test_one_factor_sv_factors.py](../../tests/test_one_factor_sv_factors.py) | — |

@@ -4,6 +4,13 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev8 (2026-12-17), added.** The provisional `models.gaussian_vol`,
+`models.exp_ou`, `models.garch_diffusion` and `models.three_halves` packages expose
+`GaussianVolParams`, `ExpOUParams`, `GarchDiffusionParams` and `ThreeHalvesParams`.
+`models.one_factor.factor_spec` selects family coefficients, grid conventions,
+deterministic limits and stationary variance moments for these models, Heston and
+both LogSV drifts. Existing parameter imports and collocation defaults are preserved.
+
 **2026-11-29, fixed.** The rough log-normal SV paper's saved-fit replay again binds
 saved quotes to the option panel under pandas 3.1. pandas 3.0 and earlier kept only
 17 digit characters when parsing a CSV decimal, and the saved quote tables store

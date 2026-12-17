@@ -3,8 +3,8 @@ myst:
   html_meta:
     description: >-
       stochvolmodels API reference: the stable and advanced public names grouped by the page that
-      explains them, the provisional and experimental surfaces, and parameter maps for LogSvParams,
-      HestonParams and LogSV calibration.
+      explains them, the provisional and experimental surfaces, and parameter maps for one-factor
+      volatility models and LogSV calibration.
 ---
 
 # API reference
@@ -524,6 +524,11 @@ The former `pricers.density_pricer` names remain aliases to these objects.
 
 ## Provisional and experimental surfaces
 
+The [one-factor families](software_design.md#one-factor-volatility-families) expose
+`GaussianVolParams`, `ExpOUParams`, `GarchDiffusionParams` and `ThreeHalvesParams`
+from their respective model packages. The parameter tables below give the required fields.
+Use `stochvolmodels.models.one_factor.factor_spec` to inspect the coordinate and boundary rule.
+
 The provisional [finite-difference solvers](software_design.md#generic-finite-difference-solvers)
 are available as `stochvolmodels.pde_solvers.PDE1DSolver` and `PDE2DADISolver`.
 The same solver package exposes `TranslationJump` for additive or level-multiplicative
@@ -788,6 +793,46 @@ one page.
 | `kappa` | `4.0` | Mean-reversion rate of the variance | [Heston option pricing and calibration in Python](heston_model.md) |
 | `rho` | `-0.5` | Correlation of the variance and price shocks | [Heston option pricing and calibration in Python](heston_model.md) |
 | `volvol` | `0.4` | Volatility of the variance | [Heston option pricing and calibration in Python](heston_model.md) |
+
+### `GaussianVolParams` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `sigma0` | Required | Initial signed return loading | [Software design](software_design.md) |
+| `theta` | Required | Long-run signed loading | [Software design](software_design.md) |
+| `kappa` | Required | Mean-reversion rate of the signed loading | [Software design](software_design.md) |
+| `volvol` | Required | Diffusion of the loading in volatility units | [Software design](software_design.md) |
+| `rho` | Required | Correlation of the return and factor Brownian motions | [Software design](software_design.md) |
+
+### `ExpOUParams` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `sigma0` | Required | Initial positive volatility | [Software design](software_design.md) |
+| `m` | Required | Long-run mean of log volatility | [Software design](software_design.md) |
+| `kappa` | Required | Mean-reversion rate of log volatility | [Software design](software_design.md) |
+| `volvol` | Required | Diffusion of log volatility | [Software design](software_design.md) |
+| `rho` | Required | Correlation of the return and log-volatility shocks | [Software design](software_design.md) |
+
+### `GarchDiffusionParams` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `v0` | Required | Initial positive variance | [Software design](software_design.md) |
+| `theta` | Required | Long-run variance | [Software design](software_design.md) |
+| `kappa` | Required | Mean-reversion rate of variance | [Software design](software_design.md) |
+| `volvol` | Required | Diffusion per unit of variance | [Software design](software_design.md) |
+| `rho` | Required | Correlation of the return and variance shocks | [Software design](software_design.md) |
+
+### `ThreeHalvesParams` fields
+
+| Field | Default | Meaning | Explained in |
+|---|---|---|---|
+| `v0` | Required | Initial positive variance | [Software design](software_design.md) |
+| `a` | Required | Linear growth rate of variance | [Software design](software_design.md) |
+| `c` | Required | Coefficient of the negative quadratic variance drift | [Software design](software_design.md) |
+| `volvol` | Required | Loading multiplying variance to the power 3/2 | [Software design](software_design.md) |
+| `rho` | Required | Correlation of the return and variance shocks | [Software design](software_design.md) |
 
 ### `LogSVPricer.calibrate_model_params_to_chain` keywords
 
