@@ -285,6 +285,24 @@
     ]
   },
   "parameters": {
+    "SVFitSpec": {
+      "docs/software_design.md": [
+        "bounds",
+        "min_abs_delta",
+        "is_vega_weighted",
+        "loss",
+        "moment_policy",
+        "moment_margin",
+        "expansion_gap_tol_pp",
+        "validation_settings",
+        "iv_tol_pp",
+        "max_nfev",
+        "ftol",
+        "xtol",
+        "gtol",
+        "diff_step"
+      ]
+    },
     "SVSettings": {
       "docs/software_design.md": [
         "grid",

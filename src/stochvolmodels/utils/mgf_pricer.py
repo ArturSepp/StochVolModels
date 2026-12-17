@@ -277,9 +277,21 @@ def _vanilla_slice_with_raw_weights(
     if not np.isfinite(values).all():
         index = np.flatnonzero(~np.isfinite(values))[0]
         raise FloatingPointError(f"nonfinite raw transform at u={phi[index].imag:g}")
+    phase, payoff = _raw_payoff_terms(phi, weights, forward, k)
+    return _contract_raw(values, phase, payoff, forward, k, codes, discfactor)
+
+
+def _raw_payoff_terms(phi, weights, forward, k):
+    """Prepare quote phases and capped-payoff weights once per fixed contour."""
     with np.errstate(invalid="raise", over="raise", divide="raise", under="ignore"):
         payoff = (weights / np.pi) / (phi.imag**2 + 0.25)
         phase = np.exp(-np.log(forward / k)[:, None] * phi)
+    return phase, payoff
+
+
+def _contract_raw(values, phase, payoff, forward, k, codes, discfactor):
+    """Apply the same raw price contraction to fresh or cached payoff terms."""
+    with np.errstate(invalid="raise", over="raise", divide="raise", under="ignore"):
         capped = k * np.sum((phase * values).real * payoff, axis=1)
         prices = discfactor * (np.where(codes == "C", forward, k) - capped)
     if not np.isfinite(prices).all():

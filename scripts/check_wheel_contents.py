@@ -115,6 +115,8 @@ REQUIRED_RUNTIME_FILES = PDE_FILES | {
     "stochvolmodels/models/three_halves/params.py",
     "stochvolmodels/pricers/chebyshev_pricer.py",
     "stochvolmodels/pricers/one_factor_sv.py",
+    "stochvolmodels/pricers/_sv_parameters.py",
+    "stochvolmodels/pricers/_sv_calibration.py",
     "stochvolmodels/tests/_chebyshev_references.py",
     "stochvolmodels/fitters/sparse_local_vol.py",
     "stochvolmodels/models/basket/__init__.py",

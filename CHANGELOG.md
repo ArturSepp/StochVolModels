@@ -4,6 +4,12 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev10 (2026-12-17), added.** `OneFactorSVPricer.fit_chain` and its
+parameter-only wrapper support bounded calibration on fixed market quotes,
+absolute and relative IV losses, optional stationary moment limits and
+independent final-grid checks. Expansion fits report the Chebyshev gap.
+`diagnose_fit` records relative IV RMSE and weighted IV spread coverage.
+
 **2.21.0.dev9 (2026-12-17), added.** The provisional `OneFactorSVPricer` accepts
 `SVMethod.CHEBYSHEV` across seven specifications, `EXACT_TRANSFORM` for Heston
 and `AFFINE_EXPANSION` for LogSV. `SVSettings` supports fixed raw-transform replay.

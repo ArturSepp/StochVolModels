@@ -764,6 +764,68 @@ uses the requested spatial resolution once, so verify convergence separately.
 An implicit state width on this path uses the original family suggestion.
 Use `grid` only for Chebyshev pricing.
 
+### One-factor calibration
+
+`OneFactorSVPricer.fit_chain` accepts a native starting object and an `SVFitSpec`.
+The keys in `bounds` select the free coordinates. Omitted fields and historical
+mean-reversion speeds stay fixed. Use a positive lower bound for log-state levels.
+The four families with volatility aliases also accept their native level names.
+Use each level once.
+
+| Family | Level coordinates | Noise coordinates | Constraint |
+|---|---|---|---|
+| Heston | `v0`, `theta` in variance | `rho`, `volvol` | Zero initial variance allowed. Feller slack is reported. |
+| Signed Gaussian | `initial_vol`, `target_vol` | `rho`, `volvol` | Signed levels are preserved. |
+| Exponential OU | `initial_vol`, `target_vol` | `rho`, `volvol` | Log target, nonpositive correlation for positive noise. |
+| Linear and quadratic LogSV | `sigma0`, `theta` | `beta`, `volvol` | Independent loading and beta at most kappa2. Set kappa2 to zero for linear drift. |
+| GARCH diffusion | `initial_vol`, `target_vol` | `rho`, `volvol` | Square both levels, nonpositive correlation for positive noise. |
+| 3/2 | `initial_vol`, `target_vol` | `rho`, `volvol` | Square the initial level, set c to a divided by target squared and check the martingale inequality directly. |
+
+With `moment_policy=SVMomentPolicy.FINITE_VARIANCE_SECOND_MOMENT`, the
+`moment_margin` reduces the upper bound of one on the GARCH ratio
+ν²/(2κ) and the linear LogSV ratio 3(β²+ε²)/(2κ₁). For two free linear
+loadings the optimiser uses total diffusion and a fraction of the feasible
+leverage interval. Quadratic drift with positive speeds needs no such cap.
+
+For example, given a quoted chain and Heston parameters, fit two variances.
+
+<!-- fragment -->
+```python
+from stochvolmodels.pricers.one_factor_sv import OneFactorSVPricer, SVFitSpec
+
+pricer = OneFactorSVPricer()
+spec = SVFitSpec(bounds={"v0": (0.0, 0.5), "theta": (0.001, 1.0)}, min_abs_delta=0.05)
+fit = pricer.fit_chain(chain, params0, spec=spec)
+prices = pricer.price_chain(fit.selected_chain, fit.params, method=fit.method,
+                            settings=fit.final_settings)
+```
+
+Use explicit positive market mids or the arithmetic bid/ask IV midpoint.
+`min_abs_delta` screens absolute undiscounted market forward deltas strictly
+above the chosen value. The validated study range is above 0.05. Each retained
+expiry receives equal weight. `is_vega_weighted` chooses actual-maturity
+Black vegas or equal strike weights within an expiry. The `loss` uses
+100 times the decimal IV error times the square root of the weight.
+`SVLoss.RELATIVE_IV` also divides by the midpoint.
+
+The default fit prepares a 15-point Kronrod plan and holds nodes, strike phases
+and weights fixed through finite differences. Final pricing rechecks embedded
+Gauss error and the tail and refines the Chebyshev state grid. Explicit
+`validation_settings` give fixed grids in order. The last supplies the returned
+prices and all preceding grids must agree within `iv_tol_pp` IV points.
+The solver accepts `max_nfev`, `ftol`, `xtol`, `gtol` and `diff_step`.
+A successful expansion fit retains its own prices and checks the maximum IV
+gap against Chebyshev once. Setting `expansion_gap_tol_pp` rejects an unavailable
+benchmark or a gap above that limit.
+
+`SVFitResult.to_dict()` produces a strict JSON record. Pass `selected_chain`,
+`prices`, `ivols`, `weights` and `weight_label` to `diagnose_fit` with the
+applicable price unit and spread floor. Multiply the weighted decimal IV RMSE
+by 100 for points. Multiply `iv_weighted_relative_rmse` and
+`iv_weighted_inside_bid_ask_fraction` by 100 for percent. IV coverage includes
+both endpoints and uses only valid two-sided IV spreads. Each metric divides
+by the eligible weight and is null when that weight is zero.
+
 ### Diagnostic and research boundaries
 
 Packaged diagnostics observe supplied data and model outputs; they do not select a fit,

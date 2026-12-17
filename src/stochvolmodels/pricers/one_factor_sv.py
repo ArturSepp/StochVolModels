@@ -6,8 +6,9 @@ three methods share the capped payoff of Sepp and Rakhmonov (2023), Section 5.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, is_dataclass, replace
 from enum import Enum
+from typing import Mapping
 
 import numpy as np
 from numba.typed import List
@@ -122,6 +123,163 @@ class SVSettings:
     def fixed(self) -> bool:
         """Return whether pricing must use the exact requested quadrature."""
         return self.plan is not None or self.u is not None
+
+
+class SVLoss(str, Enum):
+    """Residual in IV points or percent of the market midpoint."""
+
+    ABSOLUTE_IV = "absolute_iv"
+    RELATIVE_IV = "relative_iv"
+
+
+class SVMomentPolicy(str, Enum):
+    """Optional stationary restriction, separate from pricing admissibility."""
+
+    NONE = "none"
+    FINITE_VARIANCE_SECOND_MOMENT = "finite_variance_second_moment"
+
+
+@dataclass(frozen=True)
+class SVFitSpec:
+    """Bounded least-squares request with equally weighted expiries.
+
+    Parameters
+    ----------
+    bounds : mapping
+        Free coordinate names and finite lower/upper bounds. Omitted fields
+        retain their starting values. See the model table in the API guide.
+    min_abs_delta : float, optional
+        Keep absolute market forward deltas strictly above this threshold.
+        The validated study range is above 0.05.
+    is_vega_weighted : bool
+        Use market Black vegas within each expiry, or equal strike weights.
+    loss : SVLoss
+        Absolute or relative implied volatility errors.
+    moment_policy : SVMomentPolicy
+        Optionally require a finite second moment of stationary variance.
+    moment_margin : float
+        Fractional safety margin on finite-moment diffusion bounds.
+    expansion_gap_tol_pp : float, optional
+        Reject an unavailable or larger final Chebyshev discrepancy in IV points.
+    validation_settings : tuple of SVSettings
+        Fixed validation grids in order, ending with the returned valuation.
+        Empty requests automatic refinement for Chebyshev.
+    iv_tol_pp : float
+        Maximum IV change in points from search and intermediate grids to final.
+    max_nfev : int
+        Maximum solver evaluations.
+    ftol, xtol, gtol : float
+        Relative cost, step and gradient stopping tolerances.
+    diff_step : float, optional
+        Relative finite difference step. Omit for SciPy's automatic choice.
+    """
+
+    bounds: Mapping[str, tuple[float, float]]
+    min_abs_delta: float | None = None
+    is_vega_weighted: bool = True
+    loss: SVLoss = SVLoss.ABSOLUTE_IV
+    moment_policy: SVMomentPolicy = SVMomentPolicy.NONE
+    moment_margin: float = 1e-4
+    expansion_gap_tol_pp: float | None = None
+    validation_settings: tuple[SVSettings, ...] = ()
+    iv_tol_pp: float = 0.005
+    max_nfev: int = 100
+    ftol: float = 1e-9
+    xtol: float = 1e-9
+    gtol: float = 1e-9
+    diff_step: float | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.bounds, Mapping) or not self.bounds:
+            raise ValueError(f"expected a nonempty bounds mapping, got {self.bounds!r}")
+        if not isinstance(self.loss, SVLoss) or not isinstance(self.moment_policy, SVMomentPolicy):
+            raise TypeError(f"expected SVLoss and SVMomentPolicy, got "
+                            f"{self.loss!r}, {self.moment_policy!r}")
+        if type(self.is_vega_weighted) is not bool:
+            raise TypeError(f"expected bool is_vega_weighted, got {self.is_vega_weighted!r}")
+        if type(self.max_nfev) is not int or self.max_nfev <= 0:
+            raise ValueError(f"expected positive integer max_nfev, got {self.max_nfev!r}")
+        for name in ("ftol", "xtol", "gtol", "iv_tol_pp", "moment_margin",
+                     "min_abs_delta", "expansion_gap_tol_pp", "diff_step"):
+            v = getattr(self, name)
+            if v is None and name in ("min_abs_delta", "expansion_gap_tol_pp", "diff_step"):
+                continue
+            if (isinstance(v, bool) or not isinstance(v, (int, float, np.floating))
+                    or not np.isfinite(v) or v < 0
+                    or (name in ("min_abs_delta", "moment_margin") and v >= 1)
+                    or (name in ("diff_step", "iv_tol_pp", "moment_margin") and v == 0)
+                    or (name in ("ftol", "xtol", "gtol") and v < np.finfo(float).eps)):
+                raise ValueError(f"invalid {name}={v!r}")
+        if not isinstance(self.validation_settings, tuple) or any(
+            not isinstance(grid, SVSettings) or not grid.fixed for grid in self.validation_settings
+        ):
+            raise ValueError(f"expected a tuple of fixed SVSettings, got "
+                             f"{self.validation_settings!r}")
+
+
+def _serialise(value):
+    """Convert nested fit data to strict JSON primitives, including typed lists."""
+    if is_dataclass(value):
+        return {f.name: _serialise(getattr(value, f.name)) for f in fields(value)}
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, dict):
+        return {k: _serialise(v) for k, v in value.items()}
+    if isinstance(value, (np.ndarray, list, tuple, List)):
+        return [_serialise(v) for v in value]
+    if isinstance(value, np.datetime64):
+        return str(value)
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    return value
+
+
+@dataclass(frozen=True, eq=False)
+class SVFitResult:
+    """Detached final valuation, original quote indices, and calibration evidence.
+
+    Scores are squared residual norms. IV differences use volatility points.
+    The caller can pass the selected chain, prices, IVs and realised weights
+    directly to fitters.diagnostics.diagnose_fit.
+    """
+
+    params: OneFactorParams
+    coordinates: dict[str, float]
+    fixed_fields: dict[str, object]
+    active_bounds: dict[str, str]
+    selected_chain: OptionChain
+    expiry_indices: np.ndarray
+    selected_indices: tuple[np.ndarray, ...]
+    rejected: tuple[tuple[int, int, str], ...]
+    weights: tuple[np.ndarray, ...]
+    weight_label: str
+    loss: SVLoss
+    prices: tuple[np.ndarray, ...]
+    ivols: tuple[np.ndarray, ...]
+    objective: float
+    search_objective: float
+    method: SVMethod
+    search_settings: SVSettings
+    final_settings: SVSettings
+    numerical_checks: dict[str, float]
+    status: int
+    message: str
+    nfev: int
+    invalid_trials: int
+    invalid_reasons: dict[str, int]
+    timings: dict[str, float]
+    expansion_status: str = "not_applicable"
+    expansion_gap_pp: float | None = None
+    worst_expiry: float | None = None
+    worst_strike: float | None = None
+    benchmark_settings: SVSettings | None = None
+    benchmark_failure: str | None = None
+
+    def to_dict(self) -> dict:
+        """Return an independent, strict JSON record of the fit."""
+        return _serialise(self)
 
 
 def _expansion_logs(p: LogSvParams, times: np.ndarray, phi: np.ndarray) -> np.ndarray:
@@ -355,6 +513,36 @@ def _quotes(f: float, d: float, k: np.ndarray, cp: np.ndarray) -> tuple[np.ndarr
 
 class OneFactorSVPricer(ModelPricer):
     """Price European calls and puts by an explicitly selected one-factor transform."""
+
+    def fit_chain(
+        self, option_chain: OptionChain, params0: OneFactorParams, *, spec: SVFitSpec,
+        method: SVMethod = SVMethod.CHEBYSHEV, settings: SVSettings | None = None,
+        variable_type: VariableType = VariableType.LOG_RETURN, is_spot_measure: bool = True,
+    ) -> SVFitResult:
+        """Fit on frozen market quotes and return the independently checked final grid.
+
+        Raises
+        ------
+        ValueError
+            Invalid inputs, infeasible starting parameters or empty expiry.
+        CalibrationError
+            Failed optimisation, numerical checks or requested expansion tolerance.
+        """
+        from stochvolmodels.pricers._sv_calibration import fit
+
+        resolved = _request(params0, method, settings, variable_type, is_spot_measure)
+        return fit(option_chain, params0, spec, resolved)
+
+    def calibrate_model_params_to_chain(
+        self, option_chain: OptionChain, params0: OneFactorParams, *, spec: SVFitSpec,
+        method: SVMethod = SVMethod.CHEBYSHEV, settings: SVSettings | None = None,
+        variable_type: VariableType = VariableType.LOG_RETURN, is_spot_measure: bool = True,
+    ) -> OneFactorParams:
+        """Return only the native parameters from the same checked fit."""
+        return self.fit_chain(
+            option_chain, params0, spec=spec, method=method, settings=settings,
+            variable_type=variable_type, is_spot_measure=is_spot_measure,
+        ).params
 
     def price_chain(
         self, option_chain: OptionChain, params: OneFactorParams, *,
