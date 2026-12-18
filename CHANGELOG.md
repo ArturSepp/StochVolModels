@@ -4,6 +4,24 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev14 (2026-12-18), added.** `OneFactorSVPricer.model_mc_price_chain`
+prices ordinary European calls and puts for all seven one-factor models.
+It defaults to conditional pricing with a capped payoff and reports
+standard errors across independent groups. Direct sampling and paired
+Richardson extrapolation for non-Heston conditional prices are opt-in.
+
+**2.21.0.dev13 (2026-12-18), added.** The provisional money-market path
+adapter now supports linear and quadratic LogSV, GARCH diffusion and 3/2.
+`OneFactorSVPricer.simulate_terminal_values` and `simulate_vol_paths`
+cover all seven families. Existing explicit LogSV paths retain their
+original discretization and draws.
+
+**2.21.0.dev12 (2026-12-18), added.** The provisional
+`stochvolmodels.models.one_factor.OneFactorPathModel` simulates Heston QE-M,
+signed Gaussian volatility and exponential OU under the money-market measure.
+Use `simulate_paths` or `iter_path_blocks` with coupled time refinement.
+Existing Heston and LogSV adapters retain their original random streams.
+
 **2.21.0.dev11 (2026-12-17), changed.** Use `OneFactorSVPricer` for the seven
 one-factor models. The provisional `ChebyshevPricer` and parameter imports
 from `models.one_factor` have been removed. Import parameters from their model

@@ -9,7 +9,7 @@ forward F exp(m).
 """
 # Numba supports scalar math.erf natively. scipy.special.erf inside this kernel
 # would require optional integration that is not a declared package dependency.
-from math import erf  # noqa: TID251 -- Required by the compiled _normal_cdf kernel.
+from math import erf, erfc  # noqa: TID251 -- Used by the compiled Gaussian integrals.
 
 import numpy as np
 from numba import njit
@@ -103,6 +103,56 @@ def _normal_cdf(x: float) -> float:
     return 0.5 * (1.0 + erf(x / np.sqrt(2.0)))
 
 
+@njit(cache=False)
+def _conditional_cp(log_h, variance, k, call, capped):
+    """Normalized conditional vanilla amount for one path, log_h = M + B/2.
+
+    The capped call uses the unit-forward control in Sepp and Rakhmonov
+    (2023), Section 5. Puts need no adjustment. Keep the first moment below
+    the strike in log space, including when the raw forward would overflow.
+    """
+    if not (np.isfinite(log_h) and np.isfinite(variance) and variance >= 0
+            and np.isfinite(k) and k > 0):
+        raise ValueError("invalid conditional log forward, variance or strike")
+    log_k = np.log(k)
+    if variance == 0:
+        cap = k if log_h >= log_k else np.exp(log_h)
+    else:
+        sd = np.sqrt(variance)
+        d2 = ((log_h-log_k)-0.5*variance)/sd
+        d1 = d2+sd
+        if d1 > 26.0:
+            # log H - d1²/2 = log k - d2²/2. Use the normal Mills expansion
+            # to avoid both erfc underflow and cancellation of large logs.
+            z = 1.0/(d1*d1)
+            series = 1.0
+            for i in range(8, 0, -1):
+                series = 1.0-(2*i-1)*z*series
+            lower = np.exp(log_k-0.5*d2*d2)*series/(np.sqrt(2*np.pi)*d1)
+        else:
+            lower = np.exp(log_h + np.log(0.5*erfc(d1/np.sqrt(2.0))))
+        cap = lower + k*0.5*erfc(-d2/np.sqrt(2.0))
+    if not call:
+        return k-cap
+    if capped:
+        return 1.0-cap
+    return np.exp(log_h)-cap
+
+
+@njit(cache=False)
+def _conditional_amounts(log_forward_ratio, total_var, k, call, capped):
+    """Return per-path amounts in forward units before discounting or grouping."""
+    if (log_forward_ratio.ndim != 1 or total_var.ndim != 1
+            or total_var.size != log_forward_ratio.size):
+        raise ValueError("expected aligned conditional path vectors")
+    amounts = np.empty(log_forward_ratio.size)
+    for j in range(amounts.size):
+        amounts[j] = _conditional_cp(log_forward_ratio[j], total_var[j], k, call, capped)
+        if not np.isfinite(amounts[j]):
+            raise FloatingPointError("conditional payoff overflow")
+    return amounts
+
+
 @njit(cache=False, fastmath=False)
 def compute_conditional_mc_payoff(log_forward_ratio: np.ndarray,
                                   total_var: np.ndarray,
@@ -179,30 +229,25 @@ def compute_conditional_mc_payoff(log_forward_ratio: np.ndarray,
         for p in range(nb_path):
             f = fwd_paths[p]
             v = total_var[p]
-            if v > 1e-300:
+            if type_ == 'C' or type_ == 'P':
+                values[p] = forward*_conditional_cp(
+                    log_forward_ratio[p], v, strike/forward, type_ == 'C', False,
+                )
+            elif v > 1e-300:
                 sd = np.sqrt(v)
                 d2 = (np.log(f / strike) - 0.5 * v) / sd
-                if type_ == 'C':
-                    values[p] = f * _normal_cdf(d2 + sd) - strike * _normal_cdf(d2)
-                elif type_ == 'P':
-                    values[p] = strike * _normal_cdf(-d2) - f * _normal_cdf(-d2 - sd)
-                elif type_ == 'IC':
+                if type_ == 'IC':
                     values[p] = _normal_cdf(d2) - strike * np.exp(v) * _normal_cdf(d2 - sd) / f
                 elif type_ == 'IP':
                     values[p] = strike * np.exp(v) * _normal_cdf(sd - d2) / f - _normal_cdf(-d2)
                 else:
                     raise ValueError("unknown option payoff code")
+            elif type_ == 'IC':
+                values[p] = max(f - strike, 0.0) / f
+            elif type_ == 'IP':
+                values[p] = max(strike - f, 0.0) / f
             else:
-                if type_ == 'C':
-                    values[p] = max(f - strike, 0.0)
-                elif type_ == 'P':
-                    values[p] = max(strike - f, 0.0)
-                elif type_ == 'IC':
-                    values[p] = max(f - strike, 0.0) / f
-                elif type_ == 'IP':
-                    values[p] = max(strike - f, 0.0) / f
-                else:
-                    raise ValueError("unknown option payoff code")
+                raise ValueError("unknown option payoff code")
         if np.any(~np.isfinite(values)):
             raise ValueError("conditional payoff overflow; refine or reject this parameter set")
         option_prices[idx] = discfactor * np.mean(values)

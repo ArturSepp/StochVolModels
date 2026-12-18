@@ -98,6 +98,13 @@ def check_pde_files(members) -> None:
 
 REQUIRED_RUNTIME_FILES = PDE_FILES | {
     "stochvolmodels/models/_factor.py",
+    "stochvolmodels/models/_simulation.py",
+    "stochvolmodels/models/garch_diffusion/simulation.py",
+    "stochvolmodels/models/three_halves/simulation.py",
+    "stochvolmodels/models/exp_ou/simulation.py",
+    "stochvolmodels/models/gaussian_vol/simulation.py",
+    "stochvolmodels/models/heston/simulation.py",
+    "stochvolmodels/tests/_one_factor_mc_cases.py",
     "stochvolmodels/models/exp_ou/__init__.py",
     "stochvolmodels/models/exp_ou/factor.py",
     "stochvolmodels/models/exp_ou/params.py",
@@ -115,6 +122,8 @@ REQUIRED_RUNTIME_FILES = PDE_FILES | {
     "stochvolmodels/models/three_halves/params.py",
     "stochvolmodels/pricers/chebyshev_pricer.py",
     "stochvolmodels/pricers/one_factor_sv.py",
+    "stochvolmodels/pricers/_one_factor_mc.py",
+    "stochvolmodels/utils/mc_payoffs.py",
     "stochvolmodels/pricers/_sv_parameters.py",
     "stochvolmodels/pricers/_sv_calibration.py",
     "stochvolmodels/tests/_chebyshev_references.py",

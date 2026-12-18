@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields, is_dataclass, replace
 from enum import Enum
-from typing import Callable, Mapping
+from typing import TYPE_CHECKING, Callable, Mapping
 
 import numpy as np
 from numba.typed import List
@@ -29,6 +29,9 @@ from stochvolmodels.pricers.model_pricer import ModelPricer
 from stochvolmodels.utils import _fourier_quadrature as quadrature
 from stochvolmodels.utils.config import VariableType
 from stochvolmodels.utils.mgf_pricer import _vanilla_slice_with_raw_weights
+
+if TYPE_CHECKING:
+    from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig
 
 
 class SVMethod(str, Enum):
@@ -522,8 +525,168 @@ def _quotes(f: float, d: float, k: np.ndarray, cp: np.ndarray) -> tuple[np.ndarr
     return quadrature._checked_quotes(f, d, k, cp, True)
 
 
+def _mc_config(config, nb_path, nb_steps_per_year, seed, antithetic):
+    """Translate explicit legacy arguments once and reject conflicting requests."""
+    from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig
+
+    if config is not None and not isinstance(config, LSVMonteCarloConfig):
+        raise TypeError("expected LSVMonteCarloConfig")
+    fields = dict(paths=nb_path, steps_per_year=nb_steps_per_year, seed=seed, antithetic=antithetic)
+    explicit = {k: v for k, v in fields.items() if v is not None}
+    if config is None:
+        return LSVMonteCarloConfig(**explicit)
+    for key, value in explicit.items():
+        if getattr(config, key) != value:
+            raise ValueError(f"conflicting MC config and explicit {key}")
+    return replace(config, **explicit) if explicit else config
+
+
+def _mc_simulation(
+    params, ttm, observation_times, config, nb_path, nb_steps_per_year, seed, antithetic,
+    groups_per_block, refinement, measure, is_spot_measure, *, terminal_only,
+):
+    """Resolve one grid and one simulation request independently of the transform settings."""
+    from stochvolmodels.models.one_factor import OneFactorPathModel
+    from stochvolmodels.utils.funcs import set_time_grid
+
+    if is_spot_measure is not True or measure != "Q_MMA":
+        raise ValueError("one-factor paths support only the money-market measure Q_MMA")
+    cfg = _mc_config(config, nb_path, nb_steps_per_year, seed, antithetic)
+    if ttm is not None and (isinstance(ttm, bool)
+                            or not isinstance(ttm, (int, float, np.integer, np.floating))
+                            or not np.isfinite(ttm) or ttm < 0):
+        raise ValueError("ttm must be a finite nonnegative number of years")
+    if observation_times is None:
+        t = 1.0 if ttm is None else float(ttm)
+        if t == 0.0:
+            times = np.array([0.0])
+        elif terminal_only:
+            times = np.array([0.0, t])
+        else:
+            times = set_time_grid(t, int(cfg.steps_per_year))[2]
+    else:
+        times = np.asarray(observation_times)
+        if ttm is not None and (times.ndim != 1 or not times.size or times[-1] != ttm):
+            raise ValueError("ttm must equal the last observation time")
+    return OneFactorPathModel(params)._simulation(
+        observation_times=times, config=cfg, spot0=1.0, measure=measure,
+        groups_per_block=groups_per_block, refinement=refinement, terminal_only=terminal_only,
+    )
+
+
 class OneFactorSVPricer(ModelPricer):
-    """Price European calls and puts by an explicitly selected one-factor transform."""
+    """Price by transform and simulate one-factor money-market paths independently."""
+
+    def simulate_terminal_values(
+        self, params: OneFactorParams, ttm: float | None = None, nb_path: int | None = None, *,
+        observation_times: np.ndarray | None = None, config: LSVMonteCarloConfig | None = None,
+        nb_steps_per_year: int | None = None, seed: int | None = None,
+        antithetic: bool | None = None, groups_per_block: int = 4096, refinement: int = 0,
+        measure: str = "Q_MMA", is_spot_measure: bool = True,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Return log return, native terminal state and integrated variance as path vectors.
+
+        The native state is variance for Heston, GARCH and 3/2, and volatility for
+        Gaussian, ExpOU and both LogSV drifts. Gaussian volatility retains its sign.
+        Pass the same observation grid as a path run to preserve its partition and draws.
+        With just a maturity, use a single interval from zero to that time in years.
+        Simulation settings follow ``simulate_vol_paths``.
+        """
+        plan = _mc_simulation(
+            params, ttm, observation_times, config, nb_path, nb_steps_per_year, seed,
+            antithetic, groups_per_block, refinement, measure, is_spot_measure,
+            terminal_only=True,
+        )
+        native = "variance" if isinstance(
+            params, (HestonParams, GarchDiffusionParams, ThreeHalvesParams)
+        ) else "sigma"
+        values = np.empty((3, int(plan.config.paths)))
+        offset = 0
+        for block in plan.iter_blocks():
+            stop = offset + len(block.assets)
+            for i, key in enumerate(("log_zero_drift_return", native, "quadratic_variance")):
+                values[i, offset:stop] = block.states[key][:, -1]
+            offset = stop
+        return values[0], values[1], values[2]
+
+    def simulate_vol_paths(
+        self, params: OneFactorParams, ttm: float | None = None, nb_path: int | None = None, *,
+        observation_times: np.ndarray | None = None, config: LSVMonteCarloConfig | None = None,
+        nb_steps_per_year: int | None = None, seed: int | None = None,
+        antithetic: bool | None = None, groups_per_block: int = 4096, refinement: int = 0,
+        measure: str = "Q_MMA", is_spot_measure: bool = True,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return observation times and annualized sigma, shaped (paths, times).
+
+        Parameters
+        ----------
+        params
+            Native parameters for any of the seven one-factor models.
+        ttm, observation_times
+            Maturity in years (default one) or an increasing grid starting at zero.
+            When both are supplied, the grid must end at the maturity. Without a grid,
+            report the base steps, keeping the same observations across refinements.
+        config, nb_path, nb_steps_per_year, seed, antithetic
+            LSVMonteCarloConfig or explicit fields. Conflicting values raise an error.
+        groups_per_block, refinement
+            Logical block size in independent groups and number of step bisections.
+        measure, is_spot_measure
+            Only the Q_MMA convention with is_spot_measure=True is supported.
+        """
+        plan = _mc_simulation(
+            params, ttm, observation_times, config, nb_path, nb_steps_per_year, seed,
+            antithetic, groups_per_block, refinement, measure, is_spot_measure,
+            terminal_only=False,
+        )
+        sigma = np.empty((int(plan.config.paths), len(plan.times)))
+        offset = 0
+        for block in plan.iter_blocks():
+            stop = offset + len(block.assets)
+            sigma[offset:stop] = block.states["sigma"]
+            offset = stop
+        return plan.times, sigma
+
+    def model_mc_price_chain(
+        self, option_chain: OptionChain, params: OneFactorParams,
+        variable_type: VariableType = VariableType.LOG_RETURN, nb_path: int | None = None, *,
+        config: LSVMonteCarloConfig | None = None, nb_steps_per_year: int | None = None,
+        seed: int | None = None, antithetic: bool | None = None, groups_per_block: int = 4096,
+        refinement: int = 0, estimator: str = "conditional", capped: bool = True,
+        richardson: bool = False, measure: str = "Q_MMA", is_spot_measure: bool = True,
+        diagnostics: dict | None = None,
+    ) -> tuple[List[np.ndarray], List[np.ndarray]]:
+        """Return discounted European prices and group standard errors in quote order.
+
+        Parameters
+        ----------
+        option_chain, params
+            Ordinary C/P contracts and native one-factor parameters.
+        variable_type, measure, is_spot_measure
+            Only log returns under the money-market measure are supported.
+        estimator, capped
+            Conditional pricing integrates the residual normal and uses the
+            capped-payoff forward control by default. Direct pricing evaluates
+            ordinary path payoffs and ignores capped.
+        refinement, richardson
+            Use the requested dyadic level or extrapolate adjacent coupled
+            conditional prices to twice the finer price minus the coarser one.
+            The latter requires a non-Heston model and a base level below eight.
+        config, nb_path, nb_steps_per_year, seed, antithetic, groups_per_block
+            Same as simulate_vol_paths. Pass the matching nb_path through
+            compute_mc_chain_implied_vols when using a custom path count.
+        diagnostics
+            Optional output dictionary with grid, group and IV-bound diagnostics.
+            Out-of-bounds premiums are reported unchanged with a warning.
+        """
+        from stochvolmodels.pricers._one_factor_mc import price_chain
+
+        if variable_type is not VariableType.LOG_RETURN:
+            raise ValueError("only log-return options are supported")
+        if is_spot_measure is not True or measure != "Q_MMA":
+            raise ValueError("one-factor pricing supports only Q_MMA")
+        cfg = _mc_config(config, nb_path, nb_steps_per_year, seed, antithetic)
+        return price_chain(option_chain, params, cfg, groups_per_block, refinement,
+                           estimator, capped, richardson, diagnostics, _quotes)
 
     def fit_chain(
         self, option_chain: OptionChain, params0: OneFactorParams, *, spec: SVFitSpec,
