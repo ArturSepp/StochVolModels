@@ -31,6 +31,7 @@
 !/robust_volatility_models_2026/paper/**/
 !/robust_volatility_models_2026/paper/**/*.tex
 !/robust_volatility_models_2026/paper/**/*.pdf
+!/robust_volatility_models_2026/paper/**/*.sty
 !/robust_volatility_models_2026/paper/figures/**/*.[pP][nN][gG]
 /robust_volatility_models_2026/replication/**
 !/robust_volatility_models_2026/replication/**/
