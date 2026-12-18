@@ -1,10 +1,25 @@
-"""Coupled one-factor blocks on an explicit observation partition."""
+"""Coupled Monte Carlo paths under the money-market measure (Q_MMA).
+
+Supply observation times in years starting at zero. Each interval gets its
+own base grid. Refinement bisects its steps while preserving the parent
+innovations. Keep the seed, observation partition, base frequency, group
+count and block size fixed when comparing two levels.
+
+Dynamics converts each family's internal state into variance and volatility.
+A step returns the next state, log increment, residual variance and integrated
+variance increment. Omitting the residual normal gives the conditional log
+mean increment. Residual variance can differ from total variance area.
+
+One antithetic pair counts as one independent group. Estimate uncertainty
+from group averages. Refine time separately to measure discretisation error.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from hashlib import sha256
+from typing import TYPE_CHECKING
 
 import numpy as np
 from numba import njit
@@ -13,6 +28,17 @@ from stochvolmodels.data.model_paths import ModelPaths
 from stochvolmodels.models.logsv import _positive_float
 from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig, _normals
 from stochvolmodels.utils.funcs import set_time_grid
+
+if TYPE_CHECKING:
+    from typing import TypeVar
+
+    from stochvolmodels.models.exp_ou.params import ExpOUParams
+    from stochvolmodels.models.garch_diffusion.params import GarchDiffusionParams
+    from stochvolmodels.models.gaussian_vol.params import GaussianVolParams
+    from stochvolmodels.models.logsv.params import LogSvParams
+
+    _OU = TypeVar("_OU", GaussianVolParams, ExpOUParams)
+    _Log = TypeVar("_Log", GarchDiffusionParams, LogSvParams)
 
 # A prepared step returns state, log increment, residual variance and variance area.
 # A missing orthogonal shock requests the conditional mean instead of the increment.
@@ -34,7 +60,20 @@ class Dynamics:
 
 
 def split_weights(speed: float, h: float) -> tuple[float, float]:
-    """Weights of the first and second half-step innovations in the parent."""
+    """Couple two half-step innovations to a full-step factor shock.
+
+    Parameters
+    ----------
+    speed : float
+        OU mean reversion per year. Use zero for Brownian increments.
+    h : float
+        Parent step length in years.
+
+    Returns
+    -------
+    tuple of float
+        Earlier and later weights with unit sum of squares.
+    """
     a = np.exp(-0.5 * speed * h)
     norm = np.hypot(a, 1.0)
     return a / norm, 1.0 / norm
@@ -60,8 +99,24 @@ def _shocks(streams, weights, size, antithetic, level=0, parent=None):
             yield from _shocks(streams, weights, size, antithetic, level + 1, pair)
 
 
-def ou_coefficients(kappa, rho, h):
-    """Return OU decay loss, integrated squared kernel and effective correlation."""
+def ou_coefficients(kappa: float, rho: float, h: float) -> tuple[float, float, float]:
+    """Compute the exact Ornstein–Uhlenbeck (OU) innovation coefficients.
+
+    Parameters
+    ----------
+    kappa : float
+        Reversion rate per year.
+    rho : float
+        Instantaneous return and factor correlation.
+    h : float
+        Time step in years.
+
+    Returns
+    -------
+    tuple of float
+        One minus the decay, integrated squared kernel and correlation of
+        the normalised factor innovation with the return Brownian increment.
+    """
     kh = kappa*h
     if kh == 0:
         return 0.0, h, rho
@@ -96,8 +151,31 @@ def _ou_step(y, z, u, center, loss, scale, h, r, exponential, deterministic_area
     return end, dx, b, area
 
 
-def ou_dynamics(p, center, exponential, scheme, deterministic_variance):
-    """Share the OU transition, retaining the signed or exponential asset loading."""
+def ou_dynamics(
+    p: _OU, center: float, exponential: bool, scheme: str,
+    deterministic_variance: Callable[[_OU, np.ndarray], np.ndarray | None],
+) -> Dynamics:
+    """Bind an OU transition to a signed or exponential asset loading.
+
+    Parameters
+    ----------
+    p : GaussianVolParams or ExpOUParams
+        Validated volatility parameters.
+    center : float
+        Long-run level of the simulated OU state.
+    exponential : bool
+        True for log volatility. False retains the signed loading.
+    scheme : str
+        Scheme identifier recorded with the paths.
+    deterministic_variance : callable
+        Cumulative variance curve for zero factor noise.
+
+    Returns
+    -------
+    Dynamics
+        Exact OU endpoints with a predictable leverage loading and
+        trapezoidal variance area when the factor is stochastic.
+    """
     initial = np.log(p.sigma0) if exponential else p.sigma0
 
     def levels(state):
@@ -126,8 +204,25 @@ def ou_dynamics(p, center, exponential, scheme, deterministic_variance):
     return Dynamics(scheme, initial, levels, prepare, p.kappa)
 
 
-def deterministic_step(times, endpoints, integrated) -> Step:
-    """Use the exact state trajectory and integrated variance for zero factor noise."""
+def deterministic_step(
+    times: np.ndarray, endpoints: np.ndarray, integrated: np.ndarray
+) -> Step:
+    """Prepare increments along a deterministic state trajectory.
+
+    Parameters
+    ----------
+    times : np.ndarray
+        Grid times in years, including the initial point.
+    endpoints : np.ndarray
+        Internal state at each grid point.
+    integrated : np.ndarray
+        Cumulative variance on the same grid.
+
+    Returns
+    -------
+    Step
+        Transition with the full return variance in the residual shock.
+    """
     areas = np.diff(integrated)
     if (not np.isfinite(endpoints).all() or not np.isfinite(areas).all()
             or np.any(areas < 0)):
@@ -235,8 +330,36 @@ def _log_step(y, z, u, h, a, d, drift, scale, rho, power, limit):
     return end, dx, b, area
 
 
-def log_dynamics(p, scheme, initial, k1, k2, eta, rho, power, deterministic_variance):
-    """Share the implicit drift solve for S = sigma or S = variance, with sigma = S**power."""
+def log_dynamics(
+    p: _Log, scheme: str, initial: float, k1: float, k2: float, eta: float,
+    rho: float, power: float,
+    deterministic_variance: Callable[[_Log, np.ndarray], np.ndarray | None],
+) -> Dynamics:
+    """Bind a drift-implicit step for the logarithm of a positive level S.
+
+    Parameters
+    ----------
+    p : LogSvParams or GarchDiffusionParams
+        Native parameters with target level theta.
+    scheme : str
+        Identifier recorded with the paths.
+    initial : float
+        Positive initial S in levels.
+    k1, k2 : float
+        Reversion speed is k1 + k2 S per year.
+    eta, rho : float
+        Total log-state noise and its correlation with the return shock.
+    power : float
+        Volatility equals S raised to this power. Use 1 for LogSV or
+        0.5 for GARCH variance.
+    deterministic_variance : callable
+        Cumulative variance curve used when eta is zero.
+
+    Returns
+    -------
+    Dynamics
+        Log-state transition and conversion to variance and volatility.
+    """
     def levels(state):
         """Convert internal log levels to annualized variance and volatility."""
         sigma = np.exp(power*state)
@@ -297,10 +420,32 @@ def _intervals(times, config, dynamics, refinement):
 
 
 class Simulation:
-    """A request with independent, randomly addressable logical blocks."""
+    """Plan independent blocks and their coupled time grids before drawing shocks.
 
-    def __init__(self, dynamics, observation_times, config, *, spot0, measure,
-                 groups_per_block, refinement, terminal_only):
+    Parameters
+    ----------
+    dynamics : Dynamics
+        Bound family transition and state conversion.
+    observation_times : np.ndarray
+        Strictly increasing times in years starting at zero.
+    config : LSVMonteCarloConfig
+        Path count, base steps per year, seed and antithetic convention.
+    spot0 : float
+        Positive initial zero-drift asset level.
+    measure : str
+        Only Q_MMA is supported.
+    groups_per_block : int
+        Maximum independent groups per block.
+    refinement : int
+        Number of bisections of each base step, from zero to eight.
+    terminal_only : bool
+        Store only initial and final path states while preserving the grid.
+    """
+
+    def __init__(
+        self, dynamics: Dynamics, observation_times: np.ndarray, config: LSVMonteCarloConfig,
+        *, spot0: float, measure: str, groups_per_block: int, refinement: int, terminal_only: bool,
+    ) -> None:
         """Validate the full request and freeze its grid before any random draws."""
         if measure != "Q_MMA":
             raise ValueError("one-factor simulation supports only Q_MMA")
@@ -349,13 +494,27 @@ class Simulation:
         ]
         return ids, streams
 
-    def expiries(self, block_id: int, *, conditional: bool = True, paired_direct: bool = False):
-        """Yield current log mean, residual variance, direct log return, variance and IDs.
+    def expiries(
+        self, block_id: int, *, conditional: bool = True, paired_direct: bool = False,
+    ) -> Iterator[tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]]:
+        """Stream snapshots at time zero and each observation in the full partition.
 
-        In conditional mode reserve both shocks but integrate out the independent
-        asset shock. For validation, paired_direct also reconstructs the direct
-        path on that very draw. The direct-only mode uses the path step verbatim.
-        Snapshots include time zero and follow the full partition.
+        Parameters
+        ----------
+        block_id : int
+            Zero-based logical block number.
+        conditional : bool
+            Integrate out the independent normal when true.
+        paired_direct : bool
+            Also reconstruct the direct return on the same conditional draws.
+
+        Yields
+        ------
+        tuple of np.ndarray
+            Conditional log mean, residual variance, direct log return,
+            instantaneous variance and group IDs, all by path. The direct
+            return stays zero in conditional-only mode. The first two
+            arrays stay zero in direct-only mode.
         """
         ids, streams = self._streams(block_id)
         n = ids.size
@@ -387,7 +546,18 @@ class Simulation:
             yield m.copy(), b.copy(), x.copy(), var, ids
 
     def block(self, block_id: int) -> ModelPaths:
-        """Simulate a single logical block, regardless of worker scheduling order."""
+        """Simulate one block independently of scheduling order.
+
+        Parameters
+        ----------
+        block_id : int
+            Zero-based logical block number.
+
+        Returns
+        -------
+        ModelPaths
+            Asset levels and factor states with absolute group IDs in provenance.
+        """
         ids, streams = self._streams(block_id)
         size = ids.size
         cfg = self.config
@@ -448,12 +618,24 @@ class Simulation:
         )
 
     def iter_blocks(self) -> Iterator[ModelPaths]:
-        """Yield complete groups in logical block order."""
+        """Stream complete groups in logical block order.
+
+        Yields
+        ------
+        ModelPaths
+            One block per iteration, with a possibly shorter final block.
+        """
         for block_id in range(self.blocks):
             yield self.block(block_id)
 
     def paths(self) -> ModelPaths:
-        """Collect full output in block order, with at most one extra block in memory."""
+        """Collect all paths in logical block order.
+
+        Returns
+        -------
+        ModelPaths
+            Read-only asset and state arrays with the requested observation grid.
+        """
         if self.blocks == 1:
             return self.block(0)
         n = int(self.config.paths)

@@ -1,12 +1,37 @@
 # stochvolmodels
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../CITATION.cff).
 
 The package root exposes stable names lazily. The two standalone modules value simulated paths or densities and resolve user-configured storage paths.
 
 See the [software_design.md](../../docs/software_design.md) for the public API tiers and the [run_add_model.py](../../examples/pricers/run_add_model.py) for an executable extension.
+
+## Find an implementation
+
+Start with the object you have. Each link below leads to the package that owns the calculation.
+
+| Starting point | First call or object | Follow the result |
+|---|---|---|
+| Forwards, strikes and implied volatilities | [OptionChain](data/option_chain.py) | [Price a chain](pricers/README.md) or [fit a smile](fitters/README.md) |
+| Returns or price bars | [Historical estimators](estimation/README.md) | [Build an observable forecast target](estimation/forecasting/README.md) |
+| Model parameters | [Model families](models/README.md) | Inspect local coefficients, simulate paths or evaluate a transform |
+| Contract terms and simulated fixings | [Payoffs](products/README.md) | [Reduce and discount cash flows](valuation.py) |
+| A generator and grids | [Finite differences](pde_solvers/README.md) | Compare forward densities with backward values |
+
+### Contributing a calculation
+
+Keep market conversion in `data` or `fitters/adapters`, dynamics in `models`, cash flows
+in `products` and the numerical method in `pricers` or `pde_solvers`. Start with the
+[constant-volatility example](../../examples/pricers/run_add_model.py). State the measure,
+units, shape and ordering at the public boundary. Supply a small deterministic test and a
+reference calculation. The [test guide](tests/README.md) explains how to run the checks.
+
+The root namespace is the stable API. Import provisional components from their owning
+module. For an end-to-end example, follow the [seven-model study](../../papers/robust_volatility_models_2026/README.md).
+
+## Package directory
 
 - [data](data/README.md) — Represent market observations, simulated states and densities.
 - [estimation](estimation/README.md) — Estimate historical volatility and construct realized-variance targets from observed prices.
@@ -17,6 +42,8 @@ See the [software_design.md](../../docs/software_design.md) for the public API t
 - [products](products/README.md) — Define cash flows from simulated observations, including European options and integrated variance.
 - [tests](tests/README.md) — Regression tests and fixtures for the installed package and checkout workflows.
 - [utils](utils/README.md) — Numerical transforms, integration, payoff calculations, rates, plotting and array utilities shared by more than one model.
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

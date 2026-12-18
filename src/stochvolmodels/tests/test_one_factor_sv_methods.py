@@ -43,7 +43,7 @@ def chain() -> OptionChain:
 
 def test_method_registry() -> None:
     assert set(sv.SVMethod) == {C, X, A}
-    assert set(sv._METHODS) == set(factors._FACTOR_SPECS)
+    assert set(sv._METHODS) == set(factors._FAMILIES)
     for family, methods in sv._METHODS.items():
         assert methods == ((C, X) if family is type(H) else (C, A) if family is type(L) else (C,))
     assert sv.supported_methods(replace(L, kappa2=0.)) == (C, A)

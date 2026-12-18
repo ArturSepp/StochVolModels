@@ -1,4 +1,21 @@
-"""Bounded coordinates for one-factor smile fitting with fixed reversion rates."""
+"""Map bounded calibration coordinates to native one-factor parameters.
+
+The parameter map varies only fields named in SVFitSpec.bounds. Levels
+use annualised decimal volatility or its square. Heston v0 and theta
+are variances. LogSV sigma0 and theta are volatility levels and volvol
+is the independent loading. For the other four classes, initial_vol and
+target_vol are aliases with model-specific conversions.
+
+Signed Gaussian levels retain their signs. The exponential OU target
+is exp(m). GARCH levels are square roots of variances. In the 3/2 model
+target_vol is sqrt(a/c), the volatility at the positive drift root.
+Changing this target varies c while holding a fixed.
+
+Pricing restrictions always apply. A finite second moment of variance
+is optional. With both linear LogSV loadings free under this policy,
+the optimiser uses a fraction of the feasible loading arc and total
+noise. The coordinates method reports the original caller units.
+"""
 
 from copy import deepcopy
 from dataclasses import fields, replace
@@ -64,9 +81,24 @@ def _leg(radius, other):
 
 
 class ParameterMap:
-    """Encode only requested coordinates and preserve every other native field."""
+    """Build a solver box and retain a detached copy of the starting model.
 
-    def __init__(self, p: OneFactorParams, spec: SVFitSpec):
+    Parameters
+    ----------
+    p : OneFactorParams
+        Feasible starting parameters. Omitted coordinates stay fixed.
+    spec : SVFitSpec
+        Named bounds and moment policy. A field and its alias cannot both be free.
+
+    Attributes
+    ----------
+    x0 : np.ndarray
+        Encoded initial vector in bound insertion order.
+    bounds : np.ndarray
+        Lower and upper solver limits, one column per free coordinate.
+    """
+
+    def __init__(self, p: OneFactorParams, spec: SVFitSpec) -> None:
         factor_spec(p).validate(p)
         self.template = deepcopy(p)
         self.required = spec.moment_policy is SVMomentPolicy.FINITE_VARIANCE_SECOND_MOMENT
@@ -147,12 +179,39 @@ class ParameterMap:
         e_lo, e_hi = self.box["volvol"]
         return max(-b_hi, _leg(eta, e_hi)), min(-b_lo, _leg(eta, e_lo))
 
-    def coordinates(self, p):
-        """Return fitted levels in the caller's units and order."""
+    def coordinates(self, p: OneFactorParams) -> dict[str, float]:
+        """Read the fitted levels in the original units and order.
+
+        Parameters
+        ----------
+        p : OneFactorParams
+            Native values for the same family as the starting model.
+
+        Returns
+        -------
+        dict
+            Free values keyed by the names supplied in the fit specification.
+        """
         return {k: float(_level(p, k, name)) for k, name in self.names.items()}
 
     def decode(self, x: np.ndarray) -> OneFactorParams:
-        """Build a detached native vector, directly testing the 3/2 inequality."""
+        """Recover the native fields and validate the pricing domain.
+
+        Parameters
+        ----------
+        x : np.ndarray
+            Finite vector in solver coordinates, with the shape of x0.
+
+        Returns
+        -------
+        OneFactorParams
+            New parameter instance with the requested fields replaced.
+
+        Raises
+        ------
+        Inadmissible
+            For an invalid solver vector or violation of the pricing domain.
+        """
         if x.shape != self.x0.shape or not np.isfinite(x).all() or (
             np.any(x < self.bounds[0]) or np.any(x > self.bounds[1])
         ):
@@ -176,16 +235,45 @@ class ParameterMap:
             raise Inadmissible(str(exc)) from exc
         return p
 
-    def usage(self, p):
-        """Moment threshold ratio for the two families with a finite cap."""
+    def usage(self, p: OneFactorParams) -> float | None:
+        """Measure proximity to the stationary second-moment threshold.
+
+        Parameters
+        ----------
+        p : OneFactorParams
+            Native values for the same family as the starting model.
+
+        Returns
+        -------
+        float or None
+            Ratio to the strict cap for GARCH or linear LogSV with positive kappa1.
+            One is the divergence boundary. Other cases return None.
+        """
         if isinstance(p, GarchDiffusionParams):
             return p.volvol**2 / (2 * p.kappa)
         if self.linear and p.kappa1 > 0:
             return 1.5 * (p.beta**2 + p.volvol**2) / p.kappa1
         return None
 
-    def check(self, p) -> dict[str, float]:
-        """Recheck native admissibility, caller boxes and stationary requirements."""
+    def check(self, p: OneFactorParams) -> dict[str, float]:
+        """Validate native fields against the box and requested moment policy.
+
+        Parameters
+        ----------
+        p : OneFactorParams
+            Native values for the same family as the starting model.
+
+        Returns
+        -------
+        dict
+            Available diagnostics include Heston Feller slack, moment usage
+            and stationary moments. Negative Feller slack is allowed.
+
+        Raises
+        ------
+        ValueError
+            For invalid dynamics, exceeded bounds or failed moment requirements.
+        """
         factor_spec(p).validate(p)
         for key, value in self.coordinates(p).items():
             lo, hi = self.box[key]
@@ -206,8 +294,20 @@ class ParameterMap:
             checks.update(variance_mean=mean, variance_second=second)
         return checks
 
-    def active(self, p) -> dict[str, str]:
-        """Report binding native-coordinate limits and the separate moment cap."""
+    def active(self, p: OneFactorParams) -> dict[str, str]:
+        """Identify fitted values near their bounds in caller units.
+
+        Parameters
+        ----------
+        p : OneFactorParams
+            Native values for the same family as the starting model.
+
+        Returns
+        -------
+        dict
+            Active coordinates labelled lower or upper. The moment key
+            indicates an active upper limit under the optional policy.
+        """
         result = {}
         for key, value in self.coordinates(p).items():
             for side, edge in zip(("lower", "upper"), self.box[key], strict=True):

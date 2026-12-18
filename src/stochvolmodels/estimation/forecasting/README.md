@@ -1,12 +1,26 @@
 # stochvolmodels.estimation.forecasting
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../../CITATION.cff).
 
 Forecast future realized variance from information available at the forecast origin. The walk-forward implementation purges training targets that overlap a forecast.
 
 [Parent package guide](../README.md).
+
+## Forecast without looking ahead
+
+`ForecastHorizon("5 bars", 5)` counts observations. The target at row `t` uses rows
+`t+1` through `t+5`. At the close of row 20, the latest complete training target
+therefore starts at row 15. This remains true across holidays in the input index.
+
+Use `build_volatility_features` to construct predictors. For one origin, fit with
+`fit_volatility_forecaster` and predict with `predict_volatility_forecaster`.
+`walk_forward_volatility_forecast` repeats the fit while excluding overlapping
+training targets. For a new feature, change future bars in a test and check that
+the earlier prediction remains identical.
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

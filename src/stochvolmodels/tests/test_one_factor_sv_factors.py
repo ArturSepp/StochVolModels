@@ -1,6 +1,10 @@
 """Family ownership, generator conventions and pricing-domain regression checks."""
 
 from dataclasses import replace
+from importlib import import_module
+from pathlib import Path
+import subprocess
+import sys
 from typing import get_args
 
 import numpy as np
@@ -28,13 +32,79 @@ QUAD = LogSvParams(0.25, 0.17, 3.0, 5.0, 0.45, 0.7)
 GARCH = GarchDiffusionParams(0.03, 0.05, 2.0, 1.25, -0.4)
 THREE = ThreeHalvesParams(0.04, 1.5, 10.0, 2.5, 0.6)
 CASES = (HESTON, SIGNED, EXP, LINEAR, QUAD, GARCH, THREE)
+FAMILY_PARAMS = (
+    ("gaussian_vol", SIGNED), ("exp_ou", EXP),
+    ("garch_diffusion", GARCH), ("three_halves", THREE),
+)
+
+
+def test_parameter_base_owner() -> None:
+    """The shared base is a leaf module and the pricer re-exports the same class."""
+    from stochvolmodels.models import base
+    from stochvolmodels.pricers.model_pricer import ModelParams
+
+    assert base.__name__ == "stochvolmodels.models.base"
+    assert Path(base.__file__).name == "base.py"
+    assert base.ModelParams is ModelParams
+    assert ModelParams.__module__ == base.__name__
+
+
+@pytest.mark.parametrize("family,p", FAMILY_PARAMS)
+def test_parameter_owner_and_copy(family, p) -> None:
+    """The package, generator and registry share one native parameter class."""
+    from stochvolmodels.models.base import ModelParams
+
+    package = import_module(f"stochvolmodels.models.{family}")
+    owner = import_module(package.__name__ + ".params")
+    cls = type(p)
+    assert cls.__module__ == owner.__name__ == package.__name__ + ".params"
+    assert Path(owner.__file__).name == "params.py"
+    assert getattr(owner, cls.__name__) is getattr(package, cls.__name__) is cls
+    assert issubclass(cls, ModelParams)
+    copied = cls.copy(p)
+    assert type(copied) is cls and copied == p and copied is not p
+    assert sv.factor_spec(copied) is import_module(package.__name__ + ".factor").SPEC
+
+
+@pytest.mark.parametrize("family,p", FAMILY_PARAMS)
+def test_parameter_module_rejects_nested_factor(family, p) -> None:
+    """A params module cannot expose a second copy of the family generator."""
+    name = f"stochvolmodels.models.{family}.params.factor"
+    with pytest.raises(ModuleNotFoundError) as exc:
+        import_module(name)
+    assert exc.value.name == name
+    assert sv.factor_spec(p) is import_module(f"stochvolmodels.models.{family}.factor").SPEC
+
+
+def test_parameter_imports_keep_transitions_lazy() -> None:
+    """Check fresh imports independently of other tests that exercised Monte Carlo."""
+    script = """
+import sys
+from importlib import import_module
+
+sys.path.insert(0, sys.argv[1])
+from stochvolmodels.models import one_factor
+
+for family in sys.argv[2:]:
+    package = import_module("stochvolmodels.models." + family)
+    params = import_module(package.__name__ + ".params")
+    assert params is not package
+    assert package.__name__ + ".simulation" not in sys.modules
+assert "stochvolmodels.models._simulation" not in sys.modules
+assert "stochvolmodels.pricers.one_factor_sv" not in sys.modules
+"""
+    root = str(Path(sv.__file__).resolve().parents[2])
+    subprocess.run(
+        [sys.executable, "-I", "-B", "-c", script, root, *(name for name, _ in FAMILY_PARAMS)],
+        check=True,
+    )
 
 
 def test_registry_uses_only_family_imports() -> None:
     """A parameter class has one owner, even when it covers two drift specifications."""
     classes = {type(p) for p in CASES}
     assert len(classes) == 6
-    assert classes == set(get_args(sv.OneFactorParams)) == set(sv._FACTOR_SPECS)
+    assert classes == set(get_args(sv.OneFactorParams)) == set(sv._FAMILIES)
     for cls in classes:
         assert not hasattr(sv, cls.__name__)
     assert sv.factor_spec(LINEAR) is sv.factor_spec(QUAD)

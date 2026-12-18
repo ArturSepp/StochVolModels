@@ -1,12 +1,27 @@
 # stochvolmodels.models.lsv
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../../CITATION.cff).
 
 Combine deterministic leverage with LogSV volatility. Supply local-volatility and LSV generators and propagate densities or Monte Carlo paths.
 
 [Parent package guide](../README.md).
+
+## Separate leverage from stochastic volatility
+
+In local stochastic volatility the asset loading is the product of leverage
+and the volatility state. Given the state distribution conditional on spot,
+the projected local variance equals squared leverage times conditional mean
+variance. Estimation becomes fragile where the spot density is small.
+
+Use `LocalVolSurface` to describe a deterministic local volatility surface and
+`LeverageSurface` with `LSVModel` for the joint process. Inspect the
+[projection policy](../../fitters/lsv_projection.py) before fitting wings.
+Compare prices from density propagation with [LSV Monte Carlo](../../pricers/lsv_mc_pricer.py)
+on the same forwards, maturities and leverage surface.
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

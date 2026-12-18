@@ -1,4 +1,16 @@
-"""Local coefficients and grid conventions shared by the one-factor families."""
+"""Local rates for the one-factor backward equation under the money-market measure.
+
+Write X for the log forward return and Y for the family's grid coordinate.
+At each node, (b, A, C, V) gives the drift of Y and the instantaneous rates
+of Var(dY), Cov(dX, dY) and Var(dX), in that order. For the transform
+E[exp(-phi X)] the first derivative has coefficient b - phi C. Keep the
+sign of C even where the asset loading can be negative.
+
+Time is in years. Heston uses the variance level. Other grids start at
+zero displacement in volatility, log volatility or log variance. Boundary
+specifies how the finite grid ends are treated. Pricing validation and
+stationary moment checks are separate operations on a FactorSpec.
+"""
 
 from __future__ import annotations
 
@@ -66,12 +78,34 @@ class FactorSpec(Generic[P]):
 
 
 def origin(params: object) -> float:
-    """Return the initial value of a centred coordinate."""
+    """Initial coordinate for a displacement grid.
+
+    Parameters
+    ----------
+    params : object
+        Family parameters, unused because the displacement is relative to time zero.
+
+    Returns
+    -------
+    float
+        Zero for every centred coordinate.
+    """
     return 0.0
 
 
 def finite(**fields: float) -> None:
-    """Check scalar model inputs before applying domain restrictions."""
+    """Check scalar model inputs before applying domain restrictions.
+
+    Parameters
+    ----------
+    **fields : float
+        Named finite real values. Booleans are rejected.
+
+    Raises
+    ------
+    ValueError
+        If a named input violates its domain.
+    """
     for name, value in fields.items():
         if (isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating))
                 or not np.isfinite(value)):
@@ -79,7 +113,18 @@ def finite(**fields: float) -> None:
 
 
 def positive(**fields: float) -> None:
-    """Require strictly positive finite levels or rates."""
+    """Require strictly positive levels or rates.
+
+    Parameters
+    ----------
+    **fields : float
+        Named finite real values strictly above zero.
+
+    Raises
+    ------
+    ValueError
+        If a named input violates its domain.
+    """
     finite(**fields)
     for name, value in fields.items():
         if value <= 0:
@@ -87,7 +132,20 @@ def positive(**fields: float) -> None:
 
 
 def validate_noise(rho: float, volvol: float) -> None:
-    """Validate a Brownian correlation and a total diffusion loading."""
+    """Check return dependence and diffusion magnitude.
+
+    Parameters
+    ----------
+    rho : float
+        Brownian correlation in [-1, 1].
+    volvol : float
+        Nonnegative diffusion loading, including the deterministic limit.
+
+    Raises
+    ------
+    ValueError
+        If a named input violates its domain.
+    """
     finite(rho=rho, volvol=volvol)
     if abs(rho) > 1 or volvol < 0:
         raise ValueError(f"require |rho| <= 1 and volvol >= 0, got {rho=}, {volvol=}")
@@ -96,7 +154,25 @@ def validate_noise(rho: float, volvol: float) -> None:
 def integrate_variance(
     times: np.ndarray, variance: Callable[[np.ndarray], np.ndarray]
 ) -> np.ndarray:
-    """Integrate a deterministic instantaneous variance curve for each maturity in years."""
+    """Integrate a deterministic variance curve from zero to each maturity.
+
+    Parameters
+    ----------
+    times : np.ndarray
+        Nonnegative maturities in years.
+    variance : callable
+        Maps a vector of times to annualised instantaneous variances.
+
+    Returns
+    -------
+    np.ndarray
+        Cumulative variance in squared log-return units, in input order.
+
+    Raises
+    ------
+    FloatingPointError
+        If quadrature fails or produces a nonfinite integral.
+    """
     value, _, info = quad_vec(
         lambda u: variance(times * u), 0.0, 1.0, epsabs=1e-14, epsrel=1e-12, full_output=True
     )

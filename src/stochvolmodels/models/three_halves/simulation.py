@@ -1,10 +1,20 @@
-"""Drift-implicit reciprocal square root for the three-halves variance process."""
+"""Simulate reciprocal volatility under the money-market measure.
+
+The internal state Y = 1/sqrt(V) has drift (4 c + 3 volvol²)/(8 Y) - a Y/2
+and Brownian loading -volvol/2. Use the positive root for the implicit
+drift step. The minus sign reverses the factor shock while the return
+keeps its original orientation. Near zero Y corresponds to large variance.
+
+With zero noise the step follows deterministic reciprocal variance.
+Otherwise check both the time step and sampling uncertainty in the tails.
+"""
 
 import numpy as np
 from numba import njit
 
 from stochvolmodels.models._simulation import Dynamics, _positive_return, deterministic_step
 from stochvolmodels.models.three_halves.factor import deterministic_variance
+from .params import ThreeHalvesParams
 
 
 @njit(cache=False)
@@ -35,8 +45,19 @@ def _step(y, z, u, h, leading, constant, scale, rho):
     return end, dx, b, area
 
 
-def dynamics(p) -> Dynamics:
-    """Bind the positive root in Y = 1/sqrt(V), where the Brownian loading is -nu/2."""
+def dynamics(p: ThreeHalvesParams) -> Dynamics:
+    """Bind the family transition for the shared Monte Carlo driver.
+
+    Parameters
+    ----------
+    p : ThreeHalvesParams
+        Validated money-market parameters with time measured in years.
+
+    Returns
+    -------
+    Dynamics
+        Positive reciprocal-volatility transition with spot loading 1/Y.
+    """
     def levels(state):
         """Return variance and volatility in the original asset coordinates."""
         sigma = 1/state

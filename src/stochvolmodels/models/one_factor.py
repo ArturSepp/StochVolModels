@@ -1,11 +1,22 @@
-"""One-factor registry keyed by the parameter classes of the six model families."""
+"""Select a factor generator and path transition from native model parameters.
+
+The six families cover seven specifications. LogSV uses linear drift for
+kappa2 = 0 and quadratic drift for positive kappa2. The first registered
+class in the method resolution order selects both operations. The path
+factory loads its simulation code only when requested.
+
+Under the money-market measure, use annualised decimal volatility, squared
+volatility for variance levels and years for time. Start with factor_width
+to validate the pricing domain. Read factor_spec for coordinate and boundary
+conventions. Request stationary_moments separately when fitting requires them.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from copy import copy
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, NamedTuple, TypeVar, cast
 
 import numpy as np
 
@@ -27,22 +38,13 @@ from stochvolmodels.models.three_halves.params import ThreeHalvesParams as _Thre
 
 if TYPE_CHECKING:
     from stochvolmodels.data.model_paths import ModelPaths
-    from stochvolmodels.models._simulation import Simulation
+    from stochvolmodels.models._simulation import Dynamics, Simulation
     from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig
 
 
 OneFactorParams = (_HestonParams | _GaussianVolParams | _ExpOUParams | _LogSvParams
                    | _GarchDiffusionParams | _ThreeHalvesParams)
 P = TypeVar("P", bound=OneFactorParams)
-
-_FACTOR_SPECS: dict[type[OneFactorParams], FactorSpec[Any]] = {
-    _HestonParams: HESTON,
-    _GaussianVolParams: GAUSSIAN_VOL,
-    _ExpOUParams: EXP_OU,
-    _LogSvParams: LOGSV,
-    _GarchDiffusionParams: GARCH_DIFFUSION,
-    _ThreeHalvesParams: THREE_HALVES,
-}
 
 
 def _heston_step(p):
@@ -87,32 +89,60 @@ def _three_halves_step(p):
     return dynamics(p)
 
 
-_SIMULATIONS = {
-    _HestonParams: _heston_step,
-    _GaussianVolParams: _gaussian_step,
-    _ExpOUParams: _exp_ou_step,
-    _LogSvParams: _logsv_step,
-    _GarchDiffusionParams: _garch_step,
-    _ThreeHalvesParams: _three_halves_step,
+class _Family(NamedTuple):
+    """One registration ties a generator to its lazily loaded path transition."""
+
+    spec: FactorSpec[Any]
+    dynamics: Callable[[Any], Dynamics]
+
+
+_FAMILIES: dict[type[OneFactorParams], _Family] = {
+    _HestonParams: _Family(HESTON, _heston_step),
+    _GaussianVolParams: _Family(GAUSSIAN_VOL, _gaussian_step),
+    _ExpOUParams: _Family(EXP_OU, _exp_ou_step),
+    _LogSvParams: _Family(LOGSV, _logsv_step),
+    _GarchDiffusionParams: _Family(GARCH_DIFFUSION, _garch_step),
+    _ThreeHalvesParams: _Family(THREE_HALVES, _three_halves_step),
 }
 
 
-def factor_spec(p: P) -> FactorSpec[P]:
-    """Resolve a parameter class or its subclass to the corresponding family operations."""
+def _family(p: OneFactorParams) -> _Family:
+    """Resolve subclasses identically for transforms and paths."""
     for cls in type(p).__mro__:
-        if cls in _FACTOR_SPECS:
-            return cast(FactorSpec[P], _FACTOR_SPECS[cls])
+        if cls in _FAMILIES:
+            return _FAMILIES[cls]
     raise TypeError(f"unsupported one-factor parameters {type(p).__qualname__}: {p!r}")
 
 
+def factor_spec(p: P) -> FactorSpec[P]:
+    """Resolve the family without validating parameter values.
+
+    Parameters
+    ----------
+    p : OneFactorParams
+        Native parameters of a registered one-factor family.
+
+    Returns
+    -------
+    FactorSpec
+        State coordinate, grid boundary and family operations.
+    """
+    return cast(FactorSpec[P], _family(p).spec)
+
+
 def factor_width(p: OneFactorParams) -> float:
-    """Validate the pricing domain and suggest the original state truncation.
+    """Validate the pricing domain and suggest a state truncation.
+
+    Parameters
+    ----------
+    p : OneFactorParams
+        Native parameters of a registered one-factor family.
 
     Returns
     -------
     float
-        Upper variance for Heston, half-width around the initial state otherwise.
-        A deterministic, constant OU state can have zero half-width.
+        Upper variance for Heston or half-width about the initial state
+        otherwise. A constant deterministic OU state can have zero width.
     """
     spec = factor_spec(p)
     spec.validate(p)
@@ -120,22 +150,59 @@ def factor_width(p: OneFactorParams) -> float:
 
 
 def factor_coefficients(p: OneFactorParams, y: np.ndarray) -> FactorCoefficients:
-    """Evaluate the four local rates at validated collocation states."""
+    """Evaluate local generator rates on the family grid.
+
+    Parameters
+    ----------
+    p : OneFactorParams
+        Native parameters of a registered one-factor family.
+    y : np.ndarray
+        Nodes in the coordinate of factor_spec(p). Validate p first.
+
+    Returns
+    -------
+    FactorCoefficients
+        Drift, factor variance rate, signed covariance rate with log return
+        and instantaneous return variance, each with the shape of y.
+    """
     return factor_spec(p).factor_coefficients(p, y)
 
 
 def deterministic_variance(p: OneFactorParams, times: np.ndarray) -> np.ndarray | None:
-    """Return integrated variance at each maturity in the zero-noise limit."""
+    """Evaluate the cumulative variance along a deterministic trajectory.
+
+    Parameters
+    ----------
+    p : OneFactorParams
+        Native parameters of a registered one-factor family.
+    times : np.ndarray
+        Nonnegative maturities in years.
+
+    Returns
+    -------
+    np.ndarray or None
+        Integrated variance at each maturity, or None for a stochastic factor.
+    """
     return factor_spec(p).deterministic_variance(p, times)
 
 
 def stationary_moments(p: OneFactorParams) -> VarianceMoments:
-    """Compute stationary E[V] and E[V²] without imposing moment constraints on pricing.
+    """Check stationary variance moments independently of pricing.
+
+    Parameters
+    ----------
+    p : OneFactorParams
+        Native parameters of a registered one-factor family.
+
+    Returns
+    -------
+    VarianceMoments
+        Long-run E[V] and E[V²] for instantaneous variance V.
 
     Raises
     ------
     ValueError
-        If the parameters have no unique positive stationary law or no finite second moment.
+        For invalid inputs, a missing stationary law or a divergent second moment.
     """
     return factor_spec(p).stationary_moments(p)
 
@@ -157,23 +224,35 @@ class OneFactorPathModel:
         from stochvolmodels.models._simulation import Simulation
 
         p = copy(self.params)
-        for cls in type(p).__mro__:
-            if cls in _FACTOR_SPECS:
-                if cls not in _SIMULATIONS:
-                    raise NotImplementedError(f"one-factor paths unavailable for {cls.__name__}")
-                _FACTOR_SPECS[cls].validate(p)
-                return Simulation(_SIMULATIONS[cls](p), **kwargs)
-        raise TypeError(f"unsupported one-factor parameters {type(p).__qualname__}")
+        family = _family(p)
+        family.spec.validate(p)
+        return Simulation(family.dynamics(p), **kwargs)
 
     def iter_path_blocks(
         self, *, observation_times: np.ndarray, config: LSVMonteCarloConfig,
         spot0: float = 1.0, measure: str = "Q_MMA", groups_per_block: int = 4096,
         refinement: int = 0, terminal_only: bool = False,
     ) -> Iterator[ModelPaths]:
-        """Stream complete independent groups without holding previous path blocks.
+        """Stream paths without splitting pairs between blocks.
 
-        Parameters match ``simulate_paths``. Group IDs are absolute across blocks.
-        Pass them to ``value_paths`` when estimating uncertainty with antithetics.
+        Parameters
+        ----------
+        observation_times : np.ndarray
+            Increasing times in years starting at zero.
+        config : LSVMonteCarloConfig
+            Sampling configuration shared across blocks.
+        spot0, measure
+            Positive initial asset level and Q_MMA measure.
+        groups_per_block, refinement
+            Maximum independent groups per block and step bisections (0 to 8).
+        terminal_only : bool
+            Keep only initial and terminal observations on the original partition.
+
+        Yields
+        ------
+        ModelPaths
+            One block with absolute group IDs. Use those IDs to compute
+            standard errors from antithetic pair averages.
         """
         return self._simulation(
             observation_times=observation_times, config=config, spot0=spot0, measure=measure,

@@ -1,12 +1,27 @@
 # stochvolmodels.pde_solvers
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../CITATION.cff).
 
 Discretise forward and backward equations on one-dimensional and tensor grids. Models supply coefficients, products and pricers supply terminal or initial data and interpret the result.
 
 [Parent package guide](../README.md).
+
+## From coefficients to a value
+
+For one coordinate use `Grid1D` and `PDE1DSolver`. For two coordinates use
+`TensorGrid2D` and `PDE2DADISolver`. A coefficient provider supplies local
+rates in the grid coordinates. Express the boundary and payoff in those same
+coordinates. Time stepping, boundary treatment and jump operators belong here.
+
+A backward solve starts with a terminal payoff. A forward solve starts with
+a distribution. Compare their prices under the same discount convention.
+Check total mass, the forward moment and boundary leakage before increasing
+resolution. Widen the domain separately from reducing the time step. See
+[worked solver examples](../../../docs/pde_solvers.md).
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

@@ -1,12 +1,26 @@
 # stochvolmodels.products
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../CITATION.cff).
 
 Define cash flows from simulated observations, including European options and integrated variance. Valuation supplies the pricing measure and discount convention.
 
 [Parent package guide](../README.md).
+
+## Separate a contract from its valuation
+
+A payoff maps path observations to cash flows. `EuropeanOptionPayoff` reads
+a terminal asset value. `IntegratedVarianceOptionPayoff` also needs the variance
+state and an explicit quotation convention. [Valuation](../valuation.py)
+applies the measure and discounting. Avoid discounting a payoff twice.
+
+For a barrier reverse convertible, distinguish a previous touch from future
+monitoring. For an accumulator, distinguish past fixings from scheduled
+purchases. When adding a product, test paths exactly on the barrier or strike
+and verify the cash flow dates before comparing stochastic prices.
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

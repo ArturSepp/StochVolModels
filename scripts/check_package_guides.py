@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import ast
 import os
 import re
@@ -125,45 +126,115 @@ def dependency_cells(imports: Imports, directory: Path) -> tuple[str, str]:
     return "<br>".join(groups) or "—", extras or "—"
 
 
-def check_guides() -> list[str]:
+MODULE_LINK = re.compile(r"\[(?P<tick>`?)(?P<name>[^`\]]+\.py)(?P=tick)\]\((?P=name)\)")
+HEADER = ("Module", "Analytics", "Direct SVM imports", "Example or test", "Optional or checkout")
+
+
+def _cells(line: str) -> list[str]:
+    """Split a bounded Markdown row without treating escaped pipes as separators."""
+    if not line.startswith("|") or not line.rstrip().endswith("|"):
+        return []
+    return re.split(r"(?<!\\)\|", line.rstrip()[1:-1])
+
+
+def _prepare_guide(
+    guide: Path, content: str, modules: dict[str, Path], errors: list[str], *, write: bool
+) -> str:
+    """Validate one inventory and prepare its edits in memory, retaining manual cells."""
+    directory = guide.parent
+    lines = content.split("\n")
+    headers = [
+        i for i, line in enumerate(lines)
+        if tuple(cell.strip() for cell in _cells(line)) == HEADER
+    ]
+    if len(headers) != 1:
+        errors.append(f"{guide}: expected one module table with columns {HEADER}")
+        return content
+    separator = headers[0] + 1
+    rules = _cells(lines[separator]) if separator < len(lines) else []
+    if len(rules) != len(HEADER) or not all(re.fullmatch(r":?-+:?", c.strip()) for c in rules):
+        errors.append(f"{guide}:{separator + 1}: invalid module table separator")
+        return content
+
+    expected = {p.name for p in directory.glob("*.py")}
+    seen = set()
+    for i in range(separator + 1, len(lines)):
+        line = lines[i]
+        if not line.strip():
+            break
+        where = f"{guide}:{i + 1}"
+        cells = _cells(line)
+        if len(cells) != len(HEADER):
+            errors.append(f"{where}: expected five cells in module row")
+            continue
+        link = MODULE_LINK.fullmatch(cells[0].strip())
+        if not link or link["name"] not in expected:
+            errors.append(f"{where}: invalid module link {cells[0].strip()!r}")
+            continue
+        name = link["name"]
+        if name in seen:
+            errors.append(f"{where}: duplicate row for {name}")
+            continue
+        seen.add(name)
+        evidence = LINK.fullmatch(cells[3].strip())
+        if not cells[1].strip() or not evidence or not evidence[1].endswith(".py"):
+            errors.append(f"{where}: missing description or executable evidence for {name}")
+            continue
+
+        deps, extras = dependency_cells(analyse(directory / name, modules), directory)
+        if (cells[2].strip(), cells[4].strip()) == (deps, extras):
+            continue
+        if not write:
+            errors.append(f"{where}: stale imports for {name}. Expected {deps} / {extras}")
+            continue
+        for column, value in ((2, deps), (4, extras)):
+            if cells[column].strip() != value:
+                cells[column] = f" {value} "
+        lines[i] = "|" + "|".join(cells) + line[line.rfind("|"):]
+
+    if expected - seen:
+        errors.append(f"{guide}: missing rows {sorted(expected - seen)}")
+    # Validate the proposed links so a deleted import can be repaired in the same pass.
+    for number, line in enumerate(lines, 1):
+        for target in LINK.findall(line):
+            if not target.startswith(("https://", "#")) and not (directory / target).is_file():
+                errors.append(f"{guide}:{number}: missing link {target}")
+    return "\n".join(lines)
+
+
+def check_guides(*, write: bool = False) -> list[str]:
+    """Check every guide before applying any requested dependency updates."""
     modules = discover_modules()
     errors = []
+    updates = {}
     for directory in sorted({path.parent for path in modules.values()}):
         guide = directory / "README.md"
         if not guide.is_file():
             errors.append(f"Missing {guide.relative_to(ROOT)}")
             continue
-        content = guide.read_text(encoding="utf-8")
-        expected = {p.name for p in directory.glob("*.py")}
-        rows = set()
-        for line in content.splitlines():
-            if not line.startswith("| ["):
-                continue
-            cells = [cell.strip() for cell in line.strip("|").split("|")]
-            link = LINK.fullmatch(cells[0])
-            if not link or not link[1].endswith(".py"):
-                continue
-            name = link[1]
-            if name not in expected or name in rows or len(cells) != 5:
-                errors.append(f"{guide}: unexpected or malformed row for {name}")
-                continue
-            rows.add(name)
-            deps, extras = dependency_cells(analyse(directory / name, modules), directory)
-            if (cells[2], cells[4]) != (deps, extras):
-                errors.append(f"{guide}: stale imports for {name}. Expected {deps} / {extras}")
-            evidence = LINK.fullmatch(cells[3])
-            if not cells[1] or not evidence or not evidence[1].endswith(".py"):
-                errors.append(f"{guide}: missing description or executable evidence for {name}")
-        if rows != expected:
-            errors.append(f"{guide}: missing rows {sorted(expected - rows)}")
-        for target in LINK.findall(content):
-            if not target.startswith(("https://", "#")) and not (directory / target).is_file():
-                errors.append(f"{guide}: missing link {target}")
-    return errors
+        original = guide.read_bytes()
+        content = original.decode("utf-8").replace("\r\n", "\n")
+        revised = _prepare_guide(guide, content, modules, errors, write=write)
+        if revised != content:
+            updates[guide] = original, revised.encode("utf-8")
+
+    if errors:
+        return errors
+    for guide, (original, revised) in updates.items():
+        if guide.read_bytes() != original:
+            return [f"{guide}: changed during validation, rerun the checker"]
+        guide.write_bytes(revised)
+        print(f"Updated {guide.relative_to(ROOT)}")
+    return []
 
 
 if __name__ == "__main__":
-    problems = check_guides()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--write", action="store_true",
+        help="Refresh only import and optional dependency cells after all guides validate.",
+    )
+    problems = check_guides(write=parser.parse_args().write)
     if problems:
         raise SystemExit("\n".join(problems))
     paths = discover_modules().values()

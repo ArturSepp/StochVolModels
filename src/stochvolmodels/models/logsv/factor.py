@@ -1,4 +1,18 @@
-"""Linear and quadratic LogSV with separate return and residual loadings."""
+"""Linear and quadratic LogSV under the money-market measure.
+
+Sepp and Rakhmonov (2023), Eq. (3.12), uses annualised volatility s and
+time in years. With independent Brownian motions W and Z, W drives returns
+and ds = (kappa1 + kappa2 s)(theta - s) dt + s (beta dW + volvol dZ).
+Use kappa2 = 0 for linear drift. The log coordinate y = log(s/sigma0)
+has variance rate n = beta² + volvol² and covariance rate beta s with
+log return. Grid ends extrapolate in s near zero and 1/s at high levels.
+
+Pricing requires beta <= kappa2, H = 0.5 and no volatility backbone.
+With zero noise, integrate the squared deterministic trajectory. For
+linear drift a finite stationary E[s⁴] requires 3 n < 2 kappa1. When
+kappa1 is zero and n is positive, a positive stationary gamma law needs
+2 kappa2 theta > n. With both speeds zero there is no unique stationary law.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +33,18 @@ from .params import LogSvParams
 
 
 def validate(p: LogSvParams) -> None:
-    """Check the money-market pricing domain independently of grid resolution."""
+    """Check the pricing domain before building a grid.
+
+    Parameters
+    ----------
+    p : LogSvParams
+        Native parameters under the money-market measure.
+
+    Raises
+    ------
+    ValueError
+        For invalid levels or loadings, unsupported dynamics or a failed martingale test.
+    """
     finite(sigma0=p.sigma0, theta=p.theta, kappa1=p.kappa1, kappa2=p.kappa2,
            beta=p.beta, volvol=p.volvol, H=p.H)
     if p.H != 0.5 or p.vol_backbone is not None:
@@ -32,7 +57,18 @@ def validate(p: LogSvParams) -> None:
 
 
 def suggest_width(p: LogSvParams) -> float:
-    """Return the prototype half-width about the initial state for validated inputs."""
+    """Choose a starting domain for the transform.
+
+    Parameters
+    ----------
+    p : LogSvParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    float
+        Half-width in log volatility, with room for the drift target.
+    """
     return max(4.5, abs(np.log(p.theta / p.sigma0)) + 2.0)
 
 
@@ -61,7 +97,20 @@ def factor_coefficients(p: LogSvParams, y: np.ndarray) -> FactorCoefficients:
 
 
 def deterministic_variance(p: LogSvParams, times: np.ndarray) -> np.ndarray | None:
-    """Integrate the deterministic variance at each maturity, or return None for diffusion."""
+    """Integrate the zero-noise variance trajectory.
+
+    Parameters
+    ----------
+    p : LogSvParams
+        Native parameters under the money-market measure.
+    times : np.ndarray
+        Nonnegative maturities in years.
+
+    Returns
+    -------
+    np.ndarray or None
+        Integrated squared volatility if beta and volvol both vanish, else None.
+    """
     if p.volvol != 0 or p.beta != 0:
         return None
 
@@ -77,7 +126,19 @@ def deterministic_variance(p: LogSvParams, times: np.ndarray) -> np.ndarray | No
 
 
 def stationary_moments(p: LogSvParams) -> VarianceMoments:
-    """Return stationary E[V] and E[V²] under the money-market dynamics."""
+    """Evaluate the stationary mean and second raw moment of variance.
+
+    Parameters
+    ----------
+    p : LogSvParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    VarianceMoments
+        E[s²] and E[s⁴]. A missing stationary law or divergent fourth moment
+        raises ValueError.
+    """
     validate(p)
     noise = p.beta**2 + p.volvol**2
     if p.kappa1 == p.kappa2 == 0:
