@@ -845,16 +845,16 @@ does not make the index constructions identical.
 \label{sec:empirical-beta}
 The sign of the return--volatility dependence is asset specific. At a 65-observation span
 the trailing regression slope of index changes on reference returns is positive on
-0.0\% of VIX days, 17.0\% of OVX days and, against yield changes, on 63.9\% of MOVE days (Table~\ref{tab:cboe-panel} and
-Figure~\ref{fig:observed-beta}). Across the fifteen established Cboe indices,
+0.0\% of VIX days, 17.0\% of OVX days and, against yield changes, on 63.9\% of MOVE days (Table~\ref{tab:cboe-panel};
+VIX and MOVE in the left panels of Figure~\ref{fig:observed-beta}). Across the fifteen established Cboe indices,
 broad equity indices stay below 3\%, while gold
-(GVZ, 53.4\%) and the Treasury ETF (VXTLT, 46.3\%) alternate between positive and negative regimes.
+(GVZ, 53.4\%; upper right panel of Figure~\ref{fig:observed-beta}) and the Treasury ETF (VXTLT, 46.3\%) alternate between positive and negative regimes.
 These observations motivate specifications capable of reproducing both signs of
 observed return--index dependence.
 
 BTC and ETH DVOL have positive span-65 slopes on \betaPosBTCDVOL\% and
-\betaPosETHDVOL\% of fitted days, respectively (lower panels of
-Figure~\ref{fig:observed-beta}). Their median slopes remain
+\betaPosETHDVOL\% of fitted days, respectively (Table~\ref{tab:cboe-panel}; BTC DVOL in the
+lower right panel of Figure~\ref{fig:observed-beta}). Their median slopes remain
 negative, and the span-260 slopes are positive on 19.2\% and 14.4\% of days. Thus the
 crypto indices add examples of changing dependence and do not show a universally
 positive crypto leverage effect.
@@ -870,8 +870,8 @@ observation map of Section~\ref{sec:observations} they are not the latent
 coefficient $\beta$ and are not inserted into the condition $C_Q-\beta\geq0$.
 
 \begin{figure}[tbp]\centering
-\includegraphics[width=\textwidth,height=.36\textheight,keepaspectratio]{figures/empirical_bloomberg_20261030/beta_five.png}
-\caption{Observed level-beta paths for VIX, OVX and MOVE (top) and for BTC and ETH DVOL (bottom). Blue: span 65 with pointwise 95\% Newey--West bands. Orange: span 260. MOVE is bp of yield volatility per bp of yield change, and the other slopes are decimal volatility per log return. Bloomberg spans count retained sessions, DVOL spans count calendar days, and DVOL dates label the candle start. Sources: Bloomberg, 2000--2026, and Deribit, 24 March 2021 to 28 October 2026.}\label{fig:observed-beta}\end{figure}
+\includegraphics[width=\textwidth,height=.36\textheight,keepaspectratio]{figures/observed_beta_four_20261218/beta_four.png}
+\caption{Observed level-beta paths for the four asset classes: VIX on S\&P~500 returns and GVZ on GLD returns (top), MOVE on ten-year yield changes and BTC DVOL on bitcoin returns (bottom). Blue: span 65 with pointwise 95\% Newey--West bands. Orange: span 260. Each panel has its own date range and vertical scale. MOVE is bp of yield volatility per bp of yield change, and the other slopes are decimal volatility per log return. At span 65 the band lies above zero on 0.0\%, 31.2\%, 32.9\% and 14.5\% of days and below zero on 100.0\%, 21.3\%, 10.8\% and 42.9\% (VIX, GVZ, MOVE, BTC DVOL). Bloomberg spans count retained sessions, DVOL spans count calendar days, and DVOL dates label the candle start. Sources: Bloomberg, 2000--2026, and Deribit, 24 March 2021 to 28 October 2026.}\label{fig:observed-beta}\end{figure}
 
 Cboe's named volatility indices extend the comparison to fifteen established
 price-volatility histories with a common 30-day target, selected from the index
