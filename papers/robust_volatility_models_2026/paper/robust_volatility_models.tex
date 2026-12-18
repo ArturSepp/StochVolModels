@@ -221,7 +221,7 @@ True martingality remains an active part of volatility-model research. Recent wo
 Lognormal stochastic volatility (LogSV) with quadratic drift and its pricing methods are based on existing research. \citet{CarrWillems2019} study its stationary distribution, martingality and polynomial approximation, and \citet{SeppRakhmonovLogSV} develop its measure changes and transform-pricing approximations. In the notation of Section~\ref{sec:quadratic}, the volatility drift is $A+B\sigma-C\sigma^2$ and $\beta$ is the loading of volatility on the Brownian motion that drives returns. This paper covers the boundaries that calibration boxes and risk-premium maps reach: a vanishing constant coefficient $A$ or quadratic coefficient $C$, the equality $C=\beta$, the strict expectation defect for every horizon when $C<\beta$, and the two inequalities that separate validity of the physical-to-pricing density from stock martingality under the resulting measure.
 
 \begin{aitext}
-A comparison across specifications also needs one valuation method. The Heston, Gaussian and 3/2 models have closed-form transforms, and the other four specifications do not. We price all seven with one method. The transform of the log return solves a linear equation in one volatility coordinate. We discretise the coordinate by Chebyshev collocation and integrate time exactly with a matrix exponential. We call the method semi-analytic in the sense of \citet{ItkinMuravey2022}, because the option price is one explicit Fourier integral and the transform under the integral solves a linear system. The transform equation and the collocation technique are established \citep{Lewis2000,Trefethen2000}. \citet{MensahEtAl2026} calibrate the Heston model and two jump extensions with one procedure on the same S\&P~500 options. They find that the diffusive part gives most of the accuracy and that jumps add little. Our contribution is one validated implementation for seven specifications on identical contracts. [TODO: prior-art sweep for the method with the five nearest results. The continuous-time Markov-chain framework of Cui, Kirkby and Nguyen (2018) is the nearest candidate found so far and is not yet cited.]
+A comparison across specifications also needs one valuation method. The Heston, Gaussian and 3/2 models have closed-form transforms, and the other four specifications do not. We price all seven with one method. The transform of the log return solves a linear equation in one volatility coordinate. We discretise the coordinate by Chebyshev collocation and integrate time exactly with a matrix exponential. We call the method semi-analytic in the sense of \citet{ItkinMuravey2022}, because the option price is one explicit Fourier integral and the transform under the integral solves a linear system. The transform equation and the collocation technique are established \citep{Lewis2000,Trefethen2000}. The nearest pricing methods replace the volatility state by a continuous-time Markov chain on a grid and compute prices from matrix exponentials of its generator \citep{Chourdakis2004,KirkbyNguyenCui2017,CuiKirkbyNguyen2018}. \citet{WangEtAl2026} use a discrete Fourier transform in the price coordinate to split such a chain into one variance block for each frequency, which is the structure of our method. \citet{BretonDeFrutos2010} price options under discrete-time GARCH processes with a spectral Fourier--Chebyshev interpolation. We collocate the continuous-time transform equation at Chebyshev points instead of building a chain, and we choose the end conditions of the interval for each coordinate (Section~\ref{sec:method}). \citet{MensahEtAl2026} calibrate the Heston model and two jump extensions with one procedure on the same S\&P~500 options. They find that the diffusive part gives most of the accuracy and that jumps add little. Our contribution is one validated implementation for seven specifications on identical contracts.
 
 This paper makes three contributions.
 \begin{enumerate}
@@ -1458,6 +1458,12 @@ Risk premium and rough volatility.
 \emph{Frontiers of Mathematical Finance}, 7, 78--94.
 \href{https://doi.org/10.3934/fmf.2025013}{doi:10.3934/fmf.2025013}.
 
+\bibitem[Breton and de~Frutos(2010)]{BretonDeFrutos2010}
+Breton, M. and de~Frutos, J. (2010).
+Option pricing under GARCH processes using PDE methods.
+\emph{Operations Research}, 58(4, part 2), 1148--1157.
+\href{https://doi.org/10.1287/opre.1100.0822}{doi:10.1287/opre.1100.0822}.
+
 \bibitem[Carr and Sun(2007)]{CarrSun2007}
 Carr, P. and Sun, J. (2007).
 A new approach for option pricing under stochastic volatility.
@@ -1475,6 +1481,12 @@ Market price of risk specifications for affine models: Theory and evidence.
 \emph{Journal of Financial Economics}, 83, 123--170.
 \href{https://doi.org/10.1016/j.jfineco.2005.09.008}{doi:10.1016/j.jfineco.2005.09.008}.
 
+\bibitem[Chourdakis(2004)]{Chourdakis2004}
+Chourdakis, K. (2004).
+Non-affine option pricing.
+\emph{Journal of Derivatives}, 11(3), 10--25.
+\href{https://doi.org/10.3905/jod.2004.391032}{doi:10.3905/jod.2004.391032}.
+
 \bibitem[Christoffersen et~al.(2010)]{ChristoffersenJacobsMimouni2010}
 Christoffersen, P., Jacobs, K. and Mimouni, K. (2010).
 Volatility dynamics for the S\&P500: Evidence from realized volatility, daily returns, and option prices.
@@ -1486,6 +1498,12 @@ Cox, A.~M.~G. and Hobson, D.~G. (2005).
 Local martingales, bubbles and option prices.
 \emph{Finance and Stochastics}, 9(4), 477--492.
 \href{https://doi.org/10.1007/s00780-005-0162-y}{doi:10.1007/s00780-005-0162-y}.
+
+\bibitem[Cui et~al.(2018)]{CuiKirkbyNguyen2018}
+Cui, Z., Kirkby, J.~L. and Nguyen, D. (2018).
+A general valuation framework for SABR and stochastic local volatility models.
+\emph{SIAM Journal on Financial Mathematics}, 9(2), 520--563.
+\href{https://doi.org/10.1137/16M1106572}{doi:10.1137/16M1106572}.
 
 \bibitem[De~Spiegeleer et~al.(2026)]{DeSpiegeleerEtAl2026}
 De~Spiegeleer, J., Kerkhofs, R., Schoutens, W. and van~Kruijsdijk, G. (2026).
@@ -1556,6 +1574,12 @@ Rapport de recherche CERMICS 2004-267, \'Ecole des Ponts ParisTech.
 Karasinski, P. and Sepp, A. (2012).
 \href{https://www.risk.net/derivatives/equity-derivatives/2214057/the-beta-stochastic-volatility-model}{The beta stochastic volatility model}.
 \emph{Risk}, 5 October 2012.
+
+\bibitem[Kirkby et~al.(2017)]{KirkbyNguyenCui2017}
+Kirkby, J.~L., Nguyen, D. and Cui, Z. (2017).
+A unified approach to Bermudan and barrier options under stochastic volatility models with jumps.
+\emph{Journal of Economic Dynamics and Control}, 80, 75--100.
+\href{https://doi.org/10.1016/j.jedc.2017.05.001}{doi:10.1016/j.jedc.2017.05.001}.
 
 \bibitem[Lewis(2000)]{Lewis2000}
 Lewis, A.~L. (2000).
@@ -1661,6 +1685,11 @@ Stock price distributions with stochastic volatility: An analytic approach.
 Trefethen, L.~N. (2000).
 \emph{Spectral Methods in MATLAB}.
 SIAM, Philadelphia.
+
+\bibitem[Wang et~al.(2026)]{WangEtAl2026}
+Wang, S., Zhou, J., Niu, Q. and Hong, Y. (2026).
+Fourier-block CTMC pricing of American futures options under jump-diffusion models.
+Preprint, \url{https://arxiv.org/abs/2611.35557}.
 
 \bibitem[Wong and Heyde(2006)]{WongHeyde2006}
 Wong, B. and Heyde, C.~C. (2006).
