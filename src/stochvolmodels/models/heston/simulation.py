@@ -1,13 +1,33 @@
-"""One-factor adapter to the existing Heston QE-M joint transition."""
+"""Heston paths under the money-market measure using the QE-M transition.
+
+Andersen (2008), Sections 3.2 and 4.3.2, matches the first two conditional
+variance moments and corrects the log-return drift. Retain any zero atom.
+The kernel uses equal endpoint weights for integrated variance, with an
+exact integral at zero volvol. The conditional estimator sets the residual
+normal to zero and integrates its variance separately. Refine the step
+to check discretisation bias beyond the reported sampling error.
+"""
 
 import numpy as np
 
 from stochvolmodels.models._simulation import Dynamics
 from stochvolmodels.models.heston.kernels import _qe_m_step
+from .params import HestonParams
 
 
-def dynamics(p) -> Dynamics:
-    """Delegate both return and variance evolution to Andersen's corrected kernel."""
+def dynamics(p: HestonParams) -> Dynamics:
+    """Bind the family transition for the shared Monte Carlo driver.
+
+    Parameters
+    ----------
+    p : HestonParams
+        Validated money-market parameters with time measured in years.
+
+    Returns
+    -------
+    Dynamics
+        Joint log-return and variance transition using the shared Heston kernel.
+    """
     def levels(variance):
         """Recover annualized volatility without flooring the atom at zero."""
         return variance, np.sqrt(variance)

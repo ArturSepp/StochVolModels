@@ -1,7 +1,20 @@
-"""One-factor European pricing under the money-market measure.
+"""European pricing, simulation and calibration under the money-market measure.
 
-The method fixes the transform, independently of the integration grid. The
-three methods share the capped payoff of Sepp and Rakhmonov (2023), Section 5.
+OneFactorSVPricer accepts ordinary calls and puts with a forward F and a
+discount factor D for each maturity in years. Supply annualised decimal
+volatility or squared volatility for variance fields. Chebyshev pricing
+covers all seven specifications. Heston also has an exact transform and
+LogSV has an affine expansion. Use supported_methods for transform choices
+and model_mc_price_chain for an independent simulation estimate.
+
+For log forward return X, the transform is E[exp(-phi X)]. The capped
+payoff in Sepp and Rakhmonov (2023), Eq. (5.4), uses the expected value
+of min(F exp(X), K). Subtract it from F for a call or K for a put, then
+multiply by D. Transform methods share this inversion.
+
+For calibration, fit_chain fixes quote selection and market weights before
+optimisation. Inspect the final grid, rejected quotes and active bounds in
+SVFitResult. Replay the selected chain using the recorded final settings.
 """
 
 from __future__ import annotations
@@ -64,7 +77,18 @@ def _family(params: OneFactorParams) -> type:
 
 
 def supported_methods(params: OneFactorParams) -> tuple[SVMethod, ...]:
-    """List methods for this parameter family in default-first order."""
+    """List transform algorithms for a parameter family.
+
+    Parameters
+    ----------
+    params : OneFactorParams
+        The class identifies the family. Parameter validation occurs on resolution.
+
+    Returns
+    -------
+    tuple of SVMethod
+        Chebyshev first, followed by any family-specific alternative.
+    """
     return _METHODS[_family(params)]
 
 
@@ -141,6 +165,12 @@ class SVMomentPolicy(str, Enum):
 @dataclass(frozen=True)
 class SVFitSpec:
     """Bounded least-squares request with equally weighted expiries.
+
+    For M retained expiries the market weight of a quote is its Black
+    vega divided by M times the vega sum for that expiry. Equal strike
+    weights use 1/(M times the strike count). The solver multiplies each
+    decimal implied volatility difference by 100 times the square root
+    of its weight. Relative loss also divides by the market midpoint.
 
     Parameters
     ----------
@@ -254,7 +284,8 @@ def _serialise(value):
 class SVFitResult:
     """Detached final valuation, original quote indices, and calibration evidence.
 
-    Scores are squared residual norms. IV differences use volatility points.
+    Scores are squared residual norms in volatility points squared for
+    absolute loss or squared percentage errors for relative loss.
     The caller can pass the selected chain, prices, IVs and realised weights
     directly to fitters.diagnostics.diagnose_fit.
     """
@@ -292,7 +323,13 @@ class SVFitResult:
     benchmark_failure: str | None = None
 
     def to_dict(self) -> dict:
-        """Return an independent, strict JSON record of the fit."""
+        """Export a detached record of the calibration.
+
+        Returns
+        -------
+        dict
+            JSON-compatible parameters, grids, selected quotes and diagnostics.
+        """
         return _serialise(self)
 
 
@@ -397,11 +434,23 @@ def resolve_transform(
     params: OneFactorParams, *, method: SVMethod = SVMethod.CHEBYSHEV,
     settings: SVSettings | None = None,
 ) -> _Resolved:
-    """Resolve a raw transform callable for one family and one method.
+    """Bind a transform policy while allowing new parameters at each trial.
 
-    The callable accepts (params, ttms, phi) and returns a complex array with
-    one row per expiry and one column per frequency. Its modulus tolerance
-    is 1e-10 on the closed martingale strip. A trial supplies its own dynamics.
+    Parameters
+    ----------
+    params : OneFactorParams
+        Select and validate the pricing family.
+    method : SVMethod
+        A transform returned by supported_methods(params).
+    settings : SVSettings, optional
+        Only Chebyshev accepts a spatial grid or nondefault spatial tolerance.
+
+    Returns
+    -------
+    callable
+        Pass parameters, maturities in years and complex frequencies phi
+        with -1 <= Re(phi) <= 0. The result is a complex transform matrix
+        indexed by maturity and frequency. The modulus tolerance is 1e-10.
     """
     family = _family(params)
     choices = _METHODS[family]
@@ -584,13 +633,32 @@ class OneFactorSVPricer(ModelPricer):
         antithetic: bool | None = None, groups_per_block: int = 4096, refinement: int = 0,
         measure: str = "Q_MMA", is_spot_measure: bool = True,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Return log return, native terminal state and integrated variance as path vectors.
+        """Simulate terminal states on a specified time partition.
 
-        The native state is variance for Heston, GARCH and 3/2, and volatility for
-        Gaussian, ExpOU and both LogSV drifts. Gaussian volatility retains its sign.
-        Pass the same observation grid as a path run to preserve its partition and draws.
-        With just a maturity, use a single interval from zero to that time in years.
-        Simulation settings follow ``simulate_vol_paths``.
+        For a pathwise comparison, match the observation grid, seed,
+        block size, refinement and antithetic convention.
+
+        Parameters
+        ----------
+        params : OneFactorParams
+            Native model parameters.
+        ttm, observation_times
+            Maturity in years (default one) or an increasing grid from zero.
+            When supplied together the final observation must match ttm.
+            A maturity alone uses one observation interval.
+        config, nb_path, nb_steps_per_year, seed, antithetic
+            Sampling configuration or matching explicit fields.
+        groups_per_block, refinement
+            Independent groups per block and bisections per base step (0 to 8).
+        measure, is_spot_measure
+            Require Q_MMA and True.
+
+        Returns
+        -------
+        tuple of np.ndarray
+            Log return, terminal factor and integrated variance by path.
+            The factor is variance for Heston, GARCH and 3/2 and volatility
+            for the OU and LogSV models. Gaussian volatility retains its sign.
         """
         plan = _mc_simulation(
             params, ttm, observation_times, config, nb_path, nb_steps_per_year, seed,
@@ -632,6 +700,12 @@ class OneFactorSVPricer(ModelPricer):
             Logical block size in independent groups and number of step bisections.
         measure, is_spot_measure
             Only the Q_MMA convention with is_spot_measure=True is supported.
+
+        Returns
+        -------
+        tuple of np.ndarray
+            Times in years and annualised volatility shaped (paths, times).
+            Gaussian volatility can be negative.
         """
         plan = _mc_simulation(
             params, ttm, observation_times, config, nb_path, nb_steps_per_year, seed,
@@ -677,6 +751,13 @@ class OneFactorSVPricer(ModelPricer):
         diagnostics
             Optional output dictionary with grid, group and IV-bound diagnostics.
             Out-of-bounds premiums are reported unchanged with a warning.
+
+        Returns
+        -------
+        tuple of lists
+            Discounted premiums and Monte Carlo standard errors, grouped
+            by expiry in input order. Each antithetic pair contributes
+            one independent observation. Time-step bias is excluded.
         """
         from stochvolmodels.pricers._one_factor_mc import price_chain
 
@@ -693,7 +774,32 @@ class OneFactorSVPricer(ModelPricer):
         method: SVMethod = SVMethod.CHEBYSHEV, settings: SVSettings | None = None,
         variable_type: VariableType = VariableType.LOG_RETURN, is_spot_measure: bool = True,
     ) -> SVFitResult:
-        """Fit on frozen market quotes and return the independently checked final grid.
+        """Fit a frozen set of quotes and reprice on the final grid.
+
+        When a delta threshold is supplied, the absolute market forward
+        delta must strictly exceed it. Each retained expiry has equal
+        weight. Black vega determines the default allocation within it.
+
+        Parameters
+        ----------
+        option_chain : OptionChain
+            Market chain with decimal midpoint IVs or bid and ask IVs.
+        params0 : OneFactorParams
+            Feasible starting vector. Omitted coordinates stay fixed.
+        spec : SVFitSpec
+            Free coordinates, quote filters, loss, constraints and solver tolerances.
+        method : SVMethod
+            Transform supported by this family.
+        settings : SVSettings, optional
+            Integration plan and, for Chebyshev, spatial controls.
+        variable_type, is_spot_measure
+            Only LOG_RETURN and the money-market convention (True) are supported.
+
+        Returns
+        -------
+        SVFitResult
+            Parameters, selected quotes, weights, final prices and solver
+            diagnostics. An affine fit reports a separate Chebyshev check.
 
         Raises
         ------
@@ -712,7 +818,28 @@ class OneFactorSVPricer(ModelPricer):
         method: SVMethod = SVMethod.CHEBYSHEV, settings: SVSettings | None = None,
         variable_type: VariableType = VariableType.LOG_RETURN, is_spot_measure: bool = True,
     ) -> OneFactorParams:
-        """Return only the native parameters from the same checked fit."""
+        """Run the checked calibration and extract its native parameter vector.
+
+        Parameters
+        ----------
+        option_chain : OptionChain
+            Market chain with decimal midpoint IVs or bid and ask IVs.
+        params0 : OneFactorParams
+            Feasible starting vector. Omitted coordinates stay fixed.
+        spec : SVFitSpec
+            Free coordinates, quote filters, loss, constraints and solver tolerances.
+        method : SVMethod
+            Transform supported by this family.
+        settings : SVSettings, optional
+            Integration plan and, for Chebyshev, spatial controls.
+        variable_type, is_spot_measure
+            Only LOG_RETURN and the money-market convention (True) are supported.
+
+        Returns
+        -------
+        OneFactorParams
+            Fitted model parameters. Use fit_chain for diagnostics and replay.
+        """
         return self.fit_chain(
             option_chain, params0, spec=spec, method=method, settings=settings,
             variable_type=variable_type, is_spot_measure=is_spot_measure,
@@ -723,12 +850,29 @@ class OneFactorSVPricer(ModelPricer):
         method: SVMethod = SVMethod.CHEBYSHEV, settings: SVSettings | None = None,
         variable_type: VariableType = VariableType.LOG_RETURN, is_spot_measure: bool = True,
     ) -> List[np.ndarray]:
-        """Return discounted premiums in chain order, without filtering quotes.
+        """Price every quote without applying calibration filters.
 
-        Omit settings for adaptive integration at 1e-9 times the discounted
-        forward per premium. For a stochastic Chebyshev transform, compare
-        the starting and enlarged domains and return the finer solution.
-        A fixed plan or explicit nodes replay the requested grid once.
+        With adaptive integration the price target is 1e-9 times D F per
+        quote. Stochastic Chebyshev pricing also compares the starting
+        and enlarged grids. A fixed plan or explicit nodes replay once.
+
+        Parameters
+        ----------
+        option_chain : OptionChain
+            European C/P quotes with increasing maturities in years.
+        params : OneFactorParams
+            Native pricing parameters.
+        method : SVMethod
+            Transform supported by this family.
+        settings : SVSettings, optional
+            Integration plan and, for Chebyshev, spatial controls.
+        variable_type, is_spot_measure
+            Only LOG_RETURN and the money-market convention (True) are supported.
+
+        Returns
+        -------
+        list of np.ndarray
+            One vector of discounted premiums per expiry in input strike order.
 
         Raises
         ------
@@ -810,7 +954,31 @@ class OneFactorSVPricer(ModelPricer):
         method: SVMethod = SVMethod.CHEBYSHEV, settings: SVSettings | None = None,
         variable_type: VariableType = VariableType.LOG_RETURN, is_spot_measure: bool = True,
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Price a slice. At expiry return intrinsic values and undefined IVs."""
+        """Price one expiry and invert the discounted premiums.
+
+        Parameters
+        ----------
+        params : OneFactorParams
+            Native pricing parameters.
+        ttm : float
+            Nonnegative time to maturity in years.
+        forward, discfactor : float
+            Positive forward level and discount factor to maturity.
+        strikes, optiontypes : np.ndarray
+            Aligned strike levels and call or put codes C or P.
+        method : SVMethod
+            Transform supported by this family.
+        settings : SVSettings, optional
+            Integration plan and, for Chebyshev, spatial controls.
+        variable_type, is_spot_measure
+            Only LOG_RETURN and the money-market convention (True) are supported.
+
+        Returns
+        -------
+        tuple of np.ndarray
+            Discounted prices and decimal Black implied volatilities.
+            At zero maturity the prices are intrinsic and the IVs are NaN.
+        """
         if ttm == 0:
             _request(params, method, settings, variable_type, is_spot_measure)
             k, cp = _quotes(forward, discfactor, strikes, optiontypes)

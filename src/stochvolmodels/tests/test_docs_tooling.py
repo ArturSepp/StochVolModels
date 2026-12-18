@@ -57,6 +57,112 @@ def analytics(monkeypatch):
     return registry, run
 
 
+@pytest.fixture()
+def package_guides(tmp_path):
+    """Run the real CLI on two temporary packages, without importing their code."""
+    import subprocess
+
+    tool = tmp_path / "scripts" / "check_package_guides.py"
+    tool.parent.mkdir()
+    tool.write_bytes((REPOSITORY_ROOT / "scripts" / tool.name).read_bytes())
+    package = tmp_path / "src" / "stochvolmodels"
+    child = package / "child"
+    child.mkdir(parents=True)
+    (package / "__init__.py").write_text(
+        "from . import child\nimport optional_feed\n", encoding="utf-8"
+    )
+    (child / "__init__.py").touch()
+    (package / "local.py").touch()
+    header = (
+        "| Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |\n"
+        "|---|---|---|---|---|\n"
+    )
+    row = "| [`__init__.py`](__init__.py) | Hand-written | — | [test](__init__.py) | — |\n"
+    first, last = package / "README.md", child / "README.md"
+    content = (
+        "# Guide\n\nManual notes for σ. Keep `old_feed` in prose.\n\n"
+        + header
+        + "| [`local.py`](local.py) | Local | — | [example](local.py) | — |\n"
+        + "| [`__init__.py`](__init__.py) |  Preserve **σ** \\| units  | [old](gone.py) "
+        "| [my test](local.py)  | `old_feed` |\n\nAfter the table.\n"
+    )
+    first.write_bytes(content.replace("\n", "\r\n").encode())
+    last.write_bytes((header + row).replace("\n", "\r\n").encode())
+
+    def run(*args):
+        return subprocess.run(
+            [sys.executable, "-I", "-B", "-X", "utf8", str(tool), *args],
+            capture_output=True, encoding="utf-8", cwd=tmp_path,
+        )
+
+    return run, first, last
+
+
+def test_package_guides_update_only_generated_cells(package_guides):
+    """Repair a removed link and optional dependency in place, preserving all manual text."""
+    run, first, last = package_guides
+    before = first.read_bytes(), last.read_bytes()
+    checked = run()
+    assert checked.returncode != 0 and "stale imports" in checked.stderr
+    assert (first.read_bytes(), last.read_bytes()) == before
+
+    written = run("--write")
+    assert written.returncode == 0, written.stderr
+    expected = before[0].decode().replace("\r\n", "\n").replace(
+        "[old](gone.py)", "[`child`](child/__init__.py)"
+    ).replace("| `old_feed` |", "| `optional_feed` |")
+    assert first.read_bytes() == expected.encode()
+    assert last.read_bytes() == before[1]  # Current CRLF guide stays untouched.
+    assert run().returncode == 0
+    assert run("--write").returncode == 0
+    assert (first.read_bytes(), last.read_bytes()) == (expected.encode(), before[1])
+
+
+@pytest.mark.parametrize(
+    ("defect", "diagnostic"),
+    [
+        ("missing", "missing rows"),
+        ("header", "module table"),
+        ("duplicate", "duplicate"),
+        ("short", "five cells"),
+        ("broken", "module link"),
+        ("mismatch", "module link"),
+        ("description", "description"),
+        ("evidence", "evidence"),
+        ("link", "missing link"),
+    ],
+)
+def test_package_guides_validate_before_writing(package_guides, defect, diagnostic):
+    """A problem in the last package must prevent writes to earlier ones."""
+    run, first, last = package_guides
+    header, row = last.read_text(encoding="utf-8").rstrip().rsplit("\n", 1)
+    if defect == "header":
+        header = header.replace("Direct SVM imports", "Notes")
+    damaged = {
+        "header": row,
+        "missing": "",
+        "duplicate": row + "\n" + row,
+        "short": row.rsplit("|", 2)[0] + "|",
+        "broken": row.replace("[`__init__.py`]", "bad"),
+        "mismatch": row.replace("[`__init__.py`]", "[`other.py`]"),
+        "description": row.replace("Hand-written", ""),
+        "evidence": row.replace("[test](__init__.py)", ""),
+        "link": row.replace("[test](__init__.py)", "[test](missing.py)"),
+    }[defect]
+    last.write_text(header + "\n" + damaged + "\n", encoding="utf-8")
+    before = first.read_bytes(), last.read_bytes()
+    result = run("--write")
+    assert result.returncode != 0
+    assert "stale imports" not in result.stderr  # Only blocking errors in write mode.
+    assert diagnostic in result.stderr
+    if defect in ("missing", "header"):
+        assert str(last) in result.stderr
+    else:
+        line = 4 if defect == "duplicate" else 3
+        assert f"{last}:{line}:" in result.stderr
+    assert (first.read_bytes(), last.read_bytes()) == before
+
+
 def test_documentation_sources_pass(check_docs):
     """Every inventoried page meets the rules of its status, and ownership is complete."""
     code, report = check_docs.run(REPOSITORY_ROOT, None, False)
@@ -212,7 +318,9 @@ def test_paper_path_relocation_preserves_provenance_and_parameter_checks(tmp_pat
     historical = {
         "complete": True,
         "source": {"commit": "historical", "hashes": {"papers/old_paper/script.py": "frozen"}},
-        "exhibits": {"example.png": {**original, "sha256": registry.sha256(images / "example.png")}},
+        "exhibits": {
+            "example.png": {**original, "sha256": registry.sha256(images / "example.png")}
+        },
         "path_relocations": {"papers/old_paper": "papers/new_paper"},
     }
     manifest_path = tmp_path / registry.MANIFEST

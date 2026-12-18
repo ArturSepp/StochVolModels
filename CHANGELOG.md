@@ -4,6 +4,21 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev15 (2026-12-18), changed.** A shared one-factor registry selects the
+generator and the lazy Monte Carlo transition for each parameter family,
+including subclasses. Existing import paths, pricing methods, call arguments
+and defaults are unchanged. The return annotation of
+`stochvolmodels.get_randoms_for_chain_valuation` now identifies the third
+result as a list of scalar time steps, matching the values already returned.
+The LogSV terminal simulator takes standard normals and scales them internally.
+
+**2.21.0.dev15 (2026-12-18), added.** Run `python -m examples.docs.one_factor_sv` from a
+checkout to compare seven models, fit Heston and quadratic LogSV to synthetic
+quotes, and replay the validated prices. Package guides now cover model
+conventions, examples and tests. Contributors can refresh dependency columns
+with `python scripts/check_package_guides.py --write`. The default check remains
+read-only.
+
 **2.21.0.dev14 (2026-12-18), added.** `OneFactorSVPricer.model_mc_price_chain`
 prices ordinary European calls and puts for all seven one-factor models.
 It defaults to conditional pricing with a capped payoff and reports

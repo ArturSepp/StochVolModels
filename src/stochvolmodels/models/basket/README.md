@@ -1,9 +1,23 @@
 # stochvolmodels.models.basket
 
-*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: 2026-11-25*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-28](https://github.com/ArturSepp/StochVolModels/commit/9e974b9831bbfb3dd15570926b466dc00d3552f9)*
 
 Correlated local-volatility equity paths with native forwards and settlement-currency quanto drift.
-[Parent package guide](../README.md) · [Software citation](../../../../CITATION.cff).
+
+[Parent package guide](../README.md) · [StochVolModels](https://github.com/ArturSepp/StochVolModels) · [Software citation](../../../../CITATION.cff).
+
+## Price a basket in the settlement currency
+
+`CorrelatedLocalVolModel` combines an equity local-volatility surface and native
+forward for each name. Align the order of names with the correlation matrix and
+use a common observation grid. Foreign underlyings also need the equity and FX
+dependence used by the quanto drift.
+
+Inspect a single-name marginal before using a worst-of payoff. With no FX loading,
+the quanto drift correction vanishes. Compare the marginal with its local-volatility
+price and check the [contract monitoring convention](../../products/README.md).
+
+## Module reference
 
 | Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |
 |---|---|---|---|---|

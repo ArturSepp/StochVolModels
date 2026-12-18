@@ -1,12 +1,27 @@
 # stochvolmodels.models.rough_logsv
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../../CITATION.cff).
 
 Experimental rough LogSV kernels, Markovian lifts, splitting schemes, variance reduction and named reference controls.
 
 [Parent package guide](../README.md).
+
+## Keep kernel and time errors separate
+
+This experimental family approximates volatility with memory. Start with
+`RoughLogSvParams`, choose a `RoughKernel` and use `RoughMCConfig` for the
+sampling design. The [kernel fitter](kernel_fit.py) targets moments of the
+memory kernel. The [history implementation](history.py) provides a separate
+way to check the approximation.
+
+Hold the time grid fixed when comparing kernel sizes. Then hold the kernel
+fixed and refine time. Report sampling uncertainty alongside both changes.
+Use [RoughLogSVPricer](../../pricers/rough_logsv_pricer.py) to price a chain
+and the classical limit as a check when the parameters permit it.
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

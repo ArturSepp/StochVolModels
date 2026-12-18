@@ -1,4 +1,14 @@
-"""GARCH diffusion with mean-reverting variance and multiplicative noise."""
+"""GARCH diffusion for annualised variance under the money-market measure.
+
+With time in years, dV = kappa (theta - V) dt + volvol V dZ. Supply v0
+and theta as variances. For y = log(V/v0), the log drift includes the
+correction -volvol²/2 and the asset loading is sqrt(V). At the two grid
+ends continue the transform in V near zero and in 1/V at high variance.
+
+Positive noise requires rho <= 0 for pricing. The additional inequality
+volvol² < 2 kappa is needed for E[V²] in stationarity. It does not
+restrict the generator. With zero noise V reverts exponentially to theta.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +29,18 @@ from .params import GarchDiffusionParams
 
 
 def validate(p: GarchDiffusionParams) -> None:
-    """Check the money-market pricing domain independently of grid resolution."""
+    """Check the pricing domain before building a grid.
+
+    Parameters
+    ----------
+    p : GarchDiffusionParams
+        Native parameters under the money-market measure.
+
+    Raises
+    ------
+    ValueError
+        For nonpositive levels or speed, invalid noise or positive rho with noise.
+    """
     validate_noise(p.rho, p.volvol)
     positive(kappa=p.kappa, theta=p.theta, v0=p.v0)
     if p.rho > 0 and p.volvol > 0:
@@ -27,7 +48,18 @@ def validate(p: GarchDiffusionParams) -> None:
 
 
 def suggest_width(p: GarchDiffusionParams) -> float:
-    """Return the prototype half-width about the initial state for validated inputs."""
+    """Choose a starting domain for the transform.
+
+    Parameters
+    ----------
+    p : GarchDiffusionParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    float
+        Log-variance half-width of at least five, including the target displacement.
+    """
     return max(5.0, abs(np.log(p.theta / p.v0)) + 2.0)
 
 
@@ -54,7 +86,20 @@ def factor_coefficients(p: GarchDiffusionParams, y: np.ndarray) -> FactorCoeffic
 
 
 def deterministic_variance(p: GarchDiffusionParams, times: np.ndarray) -> np.ndarray | None:
-    """Integrate the deterministic variance at each maturity, or return None for diffusion."""
+    """Integrate the zero-noise variance trajectory.
+
+    Parameters
+    ----------
+    p : GarchDiffusionParams
+        Native parameters under the money-market measure.
+    times : np.ndarray
+        Nonnegative maturities in years.
+
+    Returns
+    -------
+    np.ndarray or None
+        Integrated mean-reverting variance, or None for positive volvol.
+    """
     if p.volvol != 0:
         return None
     return integrate_variance(
@@ -63,7 +108,19 @@ def deterministic_variance(p: GarchDiffusionParams, times: np.ndarray) -> np.nda
 
 
 def stationary_moments(p: GarchDiffusionParams) -> VarianceMoments:
-    """Return stationary E[V] and E[V²] under the money-market dynamics."""
+    """Evaluate the stationary mean and second raw moment of variance.
+
+    Parameters
+    ----------
+    p : GarchDiffusionParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    VarianceMoments
+        Mean theta and second moment theta² / (1 - volvol² / (2 kappa)).
+        A divergent second moment raises ValueError.
+    """
     validate(p)
     usage = p.volvol**2 / (2 * p.kappa)
     if usage >= 1:

@@ -8,6 +8,21 @@ Numerical transforms, integration, payoff calculations, rates, plotting and arra
 
 [Parent package guide](../README.md).
 
+## Check the numerical convention first
+
+[Transform utilities](mgf_pricer.py) build frequency grids and invert model
+transforms. Match the transform sign, integration weights and discount
+convention to the calling pricer. [Monte Carlo helpers](mc_payoffs.py)
+reduce simulated returns to payoffs. Preserve independent path groups when
+reporting uncertainty.
+
+`compute_var_swap_strike` takes undiscounted call and put premiums indexed
+by strike, aligns common strikes and uses the out-of-the-money wing on each
+side. It returns the square root of annualised replicated variance. Check
+wing truncation by varying the available strike range.
+
+## Module reference
+
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 
 | Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |

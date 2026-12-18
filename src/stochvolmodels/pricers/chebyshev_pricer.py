@@ -1,6 +1,18 @@
-"""Chebyshev grid and raw one-factor return transform.
+"""Chebyshev collocation for the one-factor log forward return transform.
 
-Use OneFactorSVPricer for vanilla prices and calibration.
+Use chebyshev_transform for E[exp(-phi X)] under the money-market
+measure. It returns raw complex values before payoff inversion or
+discounting. Use OneFactorSVPricer for European prices and calibration.
+
+For a stochastic factor the backward equation is discretised in the
+family's state coordinate. Heston keeps zero and continues linearly at
+the variance cap. The OU models have zero slope at the remote ends.
+LogSV and the two log-variance models extrapolate in the physical level
+at the low end and its reciprocal at the high end.
+
+Check the degree and domain together. A wider interval at fixed degree
+can reduce local resolution. The deterministic branch uses integrated
+variance directly. Time is in years and all volatilities are decimals.
 """
 
 from __future__ import annotations
@@ -22,7 +34,16 @@ from stochvolmodels.models.one_factor import (
 
 @dataclass(frozen=True)
 class ChebyshevGrid:
-    """Polynomial degree and optional state truncation in factor_width units."""
+    """Specify the state grid independently of Fourier quadrature.
+
+    Parameters
+    ----------
+    degree : int
+        Even polynomial degree of at least eight, with degree + 1 initial nodes.
+    width : float, optional
+        Positive upper variance for Heston, strictly above v0, or a half-width
+        in the other factor coordinates. Omit for a family-specific estimate.
+    """
 
     degree: int = 80
     width: float | None = None
@@ -163,7 +184,8 @@ def chebyshev_transform(params: OneFactorParams, ttms: np.ndarray, phi_grid: np.
     Returns
     -------
     np.ndarray
-        Complex transforms (not logarithms), indexed by maturity and frequency.
+        Raw complex transforms with shape (len(ttms), len(phi_grid)).
+        At zero maturity or either phi = 0 or phi = -1 the value is one.
 
     Notes
     -----

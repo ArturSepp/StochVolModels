@@ -1,4 +1,13 @@
-"""Signed Ornstein–Uhlenbeck volatility with a leverage term that changes sign."""
+"""Signed Ornstein–Uhlenbeck (OU) volatility under the money-market measure.
+
+With time in years, ds = kappa (theta - s) dt + volvol dZ. The annualised
+return loading s can cross zero. On the real line use y = s - sigma0.
+The return variance is s² while the log-return covariance rate with y is
+rho volvol s. Taking the absolute value of s changes this covariance.
+
+SPEC imposes zero slope at both grid ends. With no diffusion the loading
+reverts exponentially, so integrate its square even if it changes sign.
+"""
 
 from __future__ import annotations
 
@@ -20,14 +29,37 @@ from .params import GaussianVolParams
 
 
 def validate(p: GaussianVolParams) -> None:
-    """Check the money-market pricing domain independently of grid resolution."""
+    """Check the pricing domain before building a grid.
+
+    Parameters
+    ----------
+    p : GaussianVolParams
+        Native parameters under the money-market measure.
+
+    Raises
+    ------
+    ValueError
+        For nonpositive kappa, negative noise, invalid correlation or nonfinite inputs.
+    """
     validate_noise(p.rho, p.volvol)
     positive(kappa=p.kappa)
     finite(sigma0=p.sigma0, theta=p.theta)
 
 
 def suggest_width(p: GaussianVolParams) -> float:
-    """Return the prototype half-width about the initial state for validated inputs."""
+    """Choose a starting domain for the transform.
+
+    Parameters
+    ----------
+    p : GaussianVolParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    float
+        Half-width in volatility units, allowing for mean reversion and eight
+        stationary standard deviations. A constant loading gives zero.
+    """
     return abs(p.sigma0 - p.theta) + 8 * p.volvol / np.sqrt(2 * p.kappa)
 
 
@@ -53,7 +85,20 @@ def factor_coefficients(p: GaussianVolParams, y: np.ndarray) -> FactorCoefficien
 
 
 def deterministic_variance(p: GaussianVolParams, times: np.ndarray) -> np.ndarray | None:
-    """Integrate the deterministic variance at each maturity, or return None for diffusion."""
+    """Integrate the zero-noise variance trajectory.
+
+    Parameters
+    ----------
+    p : GaussianVolParams
+        Native parameters under the money-market measure.
+    times : np.ndarray
+        Nonnegative maturities in years.
+
+    Returns
+    -------
+    np.ndarray or None
+        Cumulative squared loading per maturity, or None when volvol is positive.
+    """
     if p.volvol != 0:
         return None
     return integrate_variance(
@@ -62,7 +107,18 @@ def deterministic_variance(p: GaussianVolParams, times: np.ndarray) -> np.ndarra
 
 
 def stationary_moments(p: GaussianVolParams) -> VarianceMoments:
-    """Return stationary E[V] and E[V²] under the money-market dynamics."""
+    """Evaluate the stationary mean and second raw moment of variance.
+
+    Parameters
+    ----------
+    p : GaussianVolParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    VarianceMoments
+        E[s²] and E[s⁴] for a normal s with variance volvol² / (2 kappa).
+    """
     validate(p)
     v = p.volvol**2 / (2 * p.kappa)
     return VarianceMoments(p.theta**2 + v, p.theta**4 + 6 * p.theta**2 * v + 3 * v**2)

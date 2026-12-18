@@ -1,4 +1,15 @@
-"""Square-root variance with attainable zero and a linear upper boundary."""
+"""Heston square-root variance under the money-market measure.
+
+Time is in years. Both v0 and theta are annualised variances. In Heston
+(1993), the variance law in pricing parameters is
+dV = kappa (theta - V) dt + volvol sqrt(V) dZ. The return loading sqrt(V)
+gives log-return covariance rate rho volvol V with the factor.
+
+Use the variance level on [0, width]. At zero both diffusions vanish and
+the variance drift is kappa theta. The grid retains this limiting equation
+and continues linearly at the cap. Pricing allows zero initial variance and
+an attainable origin. The Feller condition is a separate diagnostic.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +30,18 @@ from .params import HestonParams
 
 
 def validate(p: HestonParams) -> None:
-    """Check the money-market pricing domain independently of grid resolution."""
+    """Check the pricing domain before building a grid.
+
+    Parameters
+    ----------
+    p : HestonParams
+        Native parameters under the money-market measure.
+
+    Raises
+    ------
+    ValueError
+        For negative variance, nonpositive kappa or theta, or invalid noise.
+    """
     validate_noise(p.rho, p.volvol)
     positive(kappa=p.kappa, theta=p.theta)
     finite(v0=p.v0)
@@ -28,7 +50,18 @@ def validate(p: HestonParams) -> None:
 
 
 def suggest_width(p: HestonParams) -> float:
-    """Return the prototype upper variance endpoint for validated inputs."""
+    """Choose a starting domain for the transform.
+
+    Parameters
+    ----------
+    p : HestonParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    float
+        Upper variance endpoint, strictly above the initial variance.
+    """
     return max(5 * p.v0, 5 * p.theta + 8 * p.volvol**2 / p.kappa)
 
 
@@ -40,7 +73,7 @@ def factor_coefficients(p: HestonParams, y: np.ndarray) -> FactorCoefficients:
     p : HestonParams
         Validated money-market parameters.
     y : np.ndarray
-        Variance nodes including the attainable origin.
+        Nonnegative variance nodes, including zero even when inaccessible.
 
     Returns
     -------
@@ -53,7 +86,20 @@ def factor_coefficients(p: HestonParams, y: np.ndarray) -> FactorCoefficients:
 
 
 def deterministic_variance(p: HestonParams, times: np.ndarray) -> np.ndarray | None:
-    """Integrate the deterministic variance at each maturity, or return None for diffusion."""
+    """Integrate the zero-noise variance trajectory.
+
+    Parameters
+    ----------
+    p : HestonParams
+        Native parameters under the money-market measure.
+    times : np.ndarray
+        Nonnegative maturities in years.
+
+    Returns
+    -------
+    np.ndarray or None
+        Integrated mean-reverting variance, or None for positive volvol.
+    """
     if p.volvol != 0:
         return None
     return integrate_variance(
@@ -62,7 +108,18 @@ def deterministic_variance(p: HestonParams, times: np.ndarray) -> np.ndarray | N
 
 
 def stationary_moments(p: HestonParams) -> VarianceMoments:
-    """Return stationary E[V] and E[V²] under the money-market dynamics."""
+    """Evaluate the stationary mean and second raw moment of variance.
+
+    Parameters
+    ----------
+    p : HestonParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    VarianceMoments
+        Mean theta and second moment theta (theta + volvol² / (2 kappa)).
+    """
     validate(p)
     return VarianceMoments(p.theta, p.theta * (p.theta + p.volvol**2 / (2 * p.kappa)))
 

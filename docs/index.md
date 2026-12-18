@@ -134,6 +134,8 @@ parameters to the implied volatilities of a market chain.
 
 ## Calibration
 
+- [One-factor stochastic volatility pricing and calibration](one_factor_sv.md) compares
+  seven models on one call and recovers Heston and LogSV parameters from synthetic smiles.
 - [Calibration to implied volatilities](calibration.md): the vega-weighted objective, free
   parameters, martingale constraints and engines, with objective profiles and a refit on the
   Bitcoin chain.
@@ -275,6 +277,7 @@ analytic_vs_monte_carlo
 :maxdepth: 1
 :caption: Calibration
 
+one_factor_sv
 calibration
 logsv_smile_fitter
 surface_diagnostics

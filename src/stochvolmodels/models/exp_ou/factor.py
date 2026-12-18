@@ -1,4 +1,14 @@
-"""Exponential Ornstein–Uhlenbeck volatility with a log-level target."""
+"""Exponential OU volatility under the money-market measure.
+
+For annualised volatility s > 0 and time in years, L = log(s) follows
+dL = kappa (m - L) dt + volvol dZ. Supply sigma0 in levels and m in log
+units. The grid coordinate is y = L - log(sigma0). The asset loading is
+sigma0 exp(y). SPEC uses zero slope at the two remote ends of the grid.
+
+For positive noise, pricing requires rho <= 0. This restriction concerns
+the asset martingale. The lognormal stationary moments follow from the
+Gaussian law of L. With zero noise L reverts deterministically to m.
+"""
 
 from __future__ import annotations
 
@@ -20,7 +30,18 @@ from .params import ExpOUParams
 
 
 def validate(p: ExpOUParams) -> None:
-    """Check the money-market pricing domain independently of grid resolution."""
+    """Check the pricing domain before building a grid.
+
+    Parameters
+    ----------
+    p : ExpOUParams
+        Native parameters under the money-market measure.
+
+    Raises
+    ------
+    ValueError
+        For invalid levels, rates or noise, or positive rho with positive volvol.
+    """
     validate_noise(p.rho, p.volvol)
     positive(kappa=p.kappa, sigma0=p.sigma0)
     finite(m=p.m)
@@ -29,7 +50,19 @@ def validate(p: ExpOUParams) -> None:
 
 
 def suggest_width(p: ExpOUParams) -> float:
-    """Return the prototype half-width about the initial state for validated inputs."""
+    """Choose a starting domain for the transform.
+
+    Parameters
+    ----------
+    p : ExpOUParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    float
+        Half-width in log units covering the target displacement plus eight
+        stationary standard deviations.
+    """
     return abs(np.log(p.sigma0) - p.m) + 8 * p.volvol / np.sqrt(2 * p.kappa)
 
 
@@ -54,7 +87,20 @@ def factor_coefficients(p: ExpOUParams, y: np.ndarray) -> FactorCoefficients:
 
 
 def deterministic_variance(p: ExpOUParams, times: np.ndarray) -> np.ndarray | None:
-    """Integrate the deterministic variance at each maturity, or return None for diffusion."""
+    """Integrate the zero-noise variance trajectory.
+
+    Parameters
+    ----------
+    p : ExpOUParams
+        Native parameters under the money-market measure.
+    times : np.ndarray
+        Nonnegative maturities in years.
+
+    Returns
+    -------
+    np.ndarray or None
+        Integral of exp(2 L) by maturity, or None when volvol is positive.
+    """
     if p.volvol != 0:
         return None
     return integrate_variance(
@@ -63,7 +109,18 @@ def deterministic_variance(p: ExpOUParams, times: np.ndarray) -> np.ndarray | No
 
 
 def stationary_moments(p: ExpOUParams) -> VarianceMoments:
-    """Return stationary E[V] and E[V²] under the money-market dynamics."""
+    """Evaluate the stationary mean and second raw moment of variance.
+
+    Parameters
+    ----------
+    p : ExpOUParams
+        Native parameters under the money-market measure.
+
+    Returns
+    -------
+    VarianceMoments
+        E[exp(2 L)] and E[exp(4 L)] with stationary mean log volatility m.
+    """
     validate(p)
     v = p.volvol**2 / (2 * p.kappa)
     with np.errstate(over="raise"):

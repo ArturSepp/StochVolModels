@@ -1,12 +1,27 @@
 # stochvolmodels.data
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../CITATION.cff).
 
 Represent market observations, simulated states and densities. Use the bundled sample chains for offline examples. Provider loaders read separately installed or locally configured data.
 
 [Parent package guide](../README.md).
+
+## From quotes to a pricing request
+
+An `OptionChain` groups strikes and call/put codes by expiry. Supply one forward and
+discount factor per expiry, times in years and annualised implied volatilities as
+decimals. Keep strike order aligned with option types and the bid and ask arrays.
+`chain.get_slice(id)` extracts one maturity. Use `OptionChain.get_uniform_chain()` for
+a synthetic flat smile when testing an engine.
+
+A [ModelPaths](model_paths.py) instance preserves individual observations and path
+states. A [density state](density.py) represents a distribution on a grid. Use paths
+if the payoff needs the history. When adding a loader, verify the quote convention
+and identifiers on a small fixture before calling a [pricer](../pricers/README.md).
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

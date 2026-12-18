@@ -1,12 +1,26 @@
 # stochvolmodels.models.tgarch
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../../CITATION.cff).
 
 Specify threshold-GARCH parameters and simulate volatility and log returns for the pathwise model.
 
 [Parent package guide](../README.md).
+
+## Simulate a discrete volatility recursion
+
+`TgarchParams` describes a threshold response to shocks. The step size is
+part of the discrete model. Record the observation frequency and the chosen
+`TgarchMeasure` when comparing scenarios. `derive_tgarch_limit_params`
+provides a separate continuous-limit calculation.
+
+`TgarchModel.simulate_paths` retains the initial and terminal observations.
+Use the terminal value for a European payoff. Intermediate barrier crossings
+cannot be reconstructed from those two observations. Check the effect of
+opposite shock signs at the same magnitude when changing the recursion.
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

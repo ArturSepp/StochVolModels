@@ -125,12 +125,14 @@ capability adapter. Rough parameters and numerical controls are lazy exports fro
 `models.rough_logsv`; the concrete `RoughLogSVPricer` stays in `pricers.rough_logsv_pricer`.
 Package-root names retain their existing lazy mappings and compatibility surface.
 
-Substantial models are organized by family. Each package initializer exposes model and
-parameter definitions lazily; `params.py` owns parameterization and `model.py` implements
-capabilities where a model adapter exists. Model-specific moments, transforms, simulation,
-equilibrium calculations and coefficient adapters live beside those definitions. Small cohesive
-models remain single modules. Reusable discretization and linear algebra stay in `pde_solvers/`
-and existing utilities.
+`stochvolmodels.models` defines the model protocols. The shared `ModelParams`
+dataclass lives in `stochvolmodels.models.base`. Each one-factor family defines
+its native parameter class in `params.py` and exposes it through the family
+package. For example, `stochvolmodels.models.exp_ou.ExpOUParams` is the same
+class as `stochvolmodels.models.exp_ou.params.ExpOUParams`. Importing parameters
+leaves the simulation kernels unloaded. Model-specific transforms, moments,
+paths and coefficient providers stay with the family. Reusable grid operators
+live in `pde_solvers/`.
 
 For LogSV, `models.logsv.moments` owns volatility moments and expected quadratic variance;
 `fitters.logsv_backbone` owns calibration to variance-swap quotes. Existing `LogSvParams`
@@ -141,7 +143,7 @@ to family modules, preserving their signatures and state updates. Import PDE coe
 | Layer | Canonical modules | Responsibility |
 |---|---|---|
 | Numerical solvers | `pde_solvers/` | Generic grids, theta/ADI evolution, jump operators, boundaries and diagnostics |
-| Models | `models/base.py`, `heston/`, `logsv/`, `rough_logsv/`, `regime_logsv/`, `tgarch/`, `hawkes_jd/`, `tdist/`, `gmm.py` | Parameters, model-specific transforms, terminal laws, moments and simulation |
+| Models | `models/base.py`, `models/__init__.py`, `models/one_factor.py`, `heston/`, `logsv/`, `rough_logsv/`, `regime_logsv/`, `tgarch/`, `hawkes_jd/`, `tdist/`, `gmm/` | Parameters, model-specific transforms, terminal laws, moments and simulation |
 | Coefficient adapters | `models/lsv/local_vol.py`, `models/logsv/coefficients.py`, `models/lsv/` | Local volatility, leverage, PDE coefficients and propagation under a supplied model |
 | Products and valuation | `products/`, `valuation.py` | Contract payoffs, path estimators and density integration |
 | Pricers | `pricers/model_pricer.py` and concrete pricer modules | Option-chain pricing, implied volatilities and existing calibration/plot entry points |
@@ -688,9 +690,12 @@ Ruff rejects `math` and `cmath` imports by default; explicit import-line excepti
 
 ### One-factor volatility families
 
-The provisional `stochvolmodels.models.one_factor` registry selects the local generator
-by parameter class. Use annualised decimal volatilities and time in years. Each family
-exposes its own parameters. The [API reference](api.md#parameter-maps) lists the fields.
+The [one-factor tutorial](one_factor_sv.md) follows signed Gaussian volatility
+from its generator to a price and checks two calibrations against independent methods.
+
+The provisional `stochvolmodels.models.one_factor` registry selects the local generator and the
+corresponding simulation factory by parameter class. Use annualised decimal volatilities and
+time in years. Each family exposes its own parameters. The [API reference](api.md#parameter-maps) lists the fields.
 
 | Import below `stochvolmodels.models` | Parameter class | Factor dynamics |
 |---|---|---|

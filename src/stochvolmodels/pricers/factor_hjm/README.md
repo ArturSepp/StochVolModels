@@ -1,12 +1,26 @@
 # stochvolmodels.pricers.factor_hjm
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../../CITATION.cff).
 
 Experimental factor HJM rate curves, affine expansions and Monte Carlo. The swaption and futures-option chain adapters quote annual normal implied volatility. Consult the rates guide for display in basis points.
 
 [Parent package guide](../README.md).
+
+## Match the rate instrument and measure
+
+The experimental rate engine uses a factor basis and a volatility process
+to represent term-structure changes. Choose the curve and basis, then build
+the swaption or futures-option chain with its expiry and underlying schedule.
+Use `RateLogSVPricer` for swaptions and `RateFutLogSVPricer` for futures options.
+
+Compare annualised normal implied volatilities on the same rate scale.
+Check the annuity or futures settlement convention and convexity adjustment
+before comparing the expansion with simulation. A rate expressed in percent
+must be converted consistently with strikes and normal volatility.
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

@@ -1,15 +1,36 @@
-"""European estimators over coupled one-factor blocks under the money-market measure."""
+"""Monte Carlo estimators for European calls and puts under Q_MMA.
 
+Normalise the strike by the forward F. For k = K/F, let A denote the
+conditional expectation of min(exp(X), k), where X is the log forward
+return. The capped call and put amounts are 1 - A and k - A in forward
+units, following Sepp and Rakhmonov (2023), Eq. (5.4). The uncapped
+conditional call substitutes the conditional mean of exp(X) for one.
+The direct estimator evaluates the realised payoff on each path.
+
+Multiply by the discount factor times F before reduction. Antithetic
+partners form a single independent observation. Coupled extrapolation
+combines group means before estimating the standard error. This error
+excludes time discretisation bias. Quotes share the same path draws.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
 from dataclasses import replace
+from typing import TYPE_CHECKING
 import warnings
 
 import numpy as np
 from numba.typed import List
 
 from stochvolmodels.models.heston.params import HestonParams
-from stochvolmodels.models.one_factor import OneFactorPathModel
+from stochvolmodels.models.one_factor import OneFactorParams, OneFactorPathModel
 from stochvolmodels.utils.mc_payoffs import _conditional_amounts
 from stochvolmodels.valuation import reduce_discounted_mc
+
+if TYPE_CHECKING:
+    from stochvolmodels.data.option_chain import OptionChain
+    from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig
 
 
 def _amounts(snapshot, k, call, conditional, capped):
@@ -59,9 +80,52 @@ def _reduce(plans, rows, conditional, capped):
     return estimates
 
 
-def price_chain(chain, params, config, block_size, level, estimator, capped, richardson,
-                diagnostics, validate_quotes):
-    """Validate the complete request before drawing. Resolve repeated expiry times once."""
+def price_chain(
+    chain: OptionChain, params: OneFactorParams, config: LSVMonteCarloConfig,
+    block_size: int, level: int, estimator: str, capped: bool, richardson: bool,
+    diagnostics: dict | None,
+    validate_quotes: Callable[
+        [float, float, np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]
+    ],
+) -> tuple[List[np.ndarray], List[np.ndarray]]:
+    """Stream blocks through all distinct expiries and preserve input quote order.
+
+    Parameters
+    ----------
+    chain : OptionChain
+        European calls and puts, with times in years and positive forwards and discounts.
+    params : OneFactorParams
+        Native model parameters under the money-market measure.
+    config : LSVMonteCarloConfig
+        Sampling settings with at least two independent groups.
+    block_size : int
+        Maximum independent groups in a block.
+    level : int
+        Number of bisections per base step, from zero to eight.
+    estimator : str
+        Use conditional integration or direct sampling via "conditional" or "direct".
+    capped : bool
+        Apply the forward control to conditional calls. Ignored for direct paths.
+    richardson : bool
+        Use twice the fine estimate minus the coarse one. Requires conditional
+        sampling, a non-Heston family and level below eight.
+    diagnostics : dict or None
+        Optional destination for grid, group and noninvertible quote details.
+    validate_quotes : callable
+        Check a forward, discount, strikes and option types and return the two arrays.
+
+    Returns
+    -------
+    tuple of lists
+        Discounted prices and group standard errors in the same currency.
+        Each list contains one vector per input expiry.
+
+    Warns
+    -----
+    RuntimeWarning
+        A positive-maturity premium falls outside the open Black bounds.
+        The estimate is returned unchanged.
+    """
     if estimator not in ("conditional", "direct"):
         raise ValueError("expected conditional or direct estimator")
     if type(capped) is not bool or type(richardson) is not bool:

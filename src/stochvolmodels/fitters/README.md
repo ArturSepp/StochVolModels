@@ -1,6 +1,6 @@
 # stochvolmodels.fitters
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-11-24](https://github.com/ArturSepp/StochVolModels/commit/eeada927e0400ab07ee3858c1e5c054e9fa0e9e4)*
 
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels). Software citation [CITATION.cff](../../../CITATION.cff).
 
@@ -9,6 +9,23 @@ Estimate parameters from market quotes, infer local volatility or leverage, and 
 [Parent package guide](../README.md).
 
 - [adapters](adapters/README.md) — Convert native quotes or optional OptionChainAnalytics observations into aligned calibration and diagnostic inputs.
+
+## Choose the calibration problem
+
+- For a fast approximation to one expiry, start with [LogSV smile analytics](logsv_smile.py).
+  For a joint fit to several expiries, use [OneFactorSVPricer.fit_chain](../pricers/one_factor_sv.py).
+- For a local volatility surface, check the strike and calendar properties of the
+  input prices with [surface checks](surface_checks.py) before taking derivatives
+  with `DupireRecoverer`. Inspect the repair policy and density near the wings.
+- For local stochastic volatility, `LSVMarketPipeline` combines quote selection,
+  calibration and acceptance checks. Inspect the fitted prices and residuals as
+  well as the optimiser status.
+
+Keep quote selection separate from model parameters. Use [adapters](adapters/README.md)
+to align observations and `diagnose_fit` to trace a large residual to its expiry
+and strike. Compare models on identical retained quotes and weights.
+
+## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 

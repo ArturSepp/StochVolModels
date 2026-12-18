@@ -8,6 +8,29 @@ Regression tests and fixtures for the installed package and checkout workflows. 
 
 [Parent package guide](../README.md).
 
+## Choose a test for a contribution
+
+Run these commands from the source checkout with the project environment.
+They use the packaged tests and synthetic inputs.
+
+```console
+python -m pytest src/stochvolmodels/tests/test_one_factor_sv_factors.py
+python -m pytest src/stochvolmodels/tests/test_one_factor_mc_prices.py
+python -m pytest src/stochvolmodels/tests/test_robust_sv_mc_replication.py
+python scripts/check_package_guides.py
+```
+
+For a new model, test a limiting case and an independent price. For a new
+simulation scheme, fix the seed, test changes in the time grid and use one
+observation per independent group for standard errors. For a new data adapter,
+test the alignment of strikes, quotes, discounts and dates.
+
+Mark tests that require repository files with `repository_only` and check
+availability before importing paper code. Add the module and its evidence
+to the table below. Keep local market snapshots and generated outputs outside Git.
+
+## Module reference
+
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
 
 | Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |
@@ -169,7 +192,7 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | [`_chebyshev_references.py`](_chebyshev_references.py) | Supply independent benchmark calculations for the Chebyshev tests. | [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.garch_diffusion`](../models/garch_diffusion/__init__.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.model`](../models/heston/model.py), [`models.heston.params`](../models/heston/params.py), [`models.logsv.params`](../models/logsv/params.py), [`models.three_halves`](../models/three_halves/__init__.py) | [test_chebyshev_pricer.py](test_chebyshev_pricer.py) | — |
 | [`_one_factor_mc_cases.py`](_one_factor_mc_cases.py) | Store fixed legacy draws, paths and analytical or PDE reference IVs for two contracts. | [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.garch_diffusion`](../models/garch_diffusion/__init__.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.params`](../models/heston/params.py), [`models.logsv.params`](../models/logsv/params.py), [`models.one_factor`](../models/one_factor.py), [`models.three_halves`](../models/three_halves/__init__.py) | [test_one_factor_mc_baseline.py](test_one_factor_mc_baseline.py) | — |
 | [`test_chebyshev_pricer.py`](test_chebyshev_pricer.py) | Check transform pricing, deterministic limits and numerical convergence against reference values. | [`data.option_chain`](../data/option_chain.py), [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.garch_diffusion`](../models/garch_diffusion/__init__.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.params`](../models/heston/params.py), [`models.logsv.params`](../models/logsv/params.py), [`models.three_halves`](../models/three_halves/__init__.py), [`pricers.chebyshev_pricer`](../pricers/chebyshev_pricer.py), [`pricers.one_factor_sv`](../pricers/one_factor_sv.py), [`tests._chebyshev_references`](_chebyshev_references.py), [`utils.config`](../utils/config.py) | [test_chebyshev_pricer.py](test_chebyshev_pricer.py) | `pytest` |
-| [`test_one_factor_sv_factors.py`](test_one_factor_sv_factors.py) | Check coordinate conventions, covariance, grid widths, limits, stationary moments and the LogSV change of variable. | [`models._factor`](../models/_factor.py), [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.garch_diffusion`](../models/garch_diffusion/__init__.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.params`](../models/heston/params.py), [`models.logsv`](../models/logsv/__init__.py), [`models.logsv.coefficients`](../models/logsv/coefficients.py), [`models.logsv.params`](../models/logsv/params.py), [`models.one_factor`](../models/one_factor.py), [`models.three_halves`](../models/three_halves/__init__.py), [`pde_solvers`](../pde_solvers/__init__.py), [`pricers.chebyshev_pricer`](../pricers/chebyshev_pricer.py) | [test_one_factor_sv_factors.py](test_one_factor_sv_factors.py) | `pytest` |
+| [`test_one_factor_sv_factors.py`](test_one_factor_sv_factors.py) | Check coordinate conventions, covariance, grid widths, limits, stationary moments and the LogSV change of variable. | [`models._factor`](../models/_factor.py), [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.garch_diffusion`](../models/garch_diffusion/__init__.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.params`](../models/heston/params.py), [`models.logsv`](../models/logsv/__init__.py), [`models.logsv.coefficients`](../models/logsv/coefficients.py), [`models.logsv.params`](../models/logsv/params.py), [`models.one_factor`](../models/one_factor.py), [`models.three_halves`](../models/three_halves/__init__.py), [`pde_solvers`](../pde_solvers/__init__.py), [`pricers.chebyshev_pricer`](../pricers/chebyshev_pricer.py)<br>Lazy [`models.base`](../models/base.py), [`pricers.model_pricer`](../pricers/model_pricer.py) | [test_one_factor_sv_factors.py](test_one_factor_sv_factors.py) | `pytest` |
 | [`test_one_factor_mc_baseline.py`](test_one_factor_mc_baseline.py) | Replay historical Heston and LogSV state arrays and check seven models against independent IVs. | [`models.heston`](../models/heston/__init__.py), [`models.heston.kernels`](../models/heston/kernels.py), [`models.logsv`](../models/logsv/__init__.py), [`models.logsv.params`](../models/logsv/params.py), [`models.logsv.simulation`](../models/logsv/simulation.py), [`pricers.one_factor_sv`](../pricers/one_factor_sv.py), [`tests._one_factor_mc_cases`](_one_factor_mc_cases.py) | [test_one_factor_mc_baseline.py](test_one_factor_mc_baseline.py) | `pytest` |
 | [`test_one_factor_mc_driver.py`](test_one_factor_mc_driver.py) | Verify stream ordering, group IDs, coupling, storage and QE-M branch moments. | [`models`](../models/__init__.py), [`models._simulation`](../models/_simulation.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston`](../models/heston/__init__.py), [`models.heston.kernels`](../models/heston/kernels.py), [`models.heston.simulation`](../models/heston/simulation.py), [`models.lsv.simulation`](../models/lsv/simulation.py), [`models.one_factor`](../models/one_factor.py), [`tests._one_factor_mc_cases`](_one_factor_mc_cases.py), [`valuation`](../valuation.py) | [test_one_factor_mc_driver.py](test_one_factor_mc_driver.py) | `pytest` |
 | [`test_one_factor_mc_ou.py`](test_one_factor_mc_ou.py) | Check the signed and exponential OU transitions by quadrature, deterministic limits and sampled moments. | [`models._simulation`](../models/_simulation.py), [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.exp_ou.simulation`](../models/exp_ou/simulation.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.gaussian_vol.simulation`](../models/gaussian_vol/simulation.py), [`models.heston`](../models/heston/__init__.py), [`models.lsv.simulation`](../models/lsv/simulation.py), [`models.one_factor`](../models/one_factor.py), [`tests._one_factor_mc_cases`](_one_factor_mc_cases.py), [`valuation`](../valuation.py) | [test_one_factor_mc_ou.py](test_one_factor_mc_ou.py) | `pytest` |

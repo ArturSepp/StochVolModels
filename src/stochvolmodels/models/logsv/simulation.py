@@ -1,15 +1,26 @@
-"""LogSV terminal-state propagation and reproducible chain random tapes.
+"""LogSV simulation with two distinct time discretisations.
 
-The existing Euler volatility update, supplied-normal convention and quadratic
-variance accumulation are preserved. Chain tapes use a local RandomState and
-retain the observation partition and W0-before-W1 draw ordering.
+For one-factor money-market paths, dynamics uses an implicit drift step in
+log volatility with total noise hypot(beta, volvol). The return shock has
+correlation beta divided by this total when positive. The variance area
+uses trapezoidal endpoints or the deterministic integral at zero noise.
+Refine time with common draws to distinguish bias from sampling error.
+
+The legacy terminal simulator uses the explicit log-volatility scheme of
+Sepp and Rakhmonov (2023), Eq. (3.59). Its chain generator draws standard
+normals in W0 then W1 order for each time interval. The terminal kernel
+scales these normals by the square root of the step in years.
 """
 
-from typing import Tuple, Optional
+from typing import TYPE_CHECKING, Tuple, Optional
 import numpy as np
 from numba import njit
 from numba.typed import List
 from stochvolmodels.utils.funcs import set_time_grid
+
+if TYPE_CHECKING:
+    from stochvolmodels.models._simulation import Dynamics
+    from .params import LogSvParams
 
 
 @njit(cache=False, fastmath=False)
@@ -32,7 +43,7 @@ def simulate_logsv_x_vol_terminal(
     dt: Optional[float] = None,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    simulate terminal log-return, volatility and quadratic variance.
+    Simulate terminal log return, volatility and integrated variance.
 
     Implements the discretization of Corollary 3.5, Eq. (3.59): the log-price
     X_t of Eq. (3.16), the log-volatility L_t of Eq. (3.55) and the quadratic
@@ -45,7 +56,7 @@ def simulate_logsv_x_vol_terminal(
     ttm : float
         Horizon in years.
     x0, sigma0, qvar0 : np.ndarray
-        Initial values, either scalars broadcast to nb_path or full path vectors,
+        Initial values, either length-one arrays or full path vectors,
         so that a chain can be simulated maturity by maturity from the previous
         terminal state.
     theta, kappa1, kappa2, beta, volvol : float
@@ -59,8 +70,8 @@ def simulate_logsv_x_vol_terminal(
     nb_steps_per_year : int, default 360
         Steps per year.
     W0, W1 : Optional[np.ndarray], default None
-        Pre-drawn scaled Brownian increments. Supplying them fixes the randoms
-        across calibration iterations.
+        Independent standard normals of shape (steps, nb_path). Supply
+        both with dt or omit both. The kernel multiplies each by sqrt(dt).
     dt : Optional[float], default None
         Step size matching W0 and W1 when those are supplied.
 
@@ -126,12 +137,26 @@ def simulate_logsv_x_vol_terminal(
 
 def get_randoms_for_chain_valuation(
     ttms: np.ndarray, nb_path: int = 100000, nb_steps_per_year: int = 360, seed: int = 10
-) -> Tuple[List[np.ndarray], List[np.ndarray], List[np.ndarray]]:
-    """
-    Draw fixed random normals for Monte Carlo chain valuation.
+) -> Tuple[List[np.ndarray], List[np.ndarray], List[float]]:
+    """Draw standard normals for repeatable chain revaluation with a local RandomState.
 
-    A local legacy NumPy generator owns the seed, so repeated calls replay the
-    same arrays without mutating NumPy's process-global random state.
+    Parameters
+    ----------
+    ttms : np.ndarray
+        Increasing maturities in years. Each interval starts at the previous expiry.
+    nb_path : int
+        Number of simulated paths.
+    nb_steps_per_year : int
+        Base frequency used separately on each interval.
+    seed : int
+        Local seed. The global NumPy generator is unchanged.
+
+    Returns
+    -------
+    tuple of three lists
+        Return and residual standard normal matrices, each shaped (steps, paths),
+        and the scalar time step in years for each interval. Pass corresponding
+        entries directly to simulate_logsv_x_vol_terminal without pre-scaling.
     """
     rng = np.random.RandomState(seed)
     W0s = List()
@@ -148,11 +173,18 @@ def get_randoms_for_chain_valuation(
     return W0s, W1s, dts
 
 
-def dynamics(p):
-    """Bind Sepp and Rakhmonov (2023), Eq. (3.12), to the implicit log-volatility step.
+def dynamics(p: "LogSvParams") -> "Dynamics":
+    """Bind the family transition for the shared Monte Carlo driver.
 
-    The factor innovation combines the price and residual Brownian shocks.
-    The existing explicit terminal kernel retains its separate random tape.
+    Parameters
+    ----------
+    p : LogSvParams
+        Validated money-market parameters with time measured in years.
+
+    Returns
+    -------
+    Dynamics
+        Implicit log-volatility step for Eq. (3.12) with no rough-kernel inputs.
     """
     from stochvolmodels.models._simulation import log_dynamics
     from stochvolmodels.models.logsv.factor import deterministic_variance

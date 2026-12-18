@@ -46,6 +46,12 @@
       "status": "review",
       "example": "examples/docs/analytic_vs_monte_carlo.py"
     },
+    "docs/one_factor_sv.md": {
+      "id": "M16",
+      "form": "methodology",
+      "status": "review",
+      "example": "examples/docs/one_factor_sv.py"
+    },
     "docs/calibration.md": {
       "id": "M10",
       "form": "methodology",
@@ -497,11 +503,11 @@
       "replication": "Conditional barrier valuation using generated paths. The local author manuscript and archived figures have separate provenance."
     },
     "robust_sv_local_2026": {
-      "title": "What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and Cross-Asset Applications",
+      "title": "What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and a Common Pricing Method",
       "authors": "Sepp, A. and Rakhmonov, P.",
       "year": "2026",
-      "version_date": "2026-11-17",
-      "status": "Local author revision of SSRN 4647027. Manuscript and empirical exhibit inputs are held in the research checkout.",
+      "version_date": "2026-12-17",
+      "status": "Author manuscript revising SSRN 4647027. The 38-surface study requires separate market inputs.",
       "entry_point": "papers/robust_volatility_models_2026/replication/stage_manuscript.py",
       "replication": "Local exhibit staging. Empirical workflows depend on licensed and private inputs."
     }
