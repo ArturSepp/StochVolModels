@@ -1,0 +1,166 @@
+%% authorship-bars.sty — draft-time seam record for AI-assisted manuscripts
+%%
+%% Marks each block of a draft with a coloured, labelled bar in the left margin:
+%%   \begin{humantext}   ... \end{humantext}     green,  "Human"
+%%   \begin{aitext}      ... \end{aitext}        blue,   "AI"
+%%   \begin{humanaitext} ... \end{humanaitext}   orange, "Human+AI"
+%% The body stays in the normal page flow (footnotes work; text width unchanged);
+%% only the margin decoration is overlaid at shipout. Two LaTeX runs resolve positions.
+%%
+%% Purpose in the quant-publications house rules (v2.9, Seam protocol): generated
+%% blocks are returned inside aitext so the copyedit pass can read the two sentences
+%% either side of every join. The bars are stripped before submission with
+%%   \usepackage[off]{authorship-bars}
+%% which turns the three environments into plain paragraph breaks and loads nothing else.
+%% This is a drafting record, not an AI-use disclosure.
+%%
+%% Implementation: the margin-bar mechanism is by Giuseppe Paleologo (his newcommands.tex,
+%% "Paragraph authorship bars", 2026), lifted verbatim with his gappy@ internal names kept
+%% for traceability. Wrapper, [off] option and this header added 2026-11-01.
+%% Requires: tcolorbox (skins, breakable), zref-savepos, zref-abspage, tikzpagenodes,
+%% and a LaTeX kernel with \AddToHook (2020-10-01 or later).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{authorship-bars}[2026/11/01 v1.0 draft-time authorship margin bars]
+
+\newif\ifauthorshipbars@off
+\DeclareOption{off}{\authorshipbars@offtrue}
+\DeclareOption{on}{\authorshipbars@offfalse}
+\ProcessOptions\relax
+
+\ifauthorshipbars@off
+  % Submission mode: the environments survive in the source and do nothing visible.
+  % Stop reading here so the tcolorbox-dependent code below is never scanned.
+  \newenvironment{humantext}[1][]{\par\ignorespaces}{\par\ignorespacesafterend}
+  \newenvironment{aitext}[1][]{\par\ignorespaces}{\par\ignorespacesafterend}
+  \newenvironment{humanaitext}[1][]{\par\ignorespaces}{\par\ignorespacesafterend}
+  \expandafter\endinput
+\fi
+\RequirePackage{xcolor}
+\RequirePackage{tcolorbox}
+% Paragraph authorship bars: Human, AI, and Human+AI labels in the left margin.
+% Usage: \begin{humantext} ... \end{humantext}
+%        \begin{aitext}    ... \end{aitext}
+%        \begin{humanaitext} ... \end{humanaitext}
+% The body may contain multiple paragraphs, displayed mathematics, or lists.
+% Keep the body in the normal page flow: a minipage/tcolorbox would trap
+% footnotes and move them to the end of the block. Only the margin decoration
+% is overlaid at shipout, so ordinary \footnote works on the reference page.
+% Two LaTeX runs resolve the positions, including repeated labels across pages.
+% Text keeps its normal width; no page geometry changes are needed.
+% Optional tcolorbox text/spacing keys remain available (fontupper, coltext,
+% before skip, after skip, before upper, after upper); box geometry/capture
+% keys are inapplicable because these environments no longer enclose a box.
+% Redefine the three BarColor colors after loading to customize the bars.
+\ifdefined\gappyParagraphBarsLoaded
+\else
+\newcommand{\gappyParagraphBarsLoaded}{}
+\tcbuselibrary{skins,breakable}
+\RequirePackage{zref-savepos}
+\RequirePackage{zref-abspage}
+\RequirePackage{tikzpagenodes}
+\definecolor{HumanBarColor}{HTML}{79CD76}
+\definecolor{AIBarColor}{HTML}{70B2FF}
+\definecolor{humanAIBarColor}{HTML}{D38730}
+\tcbset{authorship paragraph/.style 2 args={
+  enhanced,blanker,breakable,parbox=false,
+  left=8pt,grow to left by=8pt,
+  before skip=\medskipamount,after skip=\medskipamount,
+  borderline west={1.2pt}{0pt}{#1},
+  overlay={\node[rotate=90,anchor=south east,inner sep=0pt,
+    font=\sffamily\scriptsize\bfseries,text=#1]
+    at ([xshift=-3pt]frame.north west) {#2};}
+}}
+\makeatletter
+\zref@addprop{savepos}{abspage}
+\newcounter{gappyAuthorshipBlock}
+\newcommand*{\gappy@authorship@records}{}
+\newdimen\gappy@authorship@footheight
+% On continuation pages, end the decoration above the ordinary footnote area.
+\AddToHook{cmd/@makecol/before}[gappy/authorship]{%
+  \global\gappy@authorship@footheight=0pt
+  \ifvoid\footins\else
+    \global\gappy@authorship@footheight=\dimexpr
+      \ht\footins+\dp\footins+\skip\footins\relax
+  \fi
+}
+\newcommand*{\gappy@authorship@draw}[3]{%
+  \edef\gappy@first{\zref@extractdefault{gappy-author-#1-start}{abspage}{0}}%
+  \edef\gappy@last{\zref@extractdefault{gappy-author-#1-end}{abspage}{0}}%
+  \ifnum\gappy@first>0
+    \ifnum\gappy@first>\value{abspage}\else
+      \ifnum\gappy@last<\value{abspage}\else
+        \begin{tikzpicture}[remember picture,overlay]
+          \coordinate (gappy-top) at (current page text area.north west);
+          \coordinate (gappy-bottom) at
+            ([yshift=\gappy@authorship@footheight]current page text area.south west);
+          \ifnum\gappy@first=\value{abspage}
+            \coordinate (gappy-start) at
+              ([yshift={\zposy{gappy-author-#1-start}sp+\ht\strutbox}]
+                current page.south west);
+            \coordinate (gappy-top) at (gappy-top |- gappy-start);
+          \fi
+          \ifnum\gappy@last=\value{abspage}
+            \coordinate (gappy-end) at
+              ([yshift={\zposy{gappy-author-#1-end}sp-\dp\strutbox}]
+                current page.south west);
+            \coordinate (gappy-bottom) at (gappy-bottom |- gappy-end);
+          \fi
+          \draw[draw=#2,line width=1.2pt]
+            ([xshift=-8pt]gappy-top) -- ([xshift=-8pt]gappy-bottom);
+          \node[rotate=90,anchor=south east,inner sep=0pt,
+            font=\sffamily\scriptsize\bfseries,text=#2]
+            at ([xshift=-11pt]gappy-top) {#3};
+        \end{tikzpicture}%
+      \fi
+    \fi
+  \fi
+}
+\AddToHook{shipout/foreground}[gappy/authorship]{\gappy@authorship@records}
+\newcommand*{\gappy@authorship@begin}[3]{%
+  \par
+  \stepcounter{gappyAuthorshipBlock}%
+  \edef\gappy@authorship@id{\arabic{gappyAuthorshipBlock}}%
+  \begingroup
+    \edef\gappy@record{\endgroup
+      \noexpand\g@addto@macro\noexpand\gappy@authorship@records{%
+        \noexpand\gappy@authorship@draw{\gappy@authorship@id}{#1}{#2}}}%
+  \gappy@record
+  % Resolve text/spacing options privately. In particular, blanker, the west
+  % borderline, and the AI/Human overlay must not reach nested callout boxes.
+  \begingroup
+    \tcbset{authorship paragraph={#1}{#2},#3}%
+    \extractcolorspec{tcbcolupper}\gappy@authorship@colorspec
+    \edef\gappy@authorship@restore{\endgroup
+      \noexpand\definecolor{gappyAuthorText\gappy@authorship@id}\gappy@authorship@colorspec
+      \def\noexpand\gappy@authorship@beforebox{\unexpanded\expandafter{\kvtcb@beforebox}}%
+      \def\noexpand\gappy@authorship@afterbox{\unexpanded\expandafter{\kvtcb@afterbox}}%
+      \def\noexpand\gappy@authorship@fontupper{\unexpanded\expandafter{\kvtcb@fontupper}}%
+      \def\noexpand\gappy@authorship@beforeupper{\unexpanded\expandafter{\kvtcb@before@upper}}%
+      \def\noexpand\gappy@authorship@afterupper{\unexpanded\expandafter{\kvtcb@after@upper}}%
+    }%
+  \gappy@authorship@restore
+  \let\iftcb@minipage\iffalse
+  \let\tcb@parfillskip@check\relax
+  \gappy@authorship@beforebox
+  \zsavepos{gappy-author-\gappy@authorship@id-start}%
+  \color{gappyAuthorText\gappy@authorship@id}%
+  \gappy@authorship@fontupper\gappy@authorship@beforeupper
+  \ignorespaces
+}
+\newcommand*{\gappy@authorship@end}{%
+  \ifhmode\unskip\fi
+  \gappy@authorship@afterupper
+  \zsavepos{gappy-author-\gappy@authorship@id-end}%
+  \par
+  \gappy@authorship@afterbox
+  \ignorespacesafterend
+}
+\newenvironment{humantext}[1][]{%
+  \gappy@authorship@begin{HumanBarColor}{Human}{#1}}{\gappy@authorship@end}
+\newenvironment{aitext}[1][]{%
+  \gappy@authorship@begin{AIBarColor}{AI}{#1}}{\gappy@authorship@end}
+\newenvironment{humanaitext}[1][]{%
+  \gappy@authorship@begin{humanAIBarColor}{Human+AI}{#1}}{\gappy@authorship@end}
+\makeatother
+\fi
+\endinput
