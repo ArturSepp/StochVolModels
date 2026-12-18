@@ -12,12 +12,63 @@ indices across assets, calibrates seven models including Heston and lognormal
 stochastic volatility (LogSV), and examines how the choice of spot volatility
 affects the inferred volatility risk premium.
 
+This directory accompanies the **17 December 2026 manuscript**. For the
+earlier [SSRN version](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027),
+see the [recorded-parameter case study](../../docs/app_robust_volatility_models.md)
+and the [original scripts](https://github.com/ArturSepp/StochVolModels/tree/588193611f4fbf5595d60b198e34cb5c24826f8a/papers/volatility_models).
+
 ## Layout
 
 | Directory | Contents |
 |---|---|
 | [paper](paper/) | Manuscript [PDF](paper/robust_volatility_models.pdf), [LaTeX source](paper/robust_volatility_models.tex), and figures |
 | [replication](replication/) | Scripts for the empirical analysis, option calibration, and manuscript exhibits |
+
+## Seven supported models
+
+The [one-factor pricer](../../src/stochvolmodels/pricers/one_factor_sv.py)
+supports European calls and puts under the money-market measure for all seven
+specifications. Each model has Chebyshev pricing, bounded calibration and Monte
+Carlo simulation. The links below explain the state, parameter units and domain
+checks for each family.
+
+| Model | Native parameters and state | Monte Carlo step for the state | Additional transform |
+|---|---|---|---|
+| [Heston](../../src/stochvolmodels/models/heston/README.md) | `HestonParams`, square-root variance diffusion with long-run variance `theta` | Quadratic exponential with martingale correction (QE-M) | `EXACT_TRANSFORM` |
+| [Gaussian volatility](../../src/stochvolmodels/models/gaussian_vol/README.md) | `GaussianVolParams`, signed volatility with additive noise | Exact Ornstein–Uhlenbeck (OU) transition | — |
+| [Exponential OU](../../src/stochvolmodels/models/exp_ou/README.md) | `ExpOUParams`, log volatility with long-run log level `m` | Exact OU transition for log volatility | — |
+| [Linear LogSV](../../src/stochvolmodels/models/logsv/README.md) | `LogSvParams`, positive volatility with `kappa2=0.0` | Implicit drift in log volatility | `AFFINE_EXPANSION` |
+| [Quadratic LogSV](../../src/stochvolmodels/models/logsv/README.md) | `LogSvParams`, reversion speed `kappa1 + kappa2*sigma` | Implicit drift in log volatility | `AFFINE_EXPANSION` |
+| [GARCH diffusion](../../src/stochvolmodels/models/garch_diffusion/README.md) | `GarchDiffusionParams`, variance with proportional noise | Implicit drift in log variance | — |
+| [3/2](../../src/stochvolmodels/models/three_halves/README.md) | `ThreeHalvesParams`, variance with drift `a*V - c*V**2` | Positive implicit root for reciprocal volatility | — |
+
+Use `supported_methods(params)` for the available transform methods. Monte Carlo
+has a separate entry point, `model_mc_price_chain`. Exact OU steps still require
+a time grid for the return. For LogSV use `H=0.5` and leave the volatility
+backbone unset. The two LogSV rows share a class. Passing `kappa2=None` selects
+a derived value, so use zero explicitly for linear drift.
+
+To fit a surface, call `pricer.fit_chain(chain, params, spec=spec)` with an
+`SVFitSpec` specifying the free coordinates and their bounds. The paper fixes
+historical mean reversion where applicable and imposes additional restrictions,
+including the Heston Feller condition. See the [calibration code](replication/one_factor_sv/)
+for the data selection, weights and constraints.
+
+### Price the same option under all seven models
+
+Follow the [pricing and calibration tutorial](../../docs/one_factor_sv.md) or run
+the [tested example](../../examples/docs/one_factor_sv.py) from a checkout after
+[installing the core package](../../README.md#installation).
+
+```console
+python -m examples.docs.one_factor_sv
+```
+
+The example prices a three-month call with a unit forward and 20% starting
+volatility, reports conditional Monte Carlo standard errors and checks time
+refinement. It then recovers Heston and quadratic LogSV parameters from two
+synthetic smiles per model. It needs no market files. The historical panel
+below has separate data, parameters, grids and simulation budgets.
 
 ## Compare Monte Carlo and Chebyshev on the 38-surface panel
 

@@ -27,6 +27,7 @@ integrated variance. [Fit LogSV and simulate paths](#fit-logsv-and-simulate-path
 
 **Documentation:** [stochvolmodels.readthedocs.io](https://stochvolmodels.readthedocs.io/en/latest/) ·
 [offline quickstart](examples/getting_started/quickstart.py) ·
+[seven-model pricing and calibration tutorial](docs/one_factor_sv.md) ·
 [LogSV quickstart in Colab](https://colab.research.google.com/github/ArturSepp/StochVolModels/blob/main/examples/getting_started/quickstart_colab.ipynb) ·
 [JOSS paper draft](https://github.com/ArturSepp/StochVolModels/blob/main/paper.md)
 
@@ -167,7 +168,7 @@ risk premia under clustered jumps.
 | Paper | Implemented analytics | Where |
 |---|---|---|
 | Sepp, A. and Rakhmonov, P. (2023), *Log-normal Stochastic Volatility Model with Quadratic Drift*, [IJTAF 26(8)](https://www.worldscientific.com/doi/10.1142/S0219024924500031) | The LogSV model: moment-generating-function Fourier pricing, Monte Carlo dynamics, martingale constraints and calibration; the paper figures and equation-mapped analysis | `pricers/logsv_pricer.py`, [`papers/logsv_model_with_quadratic_drift_ijtaf_2023`](papers/logsv_model_with_quadratic_drift_ijtaf_2023), [LogSV model](docs/logsv_model.md) |
-| Sepp, A. and Rakhmonov, P. (2023), *What is a robust stochastic volatility model* (SSRN revision 29 February 2024), [SSRN 4647027](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027) | Recorded model comparisons and original 2023 scripts. The local revision of 17 November 2026 uses licensed and private inputs | [original SSRN scripts](https://github.com/ArturSepp/StochVolModels/tree/588193611f4fbf5595d60b198e34cb5c24826f8a/papers/volatility_models), [robust volatility models](docs/app_robust_volatility_models.md) |
+| Sepp, A. and Rakhmonov, P. (2026), [*What Is a Robust Stochastic Volatility Model?*](papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf) · Earlier version [SSRN 4647027](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027) | Seven stochastic volatility specifications on 38 surfaces. The synthetic example runs offline. The empirical study requires separate market inputs. | [Supported models and pricing example](papers/robust_volatility_models_2026/README.md#seven-supported-models) · [Replication and data](papers/robust_volatility_models_2026/README.md) |
 | Lucic, V. and Sepp, A. (2024), *Valuation and Hedging of Cryptocurrency Inverse Options*, [Quantitative Finance 24(7), 851–869](https://www.tandfonline.com/doi/full/10.1080/14697688.2024.2364804) | Inverse-option valuation and hedging, with the Bitcoin chain calibration | [`papers/inverse_options_qf_2023`](papers/inverse_options_qf_2023), [inverse options](docs/inverse_options.md), [Bitcoin options](docs/app_bitcoin_options.md) |
 | Lipton, A., Lucic, V. and Sepp, A. (2025), *Unified approach for hedging impermanent loss of liquidity provision*, [Digital Finance 7, 429-477](https://link.springer.com/article/10.1007/s42521-025-00144-5) | Impermanent-loss hedging analytics | [`papers/unified_approach_for_hedging_il_df_2025`](papers/unified_approach_for_hedging_il_df_2025), [impermanent-loss hedging](docs/app_impermanent_loss_hedging.md) |
 | Sepp, A. and Rakhmonov, P. (2025), *Stochastic Volatility for Factor Heath-Jarrow-Morton Framework*, [Review of Derivatives Research 28, article 12](https://doi.org/10.1007/s11147-025-09217-4) (preprint [SSRN 4646925](https://ssrn.com/abstract=4646925)) | Factor HJM stochastic-volatility pricing (experimental research surface) | [`papers/sv_for_factor_hjm_rdr_2025`](papers/sv_for_factor_hjm_rdr_2025), [factor HJM](docs/factor_hjm_stochastic_volatility.md) |
@@ -184,8 +185,13 @@ StochVolModels/
 ├── src/
 │   └── stochvolmodels/
 │       ├── data/                 # option-chain containers and sample data
-│       ├── fitters/              # approximate LogSV smile fitter and Student-t utilities
-│       ├── pricers/              # analytic, transform, and Monte Carlo models
+│       ├── estimation/           # historical volatility and forecasting
+│       ├── fitters/              # smile fitting, surface checks and calibration inputs
+│       ├── models/               # native parameters, dynamics and model capabilities
+│       ├── pde_solvers/          # forward and backward finite-difference solvers
+│       ├── pricers/              # analytic, transform and Monte Carlo pricing
+│       ├── products/             # contract terms and path-dependent cash flows
+│       ├── valuation.py          # cash-flow discounting and density integration
 │       ├── utils/                # quadrature, payoff, plotting, and rate helpers
 │       └── tests/                # shipped pytest suite and regression data
 ├── examples/                     # repository-only runnable workflows
@@ -201,18 +207,28 @@ StochVolModels/
 └── README.md
 ```
 
-The model interface is `src/stochvolmodels/pricers/model_pricer.py`. `ModelPricer` separates
-what a model must supply from what every model inherits: to add a model engine, subclass
-`ModelPricer`, define the model's `ModelParams` dataclass, and implement `price_chain` (analytic
-pricing of an `OptionChain`, typically a wrapper over a Numba-compiled moment-generating-function
-transform), `model_mc_price_chain` with `simulate_vol_paths` and `simulate_terminal_values`, and
-`calibrate_model_params_to_chain` (reporting failures through `CalibrationError`). Single-option
-and slice pricing (`price_vanilla`, `price_slice`), model implied vols from chain prices
-(`compute_chain_prices_with_vols`), Monte Carlo implied vols with confidence bounds
-(`compute_mc_chain_implied_vols`) and the visualisation layer (`plot_model_ivols`,
-`plot_model_ivols_vs_bid_ask`, `plot_model_ivols_vs_mc`) are inherited. `LogSVPricer` and
-`HestonPricer` are the two stable reference implementations of this contract; see
-[software design](docs/software_design.md).
+The [package guide](src/stochvolmodels/README.md) traces market inputs through models,
+numerical methods, payoffs and tests. The [seven-model comparison](papers/robust_volatility_models_2026/README.md#seven-supported-models)
+shows how to price the same synthetic option with Chebyshev and Monte Carlo
+before using any external data.
+
+### Implement a model or pricer
+
+- For a new vanilla engine, subclass [`ModelPricer`](src/stochvolmodels/pricers/model_pricer.py)
+  and implement `price_chain`. Return one vector of discounted prices per expiry,
+  in strike order. The base class supplies single-option pricing, slice pricing
+  and implied-volatility inversion. Implement simulation and calibration only
+  for the capabilities the model supports. Start with the
+  [constant-volatility example](examples/pricers/run_add_model.py).
+- For a new diffusion in the shared one-factor engine, follow the
+  [model registration checklist](src/stochvolmodels/models/README.md#add-a-one-factor-family).
+  Import `ModelParams` from `stochvolmodels.models.base`. Keep dynamics in the model
+  family and numerical method selection in the pricer.
+- For an established reference, see `LogSVPricer` and `HestonPricer`. Check
+  [software design](docs/software_design.md) for API stability and
+  [contributing](CONTRIBUTING.md) for the test and review workflow.
+
+### Numerical methods
 
 The provisional `PDE1DSolver` and `PDE2DADISolver` evolve values backward or densities
 forward. In the 2.21.0.dev15 source checkout, pass a compound-Poisson process as
@@ -575,8 +591,8 @@ note={Preprint: https://ssrn.com/abstract=4646925}
 
 @unpublished{sepprakhmonov2026robust,
   author={Sepp, Artur and Rakhmonov, Parviz},
-  title={What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and Cross-Asset Applications},
-  year={2026}, note={Authors' local revision, 17 November}
+  title={What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and a Common Pricing Method},
+  year={2026}, note={Working paper, 17 December}
 }
 
 @unpublished{sepprakhmonov2026rough,

@@ -528,6 +528,8 @@ For money-market calls and puts, import `OneFactorSVPricer`, `SVMethod`,
 `SVSettings`, `supported_methods` and `resolve_transform` from
 `stochvolmodels.pricers.one_factor_sv`. See [one-factor pricing](software_design.md#one-factor-transform-pricing)
 for the supported model and method pairs, validation rules and replay conventions.
+The [worked one-factor example](one_factor_sv.md) compares seven models and
+replays two fits using their validated settings.
 
 Import `SVFitSpec`, `SVFitResult`, `SVLoss` and `SVMomentPolicy` from the same
 module. Use `OneFactorSVPricer.fit_chain(chain, params0, spec=spec)` for the full

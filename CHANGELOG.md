@@ -12,6 +12,13 @@ and defaults are unchanged. The return annotation of
 result as a list of scalar time steps, matching the values already returned.
 The LogSV terminal simulator takes standard normals and scales them internally.
 
+**2.21.0.dev15 (2026-12-18), added.** Run `python -m examples.docs.one_factor_sv` from a
+checkout to compare seven models, fit Heston and quadratic LogSV to synthetic
+quotes, and replay the validated prices. Package guides now cover model
+conventions, examples and tests. Contributors can refresh dependency columns
+with `python scripts/check_package_guides.py --write`. The default check remains
+read-only.
+
 **2.21.0.dev14 (2026-12-18), added.** `OneFactorSVPricer.model_mc_price_chain`
 prices ordinary European calls and puts for all seven one-factor models.
 It defaults to conditional pricing with a capped payoff and reports
