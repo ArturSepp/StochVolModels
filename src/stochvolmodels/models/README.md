@@ -8,6 +8,34 @@ Declare model capabilities and parameter ownership. A family may supply paths, a
 
 [Parent package guide](../README.md).
 
+For Heston QE-M, signed Gaussian volatility, ExpOU, linear or quadratic LogSV,
+GARCH diffusion and the 3/2 model, use
+`OneFactorPathModel(params)` from [one_factor.py](one_factor.py) with
+[LSVMonteCarloConfig](lsv/simulation.py). Pass an observation grid in years
+starting at zero to `simulate_paths` or `iter_path_blocks`. The paths use the
+money-market measure and preserve the sign of Gaussian volatility. Use
+`paths.provenance["independent_group_ids"]` for antithetic standard errors.
+
+To compare time resolutions, increase `refinement` by one to halve every step.
+Keep the grid, seed, path count, antithetic setting and `groups_per_block` fixed.
+The factor transition is exact for both OU models. Asset returns still require
+a time discretization check. The block streams differ from the legacy Heston
+random generator even for the same seed.
+
+LogSV and GARCH use backward Euler in log volatility and log variance,
+respectively. The 3/2 model takes the positive implicit root for reciprocal
+volatility. These steps keep the correlated spot loading at the start of
+each interval and average endpoint variances for the independent shock.
+Refine the time grid to check bias in the state and payoff of interest.
+Use the original `LogSvModel` for replay of explicit log Euler paths.
+
+[OneFactorSVPricer](../pricers/one_factor_sv.py) provides two shortcuts.
+`simulate_terminal_values` returns log return, terminal state and integrated
+variance. The state is variance for Heston, GARCH and 3/2, and volatility
+otherwise. `simulate_vol_paths` returns times and annualized volatility with
+one row per path. Supply the same `observation_times`, configuration, block
+size and refinement to both methods when comparing draws.
+
 - [exp_ou](exp_ou/README.md) — Exponential Ornstein–Uhlenbeck volatility with a log-level target.
 - [garch_diffusion](garch_diffusion/README.md) — GARCH diffusion with mean-reverting variance and multiplicative noise.
 - [gaussian_vol](gaussian_vol/README.md) — Signed Ornstein–Uhlenbeck volatility with a leverage term that changes sign.
@@ -31,4 +59,5 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | [`__init__.py`](__init__.py) | Declare model capabilities and parameter ownership. | [`data.model_paths`](../data/model_paths.py)<br>Typing [`data.option_chain`](../data/option_chain.py) | [heston_model.py](../../../examples/docs/heston_model.py) | — |
 | [`base.py`](base.py) | Common parameter container shared by stochastic-volatility models. | — | [run_add_model.py](../../../examples/pricers/run_add_model.py) | — |
 | [`_factor.py`](_factor.py) | Define the factor coordinate, boundary rule, coefficient arrays, deterministic variance integral and stationary moment pair. | — | [test_one_factor_sv_factors.py](../tests/test_one_factor_sv_factors.py) | — |
-| [`one_factor.py`](one_factor.py) | Resolve the factor specification for each native parameter class. | [`models._factor`](_factor.py), [`models.exp_ou.factor`](exp_ou/factor.py), [`models.exp_ou.params`](exp_ou/params.py), [`models.garch_diffusion.factor`](garch_diffusion/factor.py), [`models.garch_diffusion.params`](garch_diffusion/params.py), [`models.gaussian_vol.factor`](gaussian_vol/factor.py), [`models.gaussian_vol.params`](gaussian_vol/params.py), [`models.heston.factor`](heston/factor.py), [`models.heston.params`](heston/params.py), [`models.logsv.factor`](logsv/factor.py), [`models.logsv.params`](logsv/params.py), [`models.three_halves.factor`](three_halves/factor.py), [`models.three_halves.params`](three_halves/params.py) | [test_one_factor_sv_factors.py](../tests/test_one_factor_sv_factors.py) | — |
+| [`_simulation.py`](_simulation.py) | Stream coupled one-factor paths and expiry snapshots with common factor and residual draws. | [`data.model_paths`](../data/model_paths.py), [`models.logsv`](logsv/__init__.py), [`models.lsv.simulation`](lsv/simulation.py), [`utils.funcs`](../utils/funcs.py) | [test_one_factor_mc_prices.py](../tests/test_one_factor_mc_prices.py) | — |
+| [`one_factor.py`](one_factor.py) | Resolve factor specifications and bind all seven families to `OneFactorPathModel` for coupled money-market paths. | [`models._factor`](_factor.py), [`models.exp_ou.factor`](exp_ou/factor.py), [`models.exp_ou.params`](exp_ou/params.py), [`models.garch_diffusion.factor`](garch_diffusion/factor.py), [`models.garch_diffusion.params`](garch_diffusion/params.py), [`models.gaussian_vol.factor`](gaussian_vol/factor.py), [`models.gaussian_vol.params`](gaussian_vol/params.py), [`models.heston.factor`](heston/factor.py), [`models.heston.params`](heston/params.py), [`models.logsv.factor`](logsv/factor.py), [`models.logsv.params`](logsv/params.py), [`models.three_halves.factor`](three_halves/factor.py), [`models.three_halves.params`](three_halves/params.py)<br>Lazy [`models._simulation`](_simulation.py), [`models.exp_ou.simulation`](exp_ou/simulation.py), [`models.garch_diffusion.simulation`](garch_diffusion/simulation.py), [`models.gaussian_vol.simulation`](gaussian_vol/simulation.py), [`models.heston.simulation`](heston/simulation.py), [`models.logsv.simulation`](logsv/simulation.py), [`models.three_halves.simulation`](three_halves/simulation.py)<br>Typing [`data.model_paths`](../data/model_paths.py), [`models.lsv.simulation`](lsv/simulation.py) | [test_one_factor_mc_states.py](../tests/test_one_factor_mc_states.py) | — |

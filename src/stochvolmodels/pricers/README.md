@@ -8,6 +8,39 @@ Combine a model with an instrument and valuation method. ModelPricer derives sli
 
 [Parent package guide](../README.md).
 
+### One-factor Monte Carlo
+
+For the seven one-factor families, use `OneFactorSVPricer.model_mc_price_chain`
+with European calls and puts under the money-market measure. For example, given
+an `OptionChain` and its model parameters,
+
+```python
+from stochvolmodels.pricers.one_factor_sv import OneFactorSVPricer
+
+pricer = OneFactorSVPricer()
+diagnostics = {}
+prices, errors = pricer.model_mc_price_chain(
+    chain, params, nb_path=131072, seed=20261218, refinement=1, diagnostics=diagnostics,
+)
+```
+
+Each row follows the input quote order. Errors are in discounted price units
+and use independent antithetic pair means by default. The conditional estimator
+integrates the independent return shock. Its capped call uses the known forward
+as a control. Set `capped=False` for ordinary conditional prices or
+`estimator="direct"` for ordinary simulated payoffs. The direct estimator
+ignores `capped`.
+
+For a paired resolution check, keep the expiry partition, path count, seed
+and block size fixed. Increase `refinement` by one to halve each step. For
+non-Heston conditional prices, `richardson=True` combines adjacent grids as
+twice the fine price minus the coarse price. The reported error uses the
+paired combination. Inspect `diagnostics["finest_level"]` and
+`diagnostics["noninvertible"]` before converting premiums to implied
+volatility. The inherited `compute_mc_chain_implied_vols` expects an explicit
+matching `nb_path` when the configuration changes the default path count.
+Chebyshev remains the default for `price_chain` and `fit_chain`.
+
 - [factor_hjm](factor_hjm/README.md) — Experimental factor HJM rate curves, affine expansions and Monte Carlo.
 - [logsv](logsv/README.md) — Historical import paths for the LogSV parameters, affine expansion, moments and backbone fitter.
 - [rough_logsv](rough_logsv/README.md) — Compatibility imports for experimental rough LogSV controls, pricing and split-step simulation.
@@ -38,6 +71,7 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | [`barrier_reverse_convertible.py`](barrier_reverse_convertible.py) | Cash-settled worst-of BRC pricing in the settlement money-market measure. | [`models.basket.model`](../models/basket/model.py), [`models.basket.simulation`](../models/basket/simulation.py), [`models.lsv.simulation`](../models/lsv/simulation.py), [`pricers._barrier_monitoring`](_barrier_monitoring.py), [`products.barrier_reverse_convertible`](../products/barrier_reverse_convertible.py), [`valuation`](../valuation.py) | [brc_local_vol.py](../../../examples/brc_local_vol.py) | — |
 | [`accumulator.py`](accumulator.py) | Quote par strikes and value fixed-strike accumulators by propagating the settlement-measure density between scheduled closes. | [`models.basket`](../models/basket/__init__.py), [`pde_solvers`](../pde_solvers/__init__.py), [`pde_solvers._prepared_forward`](../pde_solvers/_prepared_forward.py), [`products.accumulator`](../products/accumulator.py) | [accumulator_local_vol.py](../../../examples/accumulator_local_vol.py) | — |
 | [`chebyshev_pricer.py`](chebyshev_pricer.py) | Evaluate raw return transforms on a Chebyshev collocation grid. | [`models._factor`](../models/_factor.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.params`](../models/heston/params.py), [`models.one_factor`](../models/one_factor.py) | [test_chebyshev_pricer.py](../tests/test_chebyshev_pricer.py) | — |
-| [`one_factor_sv.py`](one_factor_sv.py) | Select the transform and settings for European pricing, bounded calibration and replay. | [`data.option_chain`](../data/option_chain.py), [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.garch_diffusion`](../models/garch_diffusion/__init__.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.model`](../models/heston/model.py), [`models.heston.params`](../models/heston/params.py), [`models.logsv.affine_expansion`](../models/logsv/affine_expansion.py), [`models.logsv.params`](../models/logsv/params.py), [`models.one_factor`](../models/one_factor.py), [`models.three_halves`](../models/three_halves/__init__.py), [`pricers.chebyshev_pricer`](chebyshev_pricer.py), [`pricers.model_pricer`](model_pricer.py), [`utils._fourier_quadrature`](../utils/_fourier_quadrature.py), [`utils.config`](../utils/config.py), [`utils.mgf_pricer`](../utils/mgf_pricer.py)<br>Lazy [`pricers._sv_calibration`](_sv_calibration.py) | [test_one_factor_sv_calibration.py](../tests/test_one_factor_sv_calibration.py) | — |
+| [`one_factor_sv.py`](one_factor_sv.py) | Price one-factor Europeans by transform or Monte Carlo and simulate terminal states and paths. | [`data.option_chain`](../data/option_chain.py), [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.garch_diffusion`](../models/garch_diffusion/__init__.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.model`](../models/heston/model.py), [`models.heston.params`](../models/heston/params.py), [`models.logsv.affine_expansion`](../models/logsv/affine_expansion.py), [`models.logsv.params`](../models/logsv/params.py), [`models.one_factor`](../models/one_factor.py), [`models.three_halves`](../models/three_halves/__init__.py), [`pricers.chebyshev_pricer`](chebyshev_pricer.py), [`pricers.model_pricer`](model_pricer.py), [`utils._fourier_quadrature`](../utils/_fourier_quadrature.py), [`utils.config`](../utils/config.py), [`utils.mgf_pricer`](../utils/mgf_pricer.py)<br>Lazy [`models.lsv.simulation`](../models/lsv/simulation.py), [`pricers._one_factor_mc`](_one_factor_mc.py), [`pricers._sv_calibration`](_sv_calibration.py), [`utils.funcs`](../utils/funcs.py) | [test_one_factor_mc_prices.py](../tests/test_one_factor_mc_prices.py) | — |
+| [`_one_factor_mc.py`](_one_factor_mc.py) | Price grouped European payoffs on shared expiry grids and estimate uncertainty for paired extrapolation. | [`models.heston.params`](../models/heston/params.py), [`models.one_factor`](../models/one_factor.py), [`utils.mc_payoffs`](../utils/mc_payoffs.py), [`valuation`](../valuation.py) | [test_one_factor_mc_prices.py](../tests/test_one_factor_mc_prices.py) | — |
 | [`_sv_parameters.py`](_sv_parameters.py) | Map bounded smile coordinates and enforce native martingale and stationary moment conditions. | [`models.exp_ou`](../models/exp_ou/__init__.py), [`models.garch_diffusion`](../models/garch_diffusion/__init__.py), [`models.gaussian_vol`](../models/gaussian_vol/__init__.py), [`models.heston.params`](../models/heston/params.py), [`models.logsv.params`](../models/logsv/params.py), [`models.one_factor`](../models/one_factor.py), [`models.three_halves`](../models/three_halves/__init__.py), [`pricers.one_factor_sv`](one_factor_sv.py) | [test_one_factor_sv_calibration.py](../tests/test_one_factor_sv_calibration.py) | — |
 | [`_sv_calibration.py`](_sv_calibration.py) | Select market quotes, freeze the inversion and verify the final fit and expansion gap. | [`data.option_chain`](../data/option_chain.py), [`models.one_factor`](../models/one_factor.py), [`pricers._sv_parameters`](_sv_parameters.py), [`pricers.model_pricer`](model_pricer.py), [`pricers.one_factor_sv`](one_factor_sv.py), [`utils._fourier_quadrature`](../utils/_fourier_quadrature.py), [`utils.mgf_pricer`](../utils/mgf_pricer.py) | [test_one_factor_sv_calibration.py](../tests/test_one_factor_sv_calibration.py) | — |

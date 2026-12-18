@@ -146,3 +146,23 @@ def get_randoms_for_chain_valuation(
         dts.append(dt)
         ttm0 = ttm
     return W0s, W1s, dts
+
+
+def dynamics(p):
+    """Bind Sepp and Rakhmonov (2023), Eq. (3.12), to the implicit log-volatility step.
+
+    The factor innovation combines the price and residual Brownian shocks.
+    The existing explicit terminal kernel retains its separate random tape.
+    """
+    from stochvolmodels.models._simulation import log_dynamics
+    from stochvolmodels.models.logsv.factor import deterministic_variance
+
+    if p.nodes is not None or p.weights is not None:
+        raise ValueError("one-factor LogSV does not support rough-kernel nodes or weights")
+    eta = np.hypot(p.beta, p.volvol)
+    rho = p.beta/eta if eta else 0.0
+    kind = "linear" if p.kappa2 == 0 else "quadratic"
+    return log_dynamics(
+        p, f"logsv_{kind}_log_bem_trapezoidal_qvar_v1", p.sigma0, p.kappa1, p.kappa2,
+        eta, rho, 1.0, deterministic_variance,
+    )
