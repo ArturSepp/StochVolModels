@@ -8,8 +8,8 @@ Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/bl
 The paper gives a criterion for when a stochastic volatility model retains its
 form under changes of measure and derives the stock martingale condition for
 quadratic-drift lognormal volatility. The empirical study compares volatility
-indices across assets, calibrates Heston and lognormal stochastic volatility
-(LogSV) to option surfaces, and examines how the choice of spot volatility
+indices across assets, calibrates seven models including Heston and lognormal
+stochastic volatility (LogSV), and examines how the choice of spot volatility
 affects the inferred volatility risk premium.
 
 ## Layout
@@ -18,6 +18,67 @@ affects the inferred volatility risk premium.
 |---|---|
 | [paper](paper/) | Manuscript [PDF](paper/robust_volatility_models.pdf), [LaTeX source](paper/robust_volatility_models.tex), and figures |
 | [replication](replication/) | Scripts for the empirical analysis, option calibration, and manuscript exhibits |
+
+## Compare Monte Carlo and Chebyshev on the 38-surface panel
+
+The [pricing comparison](replication/calibration_panel_20261217/monte_carlo.py)
+holds the 266 main fits fixed. These cover Heston with the Feller constraint,
+signed Gaussian volatility, exponential OU, linear and quadratic LogSV, GARCH
+diffusion and 3/2. The 38 SPX, GLD, TLT and BTC surfaces include the six
+individual examples. The 2,665 eligible quotes give 18,655 paired prices.
+
+Use a source checkout with the [one-factor Monte Carlo API](../../src/stochvolmodels/pricers/one_factor_sv.py)
+and Python 3.12 with the research dependencies installed. From the repository
+root in PowerShell, set `$PythonExe` to the external Python executable. Supply
+the panel's `fits.json` and `quotes.csv` separately in `$panel`, or point
+`--inputs` to their directory. The recorded SHA-256 prefixes are
+`8e20c946bc00217e` and `1d136f58a0f13327`, respectively. The runner checks
+the quote file against the digest in the fit archive.
+
+```powershell
+$env:PYTHONPATH = 'src'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = '1'
+$env:NUMEXPR_NUM_THREADS = '1'
+$panel = 'papers/robust_volatility_models_2026/replication/calibration_panel_20261217'
+$mc = 'papers.robust_volatility_models_2026.replication.calibration_panel_20261217.monte_carlo'
+& $PythonExe -B -m $mc --inputs $panel --workers 12
+```
+
+Reduce the worker count to suit the machine. For a single surface append
+`--markets 'TLT+'`. For the six examples use
+`--markets SPXW GLD TLT 'TLT+' 'BTC Mar' 'BTC Nov'`. To check sensitivity
+to the time step, repeat with `--refinement 4`. Use `--archived-cheb` to reuse
+saved Chebyshev premiums after verifying their Black implied volatilities (IVs).
+
+By default `OneFactorSVPricer.price_chain` replays each final verification grid
+with order 56 and checks the archived premiums and IVs. On the same chain,
+`model_mc_price_chain` uses conditional Monte Carlo (MC) with the capped payoff,
+65,536 paths in antithetic pairs, seed 20261218 and 360 base steps per year.
+Refinement level 3 divides each base step into eight. Each expiry receives
+one quarter of the weight, split by market Black vega among contracts with
+absolute forward delta above 0.05.
+
+Each run prints a fresh directory under `$panel/mc_comparison`. Use `--output`
+to set a different parent. Only runs with `complete.json` have finished.
+
+| File | Interpretation |
+|---|---|
+| `run.json` | Input hashes, software versions, simulation settings and cases |
+| `quotes.csv` | Discounted premiums divided by the contract forward, MC standard error, paired IVs and weights |
+| `surfaces.csv` | Pricing differences, time steps, schemes, timings and market-fit errors by surface and model |
+| `models.csv` | Equal-surface summary for each model |
+
+Errors are MC minus Chebyshev. One price basis point is 0.0001 of the forward.
+The columns `price_rmse_bp` and `rms_se_bp` compare root mean squared price
+differences with root mean squared MC standard errors. The latter use independent
+pair averages and exclude time discretisation error. Contracts share paths, so
+`outside_3se` counts individual differences above three standard errors without
+assuming independent tests. The column `iv_rmse_pp` compares Black IVs in
+volatility points, pooling squared differences across surfaces. The two
+`*_fit_pp` columns instead average the per-surface IV root mean squared errors
+against market midpoints. No parameters are refitted.
 
 ## Reproduce the seven-model Chebyshev study
 
@@ -177,8 +238,9 @@ run just the report command. Keep the original offline files unchanged.
 ## Build the manuscript
 
 From the StochVolModels repository root, run the following with a LaTeX
-distribution that provides `pdflatex`. The checkout contains all four figures
-and all LaTeX needed for the 36-page manuscript.
+distribution that provides `pdflatex`. The Monte Carlo comparison table is
+included in the TeX source. The manuscript builds from the checkout without
+the local data or simulation results.
 
 ```powershell
 Push-Location papers/robust_volatility_models_2026/paper

@@ -1229,6 +1229,42 @@ BTC, 4 Mar 2024 & 0.764 & 0.625 & 0.594 & 2.80 & 4.60 & $-0.174$ & 0.563 & 0.974
 These results change how a comparison of one-factor specifications should be read. A ranking by error alone places signed Gaussian volatility first, through a state that changes sign. Under the conditions of Table~\ref{tab:scorecard}, the quadratic model keeps interior parameters on \logsvInterior{} of \panelSurfaces{} surfaces, and every alternative ends on a limit on most surfaces. For an application that estimates the dynamics historically and prices under several measures, the quadratic model is the positive-state specification with the lowest error on \logsvFirstSix{} surfaces. It is not the lowest on every surface, and bitcoin with positive skew remains outside its reach. The comparison is in sample and does not establish a forecasting or hedging advantage.
 \end{aitext}
 
+\subsection{Monte Carlo validation}
+\label{sec:mc-validation}
+
+\begin{aitext}
+Does the choice of pricing method change which specification fits best? We hold the parameters of all \panelFits{} calibrations fixed and reprice the same \panelQuotesKept{} contracts under each specification by conditional Monte Carlo (MC). This gives 18,655 comparisons with the final Chebyshev grid. We retain the four expiries, the delta screen and the vega weights of~\eqref{eq:panel-objective}.
+
+We simulate the shocks driving the volatility state in~\eqref{eq:method-sde} and integrate out the independent Gaussian component of the return. Conditional on the simulated shocks, write the discretised log return as \(m+\sqrt{b}\,Z\), where \(Z\) is standard normal. For \(b>0\), the conditional expectation of the capped payoff in~\eqref{eq:method-price} is
+\[
+  e^{m+b/2}\mathcal{N}(-d_1)+k\mathcal{N}(d_2),
+  \qquad d_2=\frac{m-\log k}{\sqrt b},\qquad d_1=d_2+\sqrt b ,
+\]
+where \(\mathcal{N}\) is the standard normal distribution function. At \(b=0\) the payoff is \(\min(e^m,k)\). We average over 32,768 antithetic pairs and recover calls and puts as in Section~\ref{sec:method}. Each interval of length \(\Delta\) years between successive observation dates, starting at valuation, has \(8(\lfloor360\Delta\rfloor+1)\) time steps. The standard error (SE) uses the independent pair averages and measures sampling uncertainty only.
+
+\begin{table}[htbp]\centering\small
+\setlength{\tabcolsep}{5pt}
+% Source: replication/calibration_panel_20261217/monte_carlo.py, models.csv
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+ & \multicolumn{2}{c}{Price (bp)} & \multicolumn{1}{c}{Quotes} & \multicolumn{1}{c}{IV gap} & \multicolumn{2}{c}{Mean \(A\) against market}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-5}\cmidrule(lr){6-7}
+Specification & RMS gap & RMS SE & \(>3\) SE & RMS & Chebyshev & MC\\\midrule
+Heston & 0.672 & 0.951 & 0 & 0.074 & 0.797 & 0.791\\
+Signed Gaussian & 0.706 & 1.173 & 0 & 0.083 & 0.574 & 0.576\\
+Exponential OU & 0.638 & 0.979 & 0 & 0.072 & 0.791 & 0.797\\
+Linear LogSV & 0.691 & 0.947 & 0 & 0.077 & 0.921 & 0.924\\
+Quadratic LogSV & 0.670 & 0.978 & 0 & 0.072 & 0.599 & 0.606\\
+GARCH diffusion & 0.768 & 1.011 & 0 & 0.086 & 1.013 & 1.015\\
+3/2 & 0.689 & 1.010 & 4 & 0.078 & 0.822 & 0.830\\
+\bottomrule\end{tabular}
+\caption{Monte Carlo and Chebyshev prices at the same fitted parameters. Price gaps and MC standard errors are in basis points of the contract forward after discounting the premiums. The count gives absolute price gaps above three standard errors. The implied-volatility (IV) gap uses separate Black inversions. Root-mean-square (RMS) quantities use the weights in~\eqref{eq:panel-objective} within each surface and equal weights across surfaces. The last two columns average the surface errors \(A\) against market midpoints. IV gaps and \(A\) are in volatility points.}
+\label{tab:mc-validation}\end{table}
+
+For every specification the RMS price gap is smaller than the RMS sampling error (Table~\ref{tab:mc-validation}). Four price differences exceed three standard errors, all for 3/2 calls on GLD and TLT. We repeat the simulation for all 252 contracts on the three affected surfaces with four times as many time steps, first with the original seed and then with a second seed. Both runs bring every difference within three standard errors. The table retains the original grid. Contracts share paths, so these counts are descriptive.
+
+The two methods select the same specification by \(A\) on 34 of \panelSurfaces{} surfaces. On each of the other four, the Chebyshev scores of the two contenders differ by less than 0.0035 volatility points. Signed Gaussian volatility and quadratic LogSV retain the two lowest mean errors. Among the six specifications with a positive state, quadratic LogSV ranks first on \logsvFirstSix{} surfaces with Chebyshev and 23 with MC. It beats Heston under the Feller condition on \logsvBelowHeston{} surfaces with either method.
+\end{aitext}
+
 \section{Practical model selection}
 \label{sec:selection}
 
