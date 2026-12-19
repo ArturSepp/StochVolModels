@@ -12,7 +12,8 @@ indices across assets, calibrates seven models including Heston and lognormal
 stochastic volatility (LogSV), and examines how the choice of spot volatility
 affects the inferred volatility risk premium.
 
-This directory accompanies the **17 December 2026 manuscript**. For the
+The **17 December 2026 manuscript** is accompanied by a subsequent
+[Risk Lab SPX replication](#reproduce-the-risk-lab-spx-update). For the
 earlier [SSRN version](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027),
 see the [recorded-parameter case study](../../docs/app_robust_volatility_models.md)
 and the [original scripts](https://github.com/ArturSepp/StochVolModels/tree/588193611f4fbf5595d60b198e34cb5c24826f8a/papers/volatility_models).
@@ -69,6 +70,96 @@ volatility, reports conditional Monte Carlo standard errors and checks time
 refinement. It then recovers Heston and quadratic LogSV parameters from two
 synthetic smiles per model. It needs no market files. The historical panel
 below has separate data, parameters, grids and simulation budgets.
+
+## Reproduce the Risk Lab SPX update
+
+The [updated smile figure](paper/figures/fmf_exhibits_20261217/example_smiles.png)
+shows the matched Heston fits with and without the Feller constraint in the
+SPXW panels. The checked-in PDF and LaTeX text predate this SPX update.
+
+The [historical estimator](replication/spx_risklab_history_20261219/history.py)
+replaces the Oxford-Man realised variance series with a proxy from SPY trades.
+It retains SPX returns, VIX and the original SPX option quotes. The sixth data
+column of the Risk Lab file is annualised five-minute trade volatility. Values
+at or below `1e-6` are missing. Squaring the rest and dividing by 252 gives
+daily variance. Each historical fit ends at the preceding close.
+
+The [calibration](replication/spx_risklab_calibration_20261219/calibrate.py)
+fixes the updated historical mean reversion on eight quarter ends from June
+2022 to March 2024 and the 15 July 2026 SPXW example. All seven models use
+the same contracts with absolute forward delta above 0.05, equal expiry
+weights and Black vega weights within each expiry. The
+[July control](replication/spx_risklab_calibration_20261219/control.py)
+refits the five previously reused vectors under the original history to
+separate the effect of the starting values from the historical change.
+
+### Inputs for the SPX update
+
+Supply these files separately under `papers/robust_volatility_models_2026/replication/`.
+Use the original bytes, including line endings. The scripts check the frozen
+panel and its inputs before fitting. A newer download of the
+[Chicago Booth Risk Lab SPY series](https://dachxiu.chicagobooth.edu/data.php?ticker=84398)
+may differ from the snapshot used here.
+
+| Directory | Required files |
+|---|---|
+| `spx_risklab_history_20261219/` | `inputs/spy_risklab.txt` (PERMNO 84398, 7,711 observations through 9 October 2026, SHA-256 prefix `01a599e7a9d8e231`) |
+| `empirical_bloomberg_20261029/` | `bloomberg_request.json`, `inputs/bloomberg_reference_split_adjusted.csv`, `inputs/bloomberg_volatility.csv` |
+| `spx_physical_pricing_20261124/` | `inputs/rv5.rda`, `physical.json`, `filtered_pricing.json` |
+| `cross_asset_physical_pricing_20261124/quarterly_panel/` | `dates.json`, `date_results.csv` and `spx/<date>/history.json` for each of the eight SPX dates |
+| `calibration_delta_20261217/` | `fits.json` (SHA-256 prefix `ede0420318fb651c`) |
+| `calibration_panel_20261217/` | `fits.json` (SHA-256 prefix `8e20c946bc00217e`), `design.json`, `quotes.csv`, `replay.csv`, `ranks.csv`, `screen.csv`, `gld_dependence.csv` |
+| `calibration_grid_report_20261219/` | `fits.json`, `archived_references.json`, `exhibit_values.json`, `monte_carlo/quotes.csv`, `monte_carlo/section_7_5.json` |
+
+### Run the SPX update
+
+From the repository root in PowerShell, set `$PythonExe` to a Python 3.12
+executable with the package, its `research` extra and `pyarrow` installed.
+Use a fresh checkout for a new run. The first command in the study refits
+28 March 2024 with the original inputs and stops if the parameter differences
+exceed `1e-6` (relative for nonzero values and absolute for zeros).
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path src).Path
+$env:OPENBLAS_NUM_THREADS = $env:MKL_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = $env:NUMEXPR_NUM_THREADS = '1'
+$env:MPLBACKEND = 'Agg'
+$base = 'papers.robust_volatility_models_2026.replication'
+$historyModule = "$base.spx_risklab_history_20261219.history"
+$calibration = "$base.spx_risklab_calibration_20261219"
+$exhibits = "$base.spx_risklab_exhibits_20261219"
+
+function Invoke-RiskLabModule {
+    & $PythonExe -B -m @args
+    if ($LASTEXITCODE -ne 0) { throw "Risk Lab step failed ($args)" }
+}
+Invoke-RiskLabModule $historyModule reproduce
+Invoke-RiskLabModule $historyModule fit
+Invoke-RiskLabModule $historyModule record
+Invoke-RiskLabModule "$calibration.calibrate" --workers 10
+Invoke-RiskLabModule "$calibration.control"
+Invoke-RiskLabModule "$calibration.compare"
+Invoke-RiskLabModule "$exhibits.revalue" HESTON
+Invoke-RiskLabModule "$exhibits.revalue" MONTE_CARLO --workers 7
+Invoke-RiskLabModule "$exhibits.exhibits"
+```
+
+Reduce the worker counts as needed. To resume an interrupted calibration,
+repeat the `calibrate` command with the same checkout, environment and history
+files. Regenerating the run record changes the checkpoint fingerprint.
+
+- [Compare fits](replication/spx_risklab_calibration_20261219/compare.py)
+  checks the 63 SPX fits on the finer verification grid and writes
+  `comparison.csv`, `model_summary.csv` and `july_start_control.csv`.
+- [Revalue](replication/spx_risklab_exhibits_20261219/revalue.py)
+  measures the Feller cost on the calibration grid as constrained minus
+  unrestricted SPXW Heston IV RMSE in volatility points. Only the inequality
+  changes. The unrestricted fit stays outside the rankings.
+- [Build exhibits](replication/spx_risklab_exhibits_20261219/exhibits.py)
+  combines the new SPX prices and Monte Carlo checks with the other 29
+  surfaces. Look under `spx_risklab_exhibits_20261219/` for
+  `heston_feller_cost.csv`, `tables/` and `figures/example_smiles.png`.
+  The commands leave the manuscript files unchanged.
 
 ## Compare Monte Carlo and Chebyshev on the 38-surface panel
 
@@ -306,6 +397,9 @@ try {
 ```
 
 ## Regenerate the exhibits from saved results
+
+For the updated SPX smile figure, use the
+[Risk Lab workflow](#reproduce-the-risk-lab-spx-update) above.
 
 The checkout provides the scripts and the material needed to compile the
 manuscript. Exhibit regeneration also needs the saved fit results and market-data
