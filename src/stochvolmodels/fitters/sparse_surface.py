@@ -1,4 +1,9 @@
-"""Sequential calibration of sparse native Black smiles in log-forward coordinates."""
+"""Sequential calibration of sparse native Black smiles in log-forward coordinates.
+
+Each expiry adds a local volatility time bucket while earlier buckets stay fixed.
+The solver scales price errors by Black vega and checks the implied volatility
+residuals again on a finer space and time grid.
+"""
 
 from dataclasses import dataclass
 
@@ -107,19 +112,19 @@ def fit_sparse_local_vol_surface(
     for i, (_, _, x, iv, target, vega, one) in enumerate(rows):
         t = times[i]
 
-        def mesh(step):
+        def mesh(step: float) -> np.ndarray:
             """Include each fitted expiry in the current propagation grid."""
             return np.unique(np.r_[np.arange(0.0, t, step), times[: i + 1]])
 
         weekly = mesh(7 / 365)
 
-        def law(v):
+        def law(v: np.ndarray) -> LocalVolSurface:
             """Append the trial volatility bucket to the previously fitted buckets."""
             return LocalVolSurface(
                 times[: i + 1], space, np.vstack([*fitted, np.interp(knots, x, v)])
             )
 
-        def residual(v):
+        def residual(v: np.ndarray) -> np.ndarray:
             """Scale the current expiry's premium errors by Black vega."""
             return (coarse.price_chain(one, law(v), time_grid=weekly)[0] - target) / vega
 
