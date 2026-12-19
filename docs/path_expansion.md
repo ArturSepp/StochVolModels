@@ -4,7 +4,8 @@ myst:
     description: >-
       A path-centred polynomial expansion of the log-normal stochastic volatility transform: the
       coefficient system for a moving centre and any degree, the zero-noise volatility path, exact
-      limits, accuracy against Chebyshev collocation, and where the expansion fails.
+      limits, the order of the truncation and the mode amplification that limits it, accuracy
+      against Chebyshev collocation, and where the expansion fails.
 ---
 
 # Path-centred expansion of the LogSV transform
@@ -31,8 +32,9 @@ volatility from $\sigma_0$ towards $\theta$. A centre that follows the determini
 the drift from the expansion variable, so the polynomial only has to describe the noise around the
 path. Use the path-centred expansion as a fast transform when the volatility noise over the
 horizon is small, for example at loadings estimated from history, and check it against collocation
-at the parameters you use. When the noise is large neither expansion is reliable; use
-[Chebyshev collocation](one_factor_sv.md).
+at the parameters you use. The amplification rate derived [below](#accuracy-order-and-the-limit-of-the-truncation)
+measures that noise from the parameters. When the noise is large neither expansion is reliable;
+use [Chebyshev collocation](one_factor_sv.md).
 
 The centring and the degree are implementation choices of this package. The published article
 uses the centre $\theta$ with degree two or four, which the package reproduces exactly.
@@ -131,6 +133,41 @@ drift term $\mu(c) - \dot c$ of $R$ vanishes for all $t$.
   give $\lvert g \rvert \le 1$. The implementation rejects a larger modulus as an expansion
   failure rather than pricing with it.
 
+### Accuracy order and the limit of the truncation
+
+The coefficients $A_k(\tau)$ solve their equations exactly, so the expansion is not a power series
+in the noise $\vartheta^2 T$. Its only approximation is the truncation in $Y$. At small noise this
+truncation is of high order. The fluctuations of $Y$ scale with $\vartheta$, and the diffusion term
+$\frac{1}{2} \vartheta^2 c^2 k (k - 1) A_k$ returns the power $Y^k$ to $Y^{k-2}$ at a cost of
+$\vartheta^2$ per step, so the dropped powers reach $A_0$ only at a high power of $\vartheta^2 T$. The
+worked example measures the order: without leverage the error of degrees two and four falls like
+$(\vartheta^2 T)^3$ and $(\vartheta^2 T)^5$, and with leverage like $(\vartheta^2 T)^2$ and
+$(\vartheta^2 T)^4$.
+
+The truncation is nevertheless asymptotic. On the pricing contour $\Re \Phi = -1/2$, the diagonal
+entry of the equation for $A_k$ in Eqs. (4.17) and (4.25) has the real part
+
+$$
+r_k = \frac{1}{2} \vartheta^2 k (k - 1) - k (\kappa - \theta \beta) , \qquad
+\kappa = \kappa_1 + \kappa_2 \theta .
+$$
+
+Without drift and leverage, $r_k$ is the growth rate of the lognormal moment
+$E[(\sigma_t / \sigma_0)^k] = e^{\vartheta^2 k (k - 1) t / 2}$. Because $r_k$ grows like $k^2$, the
+small-noise series behind the expansion has coefficients that grow faster than geometrically, as
+the moments of a lognormal law do. A higher degree reduces the error only while the modes it
+keeps are not amplified over the horizon. Beyond that, the truncation discards the fastest-growing
+modes and the error grows with the degree. The amplification of the top mode, $r_N t$, therefore
+measures how close an expansion of degree $N$ is to its limit at maturity $t$.
+
+In the stationary limit, $r_N \le 0$ is equivalent to $\frac{1}{2} \vartheta^2 (N - 1) \le \kappa - \theta \beta$.
+For $\beta = 0$ and linear drift this is the condition for a finite stationary moment of order $N$
+of volatility (see the [steady-state article](volatility_distribution_and_moments.md)). With
+quadratic drift, $\kappa_2$ reaches the diagonal only through the linearised speed
+$\kappa_1 + \kappa_2 \theta$. Its damping of high volatility acts through the coupling of each power
+to the next one, which the truncation removes at the top degree. The truncated system therefore
+damps its top modes like a linear-drift model, however strongly $\kappa_2$ damps the actual process.
+
 ## Worked example
 
 Every block below is an excerpt of
@@ -198,6 +235,45 @@ centre at every degree. Without noise ($\beta = \varepsilon = 0$) the same surfa
 $m = 0.146$, 0.190 and 0.247 at 0.08, 0.25 and 1 year, and the path-centred expansion equals the
 log-normal transform of $\int_0^T m(t)^2 dt$ to $10^{-9}$ relative accuracy.
 
+### Order and amplification
+
+The order of the truncation is measured at $\sigma_0 = \theta = 0.2$, $\kappa_1 = 8$, $\kappa_2 = 0$ and
+$T = 0.25$, with a frequency fixed by $\frac{1}{8} + \frac{1}{2} u^2 = 4 / (\sigma_0^2 T)$. The script
+regresses the logarithm of the error of $\log g$ on $\log \vartheta^2 T$ for $\vartheta^2 T$ = 0.005,
+0.01 and 0.02, where all centres coincide. The slopes, rounded to integers, are the orders.
+
+| Correlation $\beta / \vartheta$ | Degree 2 | Degree 4 |
+|---|---:|---:|
+| 0 | 3 | 5 |
+| -0.7 | 2 | 4 |
+
+The amplification of the top mode is computed from the parameters alone:
+
+```python
+def mode_rate(p: LogSvParams, n: int) -> float:
+    """Real part of the diagonal entry for A_n, Eqs. (4.17) and (4.25), on Re(Phi) = -1/2."""
+    kappa = p.kappa1 + p.kappa2 * p.theta
+    return 0.5 * (p.beta ** 2 + p.volvol ** 2) * n * (n - 1) - n * (kappa - p.theta * p.beta)
+```
+
+The published Bitcoin fit of Sepp and Rakhmonov (2023), Eq. (6.4), has $\sigma_0 = 0.41$,
+$\theta = 0.38$, $\kappa_1 = 2.21$, $\kappa_2 = 2.18$, $\beta = 0.50$ and $\varepsilon = 3.06$. The
+script prices 11 options per expiry, with log-moneyness from $-2.5$ to $2.5$ times $\sigma_0 \sqrt{t}$,
+and compares both expansions with refined collocation on the same frequency nodes.
+
+| Expiry | $r_4 t$ | $r_6 t$ | `AFFINE_EXPANSION` | `PATH_EXPANSION` |
+|---|---:|---:|---:|---:|
+| 7 days | 0.89 | 2.4 | 0.0058 | 0.00027 |
+| 14 days | 1.8 | 4.9 | 0.030 | 0.0103 |
+| 28 days | 3.6 | 9.8 | 0.39 | 0.22 |
+| 91 days | 11.5 | 31.7 | 32.0 | 158 |
+
+The gaps are the largest absolute IV differences, in volatility points. At one and two weeks
+both expansions are within about 0.03 points. At four weeks, the longest expiry of the paper's
+fit, the error reaches 0.2 to 0.4 points at the outer strikes, and at three months both
+expansions are unusable. The path-centred expansion is more accurate while its amplification
+$r_6 t$ is moderate, because its order is higher, and it fails faster once $r_6 t$ is large.
+
 ## Implementation in stochvolmodels
 
 | Name | Module | Role |
@@ -232,11 +308,19 @@ core installation and runs offline.
 
 ## Interpretation and limitations
 
-- **Noise over the horizon.** A polynomial in volatility can represent the transform only while
-  $\vartheta^2 T$ is small: lognormal volatility spreads by a factor of about $e^{2 \sqrt{\vartheta^2 T}}$
-  in each direction at two standard deviations. The truncated quadratic system feeds the dropped
-  terms back into the kept ones, so a higher degree improves small-noise cases and worsens
-  large-noise ones. No threshold is certified. The surfaces above are illustrations.
+- **Noise over the horizon.** The truncation is of high order at small noise but asymptotic,
+  because the coefficient of $Y^k$ is amplified at the lognormal moment rate $r_k$ of the
+  [order and limit section](#accuracy-order-and-the-limit-of-the-truncation). Check $r_N t$ at the
+  longest expiry before relying on an expansion of degree $N$. In the Eq. (6.4) example the published
+  expansion stays within about 0.03 points up to $r_4 t = 1.8$ and the path-centred expansion up to
+  $r_6 t = 4.9$, while at $r_4 t = 3.6$ and $r_6 t = 9.8$ they miss by 0.39 and 0.22 points. A
+  higher degree helps only at small $r_N t$ and makes large-noise cases worse. The rate ignores
+  the separate error from an initial volatility far from $\theta$ under centre `THETA`, and
+  leverage lowers the order. No threshold is certified, and the examples above are illustrations.
+- **Moment conditions.** A fitted parameter set that violates the moment condition
+  $\frac{1}{2} \vartheta^2 (N - 1) \le \kappa_1 + \kappa_2 \theta - \theta \beta$ has $r_N > 0$, and its
+  expansion of degree $N$ degrades with maturity. For quadratic drift this condition uses the
+  linearised speed, not the stronger damping of the actual process.
 - **Validation.** A successful solve and a modulus below one do not establish accuracy. Compare the
   expansion with collocation, a finite-difference solution or Monte Carlo at the fitted parameters,
   strikes and maturities, for example through the `expansion_gap_pp` check of `fit_chain`.

@@ -1,7 +1,8 @@
 """Path-centred expansion of the LogSV transform against Chebyshev collocation.
 
 Run from a checkout with python -m examples.docs.path_expansion.
-All parameters are synthetic. Implied volatility (IV) gaps are in volatility points.
+All parameters are synthetic except EQ_6_4, the published Bitcoin fit of Sepp and
+Rakhmonov (2023), Eq. (6.4). Implied volatility (IV) gaps are in volatility points.
 """
 
 from dataclasses import replace
@@ -29,6 +30,8 @@ class Locals(Enum):
     ACCURACY = auto()
     DEGREE = auto()
     NOISE_LIMIT = auto()
+    ORDER = auto()
+    CRITERION = auto()
 
 
 # Volatility starts far above, below and at the drift level, with moderate noise.
@@ -39,6 +42,7 @@ SURFACES = {
                             volvol=0.6),
 }
 NOISY = LogSvParams(sigma0=0.15, theta=0.20, kappa1=2.0, kappa2=10.0, beta=-2.0, volvol=2.5)
+EQ_6_4 = LogSvParams(sigma0=0.41, theta=0.38, kappa1=2.21, kappa2=2.18, beta=0.50, volvol=3.06)
 
 # Rounded article values: largest IV gap of the published and path-centred expansions.
 ARTICLE = {"Above": (0.0691, 1e-4), "Below": (0.497, 0.00115), "At theta": (1e-4, 1e-4)}
@@ -151,6 +155,66 @@ def noise_limit() -> None:
     assert round(old, 2) == 8.45 and round(new) == 155
 
 
+def order() -> None:
+    """Small-noise order of the truncation at sigma0 = theta, without and with leverage."""
+    t, x = 0.25, 4.0
+    noise = np.array([0.005, 0.01, 0.02])
+    for rho, expected in ((0.0, (3, 5)), (-0.7, (2, 4))):
+        errors = {2: [], 4: []}
+        for v2t in noise:
+            vt = np.sqrt(v2t / t)
+            p = LogSvParams(sigma0=0.2, theta=0.2, kappa1=8.0, kappa2=0.0, beta=rho * vt,
+                            volvol=np.sqrt(1 - rho ** 2) * vt)
+            # Fourier-weighted variance x = lambda sigma0^2 t, lambda = 1/8 + u^2/2.
+            u = np.sqrt(2 * (x / (p.sigma0 ** 2 * t) - 0.125))
+            phi = np.array([-0.5 + 1j * u])
+            grid = ChebyshevGrid(240, 1.2 * factor_width(p))
+            exact = np.log(chebyshev_transform(p, np.array([t]), phi, grid=grid))[0, 0]
+            for n in errors:
+                approx = path_expansion_logs(p, np.array([t]), phi, center=ExpansionCenter.THETA,
+                                             degree=n)[0, 0]
+                errors[n].append(abs(approx - exact))
+        slopes = [np.polyfit(np.log(noise), np.log(errors[n]), 1)[0] for n in (2, 4)]
+        print(f"rho={rho}: error order in v2T for degrees 2 and 4:", np.round(slopes, 2))
+        assert tuple(round(s) for s in slopes) == expected
+
+
+def mode_rate(p: LogSvParams, n: int) -> float:
+    """Real part of the diagonal entry for A_n, Eqs. (4.17) and (4.25), on Re(Phi) = -1/2."""
+    kappa = p.kappa1 + p.kappa2 * p.theta
+    return 0.5 * (p.beta ** 2 + p.volvol ** 2) * n * (n - 1) - n * (kappa - p.theta * p.beta)
+
+
+def criterion() -> None:
+    """Top-mode amplification r_N t against the IV gaps at the published Bitcoin fit."""
+    p = EQ_6_4
+    width = factor_width(p)
+    rows = {}
+    for days in (7, 14, 28, 91):
+        t = days / 365
+        k = np.exp(np.linspace(-2.5, 2.5, 11) * p.sigma0 * np.sqrt(t))
+        one = OptionChain(ttms=np.array([t]), forwards=np.ones(1), discfactors=np.ones(1),
+                          ids=np.array([f"{days}d"]), strikes_ttms=(k,),
+                          optiontypes_ttms=(np.where(k < 1, "P", "C"),))
+        ref, check = (pricer.compute_model_ivols_for_chain(
+            one, p, method=SVMethod.CHEBYSHEV,
+            settings=replace(NODES, grid=ChebyshevGrid(n, s * width)),
+        )[0] for n, s in ((200, 0.8), (240, 1.0)))
+        assert 100 * np.max(np.abs(ref - check)) < 1e-3
+        rows[days] = [mode_rate(p, 4) * t, mode_rate(p, 6) * t] + [
+            100 * np.max(np.abs(pricer.compute_model_ivols_for_chain(
+                one, p, method=m, settings=NODES)[0] - ref))
+            for m in (SVMethod.AFFINE_EXPANSION, SVMethod.PATH_EXPANSION)]
+        print(f"{days:3d} days: r4 t={rows[days][0]:.2f} r6 t={rows[days][1]:.2f} "
+              f"published={rows[days][2]:.4f} path={rows[days][3]:.4f}")
+    # Rounded article values: r_4 t, r_6 t and the largest IV gaps of both expansions.
+    quoted = {7: (0.89, 2.4, 0.0058, 0.00027), 14: (1.8, 4.9, 0.030, 0.0103),
+              28: (3.6, 9.8, 0.39, 0.22), 91: (11.5, 31.7, 32.0, 158.0)}
+    for days, values in quoted.items():
+        assert np.allclose(rows[days], values, rtol=0.02), (days, rows[days])
+    return rows
+
+
 def run_local(local: Locals) -> None:
     """Dispatch one documentation case."""
     if local is Locals.PUBLISHED:
@@ -163,6 +227,10 @@ def run_local(local: Locals) -> None:
         degree()
     elif local is Locals.NOISE_LIMIT:
         noise_limit()
+    elif local is Locals.ORDER:
+        order()
+    elif local is Locals.CRITERION:
+        criterion()
     else:
         raise ValueError(local)
 
