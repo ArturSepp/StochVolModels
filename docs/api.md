@@ -937,3 +937,11 @@ stochastic price. A zero-exposure par quote has no unique strike. The model supp
 `iter_path_blocks` for independent path comparisons.
 [Worked synthetic example](../examples/accumulator_local_vol.py) ·
 [PDE and payoff conventions](software_design.md#scheduled-accumulators-and-decumulators)
+
+## Structured-product quote targets and model sensitivities
+
+The function `stochvolmodels.fitters.fit_sparse_local_vol_surface` bootstraps increasing expiries from native forwards, strike arrays and decimal Black implied volatilities. It keeps earlier local-volatility buckets fixed, reports per-expiry residuals on two PDE meshes, and checks calendar order on the overlapping normalized call interpolants. The existing `fit_sparse_local_vol` retains its five-strike contract. The helper `stochvolmodels.models.basket.extend_forward_curve` preserves outright pillars and extends their last log slope. The PDE namespace exposes `PreparedForwardSteps` for repeated steps with a static one-dimensional generator.
+
+In `pricers.accumulator.quote_accumulator_strike`, `target_pv` is the signed investor PV in settlement currency. A fee of two per hundred of original notional corresponds to a target of −2 on a notional of 100. The returned `par_residual` is PV less target. An optional `reference_strike_ratio` evaluates another strike on the accepted density mesh. In `pricers.barrier_reverse_convertible.quote_brc_coupon`, `issuance_margin=.02` targets a total discounted issue value of 98 for a face of 100. Both quote targets default to par economics.
+
+`pricers.brc_exposures.brc_exposures` returns per-name delta in settlement currency per native spot unit, vega per one absolute local-volatility point, and common-random-number standard errors. All native forward pillars scale with the spot bump. Fixed contract terms, recorded barrier state, dividends implied by forward carry and discounts are held constant. The single-name `pricers.accumulator.accumulator_spot_delta` differentiates the surviving closing-barrier density and each leveraged fixing payoff. A funded sleeve's exposure to a proportional common equity shock is the sum of funded units times spot times delta, divided by sleeve NAV. Its relationship to an estimated factor beta also depends on factor definition and sampling horizon.

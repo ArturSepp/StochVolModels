@@ -64,7 +64,10 @@ from .solver_1d import (
 )
 from .solver_2d import PDE2DADISolver, PDEDiagnostics2D, PDESolution2D, PDEState2D
 
+from .prepared_forward import PreparedForwardSteps
+
 __all__ = (
+    "PreparedForwardSteps",
     "ADIConfig",
     "ADIScheme",
     "BoundaryCondition1D",

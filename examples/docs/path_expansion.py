@@ -32,6 +32,7 @@ class Locals(Enum):
     NOISE_LIMIT = auto()
     ORDER = auto()
     CRITERION = auto()
+    COLLOCATION = auto()
 
 
 # Volatility starts far above, below and at the drift level, with moderate noise.
@@ -215,6 +216,43 @@ def criterion() -> None:
     return rows
 
 
+def refinement_errors(p: LogSvParams, t: float, x: np.ndarray) -> tuple[dict, dict]:
+    """Largest error of log g when collocation and the expansion raise their degree."""
+    phi = -0.5 + 1j * np.sqrt(2 * (x / (p.sigma0 ** 2 * t) - 0.125))
+    ttm, width = np.array([t]), factor_width(p)
+    exact, check = (np.log(chebyshev_transform(p, ttm, phi, grid=ChebyshevGrid(240, s * width)))[0]
+                    for s in (1.2, 1.0))
+    assert np.max(np.abs(exact - check)) < 1e-8
+    collocation = {n: np.max(np.abs(np.log(chebyshev_transform(
+        p, ttm, phi, grid=ChebyshevGrid(n, width)))[0] - exact)) for n in (16, 24, 32, 48, 64, 80)}
+    expansion = {}
+    for centre in (ExpansionCenter.THETA, ExpansionCenter.PATH):
+        for n in (2, 4, 6, 8):
+            try:
+                logs = path_expansion_logs(p, ttm, phi, center=centre, degree=n)[0]
+                expansion[centre, n] = np.max(np.abs(logs - exact))
+            except FloatingPointError:
+                expansion[centre, n] = np.inf
+    return collocation, expansion
+
+
+def collocation() -> None:
+    """Collocation converges with the degree where the expansion diverges (v2T = 2.56)."""
+    cheb, exp = refinement_errors(NOISY, 0.25, np.array([0.5, 2.0]))
+    print({n: f"{e:.1e}" for n, e in cheb.items()})
+    print({f"{c.name} {n}": f"{e:.1e}" for (c, n), e in exp.items()})
+    # Rounded article values: one significant figure for collocation, two for the expansion.
+    assert {n: float(f"{cheb[n]:.0e}") for n in (16, 24, 32, 48)} == {
+        16: 9e-3, 24: 4e-4, 32: 3e-5, 48: 3e-7}
+    assert 1e-9 < cheb[64] < 4e-9 and cheb[80] < 1e-9
+    quoted = {(ExpansionCenter.THETA, 2): 0.16, (ExpansionCenter.THETA, 4): 0.044,
+              (ExpansionCenter.THETA, 6): 0.096, (ExpansionCenter.THETA, 8): 2.6,
+              (ExpansionCenter.PATH, 2): 0.11, (ExpansionCenter.PATH, 4): 0.043,
+              (ExpansionCenter.PATH, 6): 0.21, (ExpansionCenter.PATH, 8): 1.5}
+    for key, value in quoted.items():
+        assert np.isclose(exp[key], value, rtol=0.05), (key, exp[key])
+
+
 def run_local(local: Locals) -> None:
     """Dispatch one documentation case."""
     if local is Locals.PUBLISHED:
@@ -231,6 +269,8 @@ def run_local(local: Locals) -> None:
         order()
     elif local is Locals.CRITERION:
         criterion()
+    elif local is Locals.COLLOCATION:
+        collocation()
     else:
         raise ValueError(local)
 

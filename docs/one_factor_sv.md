@@ -90,7 +90,9 @@ $$
 Chebyshev collocation replaces the two state derivatives by differentiation matrices.
 The matrix evolution gives the transform directly. Its errors include domain truncation,
 polynomial resolution and Fourier integration. Heston's analytic transform removes
-the spatial approximation while retaining numerical inversion.
+the spatial approximation while retaining numerical inversion. Refining the degree and
+domain makes collocation converge, unlike the LogSV expansions, whose truncation is
+asymptotic; see the [comparison](path_expansion.md#comparison-with-chebyshev-collocation).
 
 Conditional MC simulates the volatility shocks and integrates out the independent
 normal part of the return. To estimate sampling uncertainty, average the two discounted

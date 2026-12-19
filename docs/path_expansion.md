@@ -5,7 +5,8 @@ myst:
       A path-centred polynomial expansion of the log-normal stochastic volatility transform: the
       coefficient system for a moving centre and any degree, the zero-noise volatility path, exact
       limits, the order of the truncation and the mode amplification that limits it, accuracy
-      against Chebyshev collocation, and where the expansion fails.
+      against Chebyshev collocation, why collocation converges where the expansion does not, and
+      where the expansion fails.
 ---
 
 # Path-centred expansion of the LogSV transform
@@ -168,6 +169,40 @@ $\kappa_1 + \kappa_2 \theta$. Its damping of high volatility acts through the co
 to the next one, which the truncation removes at the top degree. The truncated system therefore
 damps its top modes like a linear-drift model, however strongly $\kappa_2$ damps the actual process.
 
+### Comparison with Chebyshev collocation
+
+[Chebyshev collocation](one_factor_sv.md#use-one-payoff-and-two-independent-valuation-methods)
+solves the same transform equation with a different approximation.
+
+| | Expansion | Chebyshev collocation |
+|---|---|---|
+| Unknown | $\log g$, a polynomial in $\sigma$ around one centre | $g$, interpolated at $N + 1$ Chebyshev nodes |
+| State coordinate | Volatility $\sigma$ | Log volatility $\log(\sigma / \sigma_0)$ on a finite interval |
+| Equation | Truncated quadratic system for the coefficients | The linear equation for $g$, with differentiation matrices |
+| Time | Ordinary differential equation solver | Exact, through a matrix exponential |
+| Raising the degree | Helps only while $r_N t$ is small | Converges, together with a wider interval |
+
+Three differences explain why collocation does not inherit the limit above.
+
+- **No closure.** The equation for $g$ is linear, so the discretisation drops nothing that feeds
+  back into the retained unknowns. The expansion works with $\log g$, whose equation is quadratic,
+  and the truncation removes terms that would have fed the kept coefficients.
+- **Log volatility.** At two standard deviations lognormal volatility spans a factor of about
+  $e^{2 \sqrt{\vartheta^2 T}}$ in each direction, about 25 at $\vartheta^2 T = 2.56$. No low-degree
+  polynomial in $\sigma$ represents a function over that range. In log volatility the same range is
+  an interval of half-width $2 \sqrt{\vartheta^2 T}$, on which $g$ is smooth.
+- **Interpolation on an interval.** For a smooth function the error of Chebyshev interpolation
+  falls geometrically with the degree and involves no moments of the process. The expansion's
+  coefficients carry the lognormal moment rates $r_k$, which make its series asymptotic.
+
+Collocation has its own errors: the resolution of the degree and the truncation of the interval.
+Both are measured by refinement. Without a fixed grid the pricer compares degree 80 with degree
+120 on a 20% wider interval and rejects a change above its spatial tolerance. Some parameters need
+a degree well above the default, and each frequency costs an eigendecomposition or a matrix
+exponential of an $(N + 1) \times (N + 1)$ complex matrix. Neither method can detect a strict
+local martingale, so the [martingale conditions](martingale_conditions_and_skews.md) are imposed
+on the parameters.
+
 ## Worked example
 
 Every block below is an excerpt of
@@ -274,6 +309,48 @@ fit, the error reaches 0.2 to 0.4 points at the outer strikes, and at three mont
 expansions are unusable. The path-centred expansion is more accurate while its amplification
 $r_6 t$ is moderate, because its order is higher, and it fails faster once $r_6 t$ is large.
 
+### Refinement against collocation
+
+On the noisy surface ($\vartheta^2 T = 2.56$ at $T = 0.25$) the script raises the degree of both
+methods and measures the largest error of $\log g$ over two frequencies, with Fourier-weighted
+variance $x$ = 0.5 and 2 as in the order measurement. The reference is collocation at degree 240,
+which agrees across two interval widths to $10^{-8}$.
+
+```python
+def refinement_errors(p: LogSvParams, t: float, x: np.ndarray) -> tuple[dict, dict]:
+    """Largest error of log g when collocation and the expansion raise their degree."""
+    phi = -0.5 + 1j * np.sqrt(2 * (x / (p.sigma0 ** 2 * t) - 0.125))
+    ttm, width = np.array([t]), factor_width(p)
+    exact, check = (np.log(chebyshev_transform(p, ttm, phi, grid=ChebyshevGrid(240, s * width)))[0]
+                    for s in (1.2, 1.0))
+    assert np.max(np.abs(exact - check)) < 1e-8
+    collocation = {n: np.max(np.abs(np.log(chebyshev_transform(
+        p, ttm, phi, grid=ChebyshevGrid(n, width)))[0] - exact)) for n in (16, 24, 32, 48, 64, 80)}
+    expansion = {}
+    for centre in (ExpansionCenter.THETA, ExpansionCenter.PATH):
+        for n in (2, 4, 6, 8):
+            try:
+                logs = path_expansion_logs(p, ttm, phi, center=centre, degree=n)[0]
+                expansion[centre, n] = np.max(np.abs(logs - exact))
+            except FloatingPointError:
+                expansion[centre, n] = np.inf
+    return collocation, expansion
+```
+
+| Collocation degree | 16 | 24 | 32 | 48 | 64 | 80 |
+|---|---:|---:|---:|---:|---:|---:|
+| Error of $\log g$ | $9 \times 10^{-3}$ | $4 \times 10^{-4}$ | $3 \times 10^{-5}$ | $3 \times 10^{-7}$ | $2 \times 10^{-9}$ | below $10^{-9}$ |
+
+| Expansion degree | 2 | 4 | 6 | 8 |
+|---|---:|---:|---:|---:|
+| Centre `THETA` | 0.16 | 0.044 | 0.096 | 2.6 |
+| Centre `PATH` | 0.11 | 0.043 | 0.21 | 1.5 |
+
+Collocation gains about an order of magnitude every eight degrees until it meets the accuracy of
+the reference. The expansion is best at degree four, near 0.04 for either centre, and diverges
+beyond it. When collocation is under-resolved, a refinement exposes the error. When the
+expansion is beyond its limit, a higher degree makes the error larger without warning.
+
 ## Implementation in stochvolmodels
 
 | Name | Module | Role |
@@ -323,7 +400,12 @@ core installation and runs offline.
   linearised speed, not the stronger damping of the actual process.
 - **Validation.** A successful solve and a modulus below one do not establish accuracy. Compare the
   expansion with collocation, a finite-difference solution or Monte Carlo at the fitted parameters,
-  strikes and maturities, for example through the `expansion_gap_pp` check of `fit_chain`.
+  strikes and maturities, for example through the `expansion_gap_pp` check of `fit_chain`. Prefer
+  a refined collocation or finite-difference reference: Monte Carlo sampling noise can hide
+  expansion errors of the size discussed here.
+- **Refinement.** Raising the expansion degree is not a convergence check. Collocation is,
+  together with a wider interval, as the [refinement comparison](#refinement-against-collocation)
+  shows.
 - **Scope.** The expansion covers the MMA measure and the log forward return. Quadratic-variance
   and volatility transforms, the inverse measure and the volatility backbone remain with the
   [affine expansion](affine_expansion.md) and `LogSVPricer`.

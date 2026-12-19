@@ -3626,7 +3626,7 @@ wheels = [
 
 [[package]]
 name = "stochvolmodels"
-version = "2.21.0.dev16"
+version = "2.21.0.dev17"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },

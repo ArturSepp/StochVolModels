@@ -4,6 +4,13 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev17 (2026-12-19), added.** The structured-product pricers accept a
+signed investor PV for accumulator strikes and an issuance margin for BRC coupons.
+The default quotes remain at par. The fitters now calibrate sparse smiles across
+expiries. The basket and PDE modules expose native forward extrapolation and
+prepared forward steps. The pricers report per-name BRC delta and vega and
+single-name accumulator delta. See the [quote conventions](docs/api.md#structured-product-quote-targets-and-model-sensitivities).
+
 **2.21.0.dev16 (2026-12-19), added.** `SVMethod.PATH_EXPANSION` prices linear and
 quadratic LogSV in `OneFactorSVPricer` with a degree-six expansion centred on the
 zero-noise volatility path from `sigma0`. The provisional module
