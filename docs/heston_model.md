@@ -501,7 +501,7 @@ the variance transition includes an atom at zero. Integrated variance uses equal
 weights, with the exact integral for deterministic variance. If the conditional exponential
 moment does not exist, the step raises `FloatingPointError` with its starting variance and
 step size. Increasing `steps_per_year` reduces the step size.
-[Andersen, sections 3.2 and 4.3.2](https://www.maths.univ-evry.fr/pages_perso/crepey/Finance/andersen%20vol%20sto.pdf)
+[Andersen, sections 3.2 and 4.3.2](https://doi.org/10.2139/ssrn.946405)
 
 For a step of length $h$ starting at variance $v$, write $\xi$ for `volvol`,
 $d=e^{-\kappa h}$ and $u=(1-d)/\kappa$, with $u=h$ at $\kappa=0$. The
