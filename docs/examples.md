@@ -248,7 +248,7 @@ extra, and several need local data. Their status and prerequisites are described
 | `unified_approach_for_hedging_il_df_2025` | `replication/replicate_figures.py`, `replication/verify_replication.py` | Corrected author manuscript and theoretical replication (Digital Finance 2025) |
 | `jump_risk_premia_clustered_jumps_sifin_2027` | `replication/hawkes_estimator.py`, `replication/risk_premia_calibration.py` | Accepted SIFIN article. [Manuscript, replication scope and exploratory scripts](https://github.com/ArturSepp/StochVolModels/blob/main/papers/jump_risk_premia_clustered_jumps_sifin_2027/README.md) |
 | `barrier_options_sv_wilmott_2022` | `replication/article_figures.py` | Published barrier-options paper (*Wilmott*, 2022) |
-| `t_distribution`, `forward_var` | `illustrations.py`, `calibrate_forward_var.py` | Exploratory terminal-law and forward-variance examples |
+| `forward_var` | `calibrate_forward_var.py` | Exploratory forward-variance calibration |
 
 ## See also
 

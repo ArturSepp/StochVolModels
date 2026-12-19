@@ -526,10 +526,6 @@
     "forward_var": {
       "entry_point": "papers/forward_var/calibrate_forward_var.py",
       "scope": "Forward-variance calibration and PDE comparison from a recorded option chain."
-    },
-    "t_distribution": {
-      "entry_point": "papers/t_distribution/illustrations.py",
-      "scope": "Student-t terminal-law illustrations on generated inputs. Separate market fits require market data."
     }
   }
 }

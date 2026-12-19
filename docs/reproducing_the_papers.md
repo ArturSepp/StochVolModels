@@ -138,7 +138,7 @@ new dataset; validate market conventions and residuals separately.
 | `robust_volatility_models_2026` | manuscript, exhibit staging, and empirical replication code | volatility-index histories and local option and market-data snapshots |
 | `jump_risk_premia_clustered_jumps_sifin_2027` | Accepted manuscript, Hawkes option pricer and selected estimation and calibration workflows | historical BTC data and separate co-author code for empirical results |
 | `barrier_options_sv_wilmott_2022` | Published conditional barrier pricing. Run `replication/article_figures.py` from its documented module path | generated model paths, author manuscript and archived figures |
-| `t_distribution`, `forward_var` | Exploratory terminal-law illustrations and forward-variance calibration. Entry points are `illustrations.py` and `calibrate_forward_var.py` | generated or recorded inputs according to the runner |
+| `forward_var` | Exploratory forward-variance calibration with `calibrate_forward_var.py` | recorded option chain |
 
 No JOSS acceptance claim depends on licensed data or a full paper rerun. The offline quickstart,
 synthetic option-chain examples, package tests, and built documentation are the reviewer gates.
