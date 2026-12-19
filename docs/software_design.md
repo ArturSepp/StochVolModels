@@ -732,7 +732,7 @@ interfaces return intrinsic value and an undefined implied volatility.
 | Parameter family | Methods available through `SVMethod` |
 |---|---|
 | Heston | `CHEBYSHEV` (default), `EXACT_TRANSFORM` |
-| Linear and quadratic LogSV | `CHEBYSHEV` (default), `AFFINE_EXPANSION` |
+| Linear and quadratic LogSV | `CHEBYSHEV` (default), `AFFINE_EXPANSION`, `PATH_EXPANSION` |
 | Gaussian, exponential OU, GARCH diffusion, 3/2 | `CHEBYSHEV` |
 
 Call `supported_methods(params)` to query this list. For example, with Heston parameters
@@ -747,7 +747,10 @@ expectations of the exponential of minus `phi` times the log forward return. Exa
 zeros contribute zero to the capped integral. The pricer rejects a modulus above
 one by more than 1e-10. The second-order LogSV expansion uses the existing coefficient
 equations with DOP853, checks that each maturity was reached and checks the real
-logarithm before exponentiation. A valid modulus alone cannot establish pricing
+logarithm before exponentiation. `PATH_EXPANSION` applies the same solver and checks to
+a degree-six system centred on the zero-noise volatility path from `sigma0`, from
+`models.logsv.path_expansion`; see the [path-centred expansion](path_expansion.md).
+A valid modulus alone cannot establish pricing
 accuracy. Compare expansion IVs with an independently refined Chebyshev valuation
 at the same parameters.
 

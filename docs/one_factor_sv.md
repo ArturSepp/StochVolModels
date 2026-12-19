@@ -58,8 +58,8 @@ non-unit discounts and two distinct forwards.
 | Heston | Variance reverting to `theta` | Quadratic exponential with martingale correction | Exact |
 | Gaussian | Signed loading reverting to `theta` | Exact Ornstein–Uhlenbeck (OU) | None |
 | Exponential OU | Log volatility reverting to `m` | Exact OU in logs | None |
-| Linear LogSV | Volatility reverting to `theta` at `kappa1` | Implicit drift in log volatility | Affine expansion |
-| Quadratic LogSV | Speed `kappa1 + kappa2 * sigma` towards `theta` | Implicit drift in log volatility | Affine expansion |
+| Linear LogSV | Volatility reverting to `theta` at `kappa1` | Implicit drift in log volatility | Affine and path-centred expansions |
+| Quadratic LogSV | Speed `kappa1 + kappa2 * sigma` towards `theta` | Implicit drift in log volatility | Affine and path-centred expansions |
 | GARCH diffusion | Variance reverting to `theta` with proportional noise | Implicit drift in log variance | None |
 | 3/2 | Variance with drift $aV-cV^2$ | Positive implicit root for reciprocal volatility | None |
 
@@ -284,9 +284,11 @@ loading endpoint alone cannot remove this time error.
 - Pricing admissibility and stationary moments answer different questions.
   The example requires a finite second moment of variance. It does not impose
   the historical panel's additional Heston Feller restriction.
-- Requesting the exact Heston transform for Gaussian volatility fails. The
-  LogSV affine expansion also needs an independent accuracy check, particularly
-  for long expiries or large volatility of volatility.
+- Requesting the exact Heston transform for Gaussian volatility fails. Both LogSV
+  expansions also need an independent accuracy check, particularly for long expiries
+  or large volatility of volatility. `PATH_EXPANSION` removes the error from an initial
+  volatility far from `theta`, not the error from large noise; see the
+  [path-centred expansion](path_expansion.md).
 - The examples use synthetic data. A difference across rows measures the effect
   of the specified dynamics and parameters. A market ranking would require
   fitting all models to the same observed quotes.
@@ -294,6 +296,7 @@ loading endpoint alone cannot remove this time error.
 ## See also
 
 - [Model families, methods and calibration controls](software_design.md#one-factor-volatility-families)
+- [Path-centred expansion of the LogSV transform](path_expansion.md)
 - [API and parameter maps](api.md#provisional-and-experimental-surfaces)
 - [PDE solvers](pde_solvers.md) and [calibration to implied volatilities](calibration.md)
 - [Earlier robustness study on recorded parameters](app_robust_volatility_models.md)

@@ -317,10 +317,11 @@ def test_bad_grid_and_incompatible_requests():
         PRICER.fit_chain(c, HESTON, spec=BASE, is_spot_measure=False)
 
 
+@pytest.mark.parametrize("expansion", [EXPANSION, sv.SVMethod.PATH_EXPANSION])
 @pytest.mark.parametrize("unavailable", [False, True])
-def test_expansion_checked_once_and_never_substituted(monkeypatch, unavailable):
+def test_expansion_checked_once_and_never_substituted(monkeypatch, unavailable, expansion):
     cfg = sv.SVSettings(plan=PLAN)
-    c = _market(QUAD, EXPANSION, cfg)
+    c = _market(QUAD, expansion, cfg)
     spec = sv.SVFitSpec(bounds={"sigma0": (.1, .3)})
     original = sc._final
     methods = []
@@ -332,9 +333,9 @@ def test_expansion_checked_once_and_never_substituted(monkeypatch, unavailable):
         return original(fn, *args, **kw)
 
     monkeypatch.setattr(sc, "_final", record)
-    fit = PRICER.fit_chain(c, QUAD, spec=spec, method=EXPANSION, settings=cfg)
-    assert methods == [EXPANSION, sv.SVMethod.CHEBYSHEV]
-    assert fit.method is EXPANSION and fit.objective < 1e-14
+    fit = PRICER.fit_chain(c, QUAD, spec=spec, method=expansion, settings=cfg)
+    assert methods == [expansion, sv.SVMethod.CHEBYSHEV]
+    assert fit.method is expansion and fit.objective < 1e-14
     if unavailable:
         assert fit.expansion_status == "unavailable" and fit.expansion_gap_pp is None
         assert "benchmark failure" in fit.benchmark_failure
@@ -344,8 +345,8 @@ def test_expansion_checked_once_and_never_substituted(monkeypatch, unavailable):
         assert fit.worst_strike in np.concatenate(c.strikes_ttms)
     with pytest.raises(CalibrationError, match="unavailable" if unavailable else "expansion gap"):
         PRICER.fit_chain(c, QUAD, spec=replace(spec, expansion_gap_tol_pp=0.),
-                         method=EXPANSION, settings=cfg)
-    assert methods == [EXPANSION, sv.SVMethod.CHEBYSHEV]*2
+                         method=expansion, settings=cfg)
+    assert methods == [expansion, sv.SVMethod.CHEBYSHEV]*2
 
 
 @pytest.mark.parametrize("bad", [

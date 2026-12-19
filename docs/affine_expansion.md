@@ -368,10 +368,16 @@ truncation error can remain large and the corrected ODE can fail before the requ
 - **Orders.** Both orders preserve the normalization identities. For MMA dynamics with
   $\kappa_2=0$, degree two recovers volatility variance, while log-price and QV variances can
   require degree four. These moment identities do not establish option-pricing accuracy.
+- **Centre.** The polynomial is evaluated at $\sigma_0 - \theta$, so the error grows as the
+  initial volatility moves away from the drift level. The
+  [path-centred expansion](path_expansion.md) re-derives the system around the zero-noise
+  volatility path from $\sigma_0$ for vanilla options under the MMA measure. It reduces that part
+  of the error, but not the part due to large volatility noise over the horizon.
 
 ## See also
 
 - [Log-normal stochastic volatility model with quadratic drift](logsv_model.md)
+- [Path-centred expansion of the LogSV transform](path_expansion.md)
 - [Fourier pricing of European options](european_option_pricing.md)
 - [Inverse options and the inverse measure](inverse_options.md)
 - [Expected quadratic variance, variance swaps and QV options](quadratic_variance_options.md)

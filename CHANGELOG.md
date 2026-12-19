@@ -4,6 +4,18 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev16 (2026-12-19), added.** `SVMethod.PATH_EXPANSION` prices linear and
+quadratic LogSV in `OneFactorSVPricer` with a degree-six expansion centred on the
+zero-noise volatility path from `sigma0`. The provisional module
+`stochvolmodels.models.logsv.path_expansion` provides `path_expansion_logs`,
+`ExpansionCenter` and `deterministic_vol_path` for any centre and degree. With
+centre `THETA` and degree four it reproduces the second-order expansion. The
+centring reduces the error from an initial volatility far from `theta`, not the
+error from large volatility noise. `fit_chain` checks either expansion against
+Chebyshev collocation, and `expansion_gap_tol_pp` now accepts both. Existing
+methods and defaults are unchanged. See `docs/path_expansion.md` and
+`python -m examples.docs.path_expansion`.
+
 **2.21.0.dev15 (2026-12-18), changed.** A shared one-factor registry selects the
 generator and the lazy Monte Carlo transition for each parameter family,
 including subclasses. Existing import paths, pricing methods, call arguments

@@ -88,7 +88,7 @@ parameters to the implied volatilities of a market chain.
 | Step of the diagram | Pages |
 |---|---|
 | Model parameters and dynamics | [Log-normal SV model](logsv_model.md), [steady state and moments](volatility_distribution_and_moments.md), [martingale conditions](martingale_conditions_and_skews.md), [Heston model](heston_model.md), [notation](option_chains_and_conventions.md#notation-paper-and-code) |
-| MGF and Fourier inversion | [Affine expansion](affine_expansion.md), [Fourier pricing](european_option_pricing.md), [inverse options](inverse_options.md), [QV options](quadratic_variance_options.md), [numerical accuracy](numerical_accuracy_and_performance.md) |
+| MGF and Fourier inversion | [Affine expansion](affine_expansion.md), [path-centred expansion](path_expansion.md), [Fourier pricing](european_option_pricing.md), [inverse options](inverse_options.md), [QV options](quadratic_variance_options.md), [numerical accuracy](numerical_accuracy_and_performance.md) |
 | Monte Carlo check | [Monte Carlo schemes](monte_carlo_simulation.md), [analytic versus Monte Carlo validation](analytic_vs_monte_carlo.md) |
 | Market chain and calibration | [Option chains](option_chains_and_conventions.md#option-chains), [calibration](calibration.md), [smile fitter](logsv_smile_fitter.md) |
 | Other models on the same pipeline | [Clustered jumps](hawkes_jump_diffusion.md), [mixture and Student-t smiles](terminal_distribution_models.md), [factor HJM rates](factor_hjm_stochastic_volatility.md) |
@@ -111,6 +111,9 @@ parameters to the implied volatilities of a market chain.
 - [The moment generating function and its affine expansion](affine_expansion.md): the valuation
   PDE, the first- and second-order coefficient systems, the properties they keep exactly, and
   densities against Monte Carlo.
+- [Path-centred expansion of the LogSV transform](path_expansion.md): the coefficient system
+  for a centre on the zero-noise volatility path and a higher degree, its exact limits, and its
+  accuracy against collocation for small and large volatility noise.
 - [Fourier pricing of European options](european_option_pricing.md): the capped-payoff formula,
   the integration grid and its accuracy against Black-Scholes, implied volatilities, and the
   Black-Scholes and Bachelier analytics.
@@ -255,6 +258,7 @@ martingale_conditions_and_skews
 :caption: Transform pricing
 
 affine_expansion
+path_expansion
 european_option_pricing
 pde_solvers
 local_volatility_and_lsv

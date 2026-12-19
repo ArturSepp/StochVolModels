@@ -3,9 +3,10 @@
 OneFactorSVPricer accepts ordinary calls and puts with a forward F and a
 discount factor D for each maturity in years. Supply annualised decimal
 volatility or squared volatility for variance fields. Chebyshev pricing
-covers all seven specifications. Heston also has an exact transform and
-LogSV has an affine expansion. Use supported_methods for transform choices
-and model_mc_price_chain for an independent simulation estimate.
+covers all seven specifications. Heston also has an exact transform. LogSV
+has the second-order affine expansion and a path-centred expansion of degree
+six. Use supported_methods for transform choices and model_mc_price_chain
+for an independent simulation estimate.
 
 For log forward return X, the transform is E[exp(-phi X)]. The capped
 payoff in Sepp and Rakhmonov (2023), Eq. (5.4), uses the expected value
@@ -34,6 +35,7 @@ from stochvolmodels.models.gaussian_vol import GaussianVolParams
 from stochvolmodels.models.heston.model import HestonModel
 from stochvolmodels.models.heston.params import HestonParams
 from stochvolmodels.models.logsv import affine_expansion as expansion
+from stochvolmodels.models.logsv import path_expansion
 from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.models.one_factor import OneFactorParams, factor_spec, factor_width
 from stochvolmodels.models.three_halves import ThreeHalvesParams
@@ -48,19 +50,27 @@ if TYPE_CHECKING:
 
 
 class SVMethod(str, Enum):
-    """Available one-factor return transform algorithms."""
+    """Available one-factor return transform algorithms.
+
+    AFFINE_EXPANSION is the second-order expansion of Sepp and Rakhmonov
+    (2023), Eq. (4.24), centred at theta. PATH_EXPANSION uses a degree-six
+    polynomial centred on the zero-noise volatility path from sigma0; see
+    ``stochvolmodels.models.logsv.path_expansion``.
+    """
 
     CHEBYSHEV = "chebyshev"
     EXACT_TRANSFORM = "exact_transform"
     AFFINE_EXPANSION = "affine_expansion"
+    PATH_EXPANSION = "path_expansion"
 
 
 _COLLOCATION = (SVMethod.CHEBYSHEV,)
+_EXPANSIONS = (SVMethod.AFFINE_EXPANSION, SVMethod.PATH_EXPANSION)
 _METHODS = {
     HestonParams: _COLLOCATION + (SVMethod.EXACT_TRANSFORM,),
     GaussianVolParams: _COLLOCATION,
     ExpOUParams: _COLLOCATION,
-    LogSvParams: _COLLOCATION + (SVMethod.AFFINE_EXPANSION,),
+    LogSvParams: _COLLOCATION + _EXPANSIONS,
     GarchDiffusionParams: _COLLOCATION,
     ThreeHalvesParams: _COLLOCATION,
 }
@@ -373,6 +383,19 @@ def _expansion_logs(p: LogSvParams, times: np.ndarray, phi: np.ndarray) -> np.nd
     return logs
 
 
+def _path_expansion_logs(p: LogSvParams, times: np.ndarray, phi: np.ndarray) -> np.ndarray:
+    """Solve the degree-six system centred on the zero-noise path from sigma0.
+
+    Each tenor starts at the terminal condition, and the log modulus is checked
+    before exponentiation, as for the affine expansion. With zero noise the
+    centre follows the deterministic path and the result is exact.
+    """
+    return path_expansion.path_expansion_logs(
+        p, times, phi, center=path_expansion.ExpansionCenter.PATH,
+        degree=path_expansion.DEFAULT_DEGREE,
+    )
+
+
 class _TransformError(FloatingPointError):
     """Transform failure carrying its own expiry and node context."""
 
@@ -410,8 +433,10 @@ class _Resolved:
                 elif self.method is SVMethod.EXACT_TRANSFORM:
                     model = HestonModel(params)
                     values = np.exp([model.log_mgf_grid(ttm=x, phi_grid=z) for x in t])
-                else:
+                elif self.method is SVMethod.AFFINE_EXPANSION:
                     values = np.exp(_expansion_logs(params, t, z))
+                else:
+                    values = np.exp(_path_expansion_logs(params, t, z))
         except (FloatingPointError, np.linalg.LinAlgError, OverflowError) as exc:
             raise _TransformError(
                 f"{self.label}, expiries={t}, u={z.imag.min():g}..{z.imag.max():g}: {exc}"

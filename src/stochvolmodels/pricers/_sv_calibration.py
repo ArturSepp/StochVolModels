@@ -247,8 +247,9 @@ def fit(chain: OptionChain, p0: OneFactorParams, spec: sv.SVFitSpec,
     start = perf_counter()
     if not isinstance(spec, sv.SVFitSpec):
         raise TypeError(f"expected SVFitSpec, got {spec!r}")
-    if fn.method is not sv.SVMethod.AFFINE_EXPANSION and spec.expansion_gap_tol_pp is not None:
-        raise ValueError(f"expansion_gap_tol_pp requires AFFINE_EXPANSION, got {fn.method}")
+    if fn.method not in sv._EXPANSIONS and spec.expansion_gap_tol_pp is not None:
+        raise ValueError(f"expansion_gap_tol_pp requires AFFINE_EXPANSION or PATH_EXPANSION, "
+                         f"got {fn.method}")
     if fn.method is not sv.SVMethod.CHEBYSHEV and any(
         g.grid is not None or g.spatial_tol != 2e-6 for g in spec.validation_settings
     ):
@@ -303,7 +304,7 @@ def fit(chain: OptionChain, p0: OneFactorParams, spec: sv.SVFitSpec,
     except (ValueError, FloatingPointError, OverflowError) as exc:
         raise CalibrationError(f"{fn.label} final check failed: {exc}") from exc
     benchmark = {}
-    if fn.method is sv.SVMethod.AFFINE_EXPANSION:
+    if fn.method in sv._EXPANSIONS:
         benchmark = _benchmark(p, c, ivols, spec.expansion_gap_tol_pp)
     return sv.SVFitResult(
         params=p, coordinates=mapping.coordinates(p), fixed_fields=mapping.fixed,

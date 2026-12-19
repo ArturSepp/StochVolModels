@@ -25,6 +25,7 @@ G = GaussianVolParams(-0.18, -0.20, 2., 0.1, 0.3)
 E = ExpOUParams(0.2, np.log(0.22), 2., 0.65, -0.25)
 C = sv.SVMethod.CHEBYSHEV
 A = sv.SVMethod.AFFINE_EXPANSION
+P = sv.SVMethod.PATH_EXPANSION
 X = sv.SVMethod.EXACT_TRANSFORM
 PLAN = sv.quadrature.FourierPlan(np.r_[0., 2.**np.arange(-1, 9)])
 FIXED = sv.SVSettings(plan=PLAN)
@@ -42,11 +43,12 @@ def chain() -> OptionChain:
 
 
 def test_method_registry() -> None:
-    assert set(sv.SVMethod) == {C, X, A}
+    assert set(sv.SVMethod) == {C, X, A, P}
     assert set(sv._METHODS) == set(factors._FAMILIES)
     for family, methods in sv._METHODS.items():
-        assert methods == ((C, X) if family is type(H) else (C, A) if family is type(L) else (C,))
-    assert sv.supported_methods(replace(L, kappa2=0.)) == (C, A)
+        assert methods == ((C, X) if family is type(H) else (C, A, P) if family is type(L)
+                           else (C,))
+    assert sv.supported_methods(replace(L, kappa2=0.)) == (C, A, P)
     assert sv.resolve_transform(G).method is C
     with pytest.raises(TypeError, match="unsupported parameters"):
         sv.supported_methods(object())
@@ -54,7 +56,8 @@ def test_method_registry() -> None:
         sv.resolve_transform(G)(H, [0.1], [-0.5])
 
 
-@pytest.mark.parametrize("params,method", [(H, A), (L, X), (E, X), (G, A), (G, None), (H, "MC")])
+@pytest.mark.parametrize("params,method", [(H, A), (H, P), (L, X), (E, X), (G, A), (G, P),
+                                           (G, None), (H, "MC")])
 def test_reject_before_kernel(monkeypatch, params, method) -> None:
     monkeypatch.setattr(sv, "_prices", lambda *args: pytest.fail("reached a pricing kernel"))
     with pytest.raises(ValueError, match="supported"):
@@ -99,13 +102,14 @@ def test_legacy_keyword_guards(adapter, p, method) -> None:
         adapter.calibrate_model_params_to_chain(None, p, method=method)
 
 
-@pytest.mark.parametrize("params,method", [(H, C), (H, X), (L, A)])
+@pytest.mark.parametrize("params,method", [(H, C), (H, X), (L, A), (L, P)])
 def test_selected_method_only_and_forwarding(monkeypatch, params, method) -> None:
     """Force every other method to fail and compare against the actual chain entry."""
     def unexpected(*args, **kwargs):
         pytest.fail("unselected transform was called")
 
-    for tag, attr in [(C, "chebyshev_transform"), (X, "HestonModel"), (A, "_expansion_logs")]:
+    for tag, attr in [(C, "chebyshev_transform"), (X, "HestonModel"), (A, "_expansion_logs"),
+                      (P, "_path_expansion_logs")]:
         if tag is not method:
             monkeypatch.setattr(sv, attr, unexpected)
     c = chain()
@@ -292,20 +296,22 @@ def test_unsupported_transform_shapes_and_controls() -> None:
         sv.resolve_transform(H, method=X, settings=sv.SVSettings(spatial_tol=1e-4))
 
 
-def test_noiseless_quadratic_expansion_matches_integrated_variance() -> None:
+@pytest.mark.parametrize("method,rtol", [(A, 1e-13), (P, 1e-9)])
+def test_noiseless_quadratic_expansion_matches_integrated_variance(method, rtol) -> None:
     p = replace(L, sigma0=.4, theta=.1, kappa2=5., volvol=0., beta=0.)
     t = np.array([0., .1, .5])
     phi = np.array([-.5, -.5+3j])
     expected = sv.resolve_transform(p, method=C)(p, t, phi)
-    actual = sv.resolve_transform(p, method=A)(p, t, phi)
-    np.testing.assert_allclose(actual, expected, rtol=1e-13, atol=1e-15)
+    actual = sv.resolve_transform(p, method=method)(p, t, phi)
+    np.testing.assert_allclose(actual, expected, rtol=rtol, atol=1e-15)
 
 
-def test_failed_batch_identifies_actual_expiry(monkeypatch) -> None:
+@pytest.mark.parametrize("method,attr", [(A, "_expansion_logs"), (P, "_path_expansion_logs")])
+def test_failed_batch_identifies_actual_expiry(monkeypatch, method, attr) -> None:
     def late_error(p, t, z):
         raise FloatingPointError(f"incomplete coefficient ODE at expiry={t[-1]}, u={z[0].imag}")
 
-    monkeypatch.setattr(sv, "_expansion_logs", late_error)
-    with pytest.raises(FloatingPointError, match="AFFINE_EXPANSION.*expiry=0.19, u=") as error:
-        PRICER.price_chain(chain(), L, method=A)
+    monkeypatch.setattr(sv, attr, late_error)
+    with pytest.raises(FloatingPointError, match=f"{method.name}.*expiry=0.19, u=") as error:
+        PRICER.price_chain(chain(), L, method=method)
     assert "QuadratureDiagnostics" not in str(error.value)

@@ -236,6 +236,10 @@ Canonical numerical modules are `models.logsv.params`, `models.logsv.affine_expa
 `models.logsv.moments` and `models.logsv.simulation`. The capability adapter is
 `models.logsv.LogSvModel`; `pricers.logsv_pricer.LogSVPricer` retains chain pricing and
 calibration. Existing root and `pricers.logsv` imports remain compatible.
+The provisional `models.logsv.path_expansion` centres the expansion on the zero-noise
+volatility path from $\sigma_0$ instead of $\theta$. `OneFactorSVPricer` uses it at degree
+six through `SVMethod.PATH_EXPANSION`; see the
+[path-centred expansion](path_expansion.md) for its accuracy and limits.
 
 | Name | Role |
 |---|---|
@@ -467,6 +471,7 @@ python -m examples.pricers.benchmark_btc_forward_greeks --output-dir agents/btc-
 - [Steady-state distribution, moments and expected quadratic variance](volatility_distribution_and_moments.md)
 - [Martingale conditions, measures and positive skews](martingale_conditions_and_skews.md)
 - [Fourier pricing of European options](european_option_pricing.md)
+- [Path-centred expansion of the LogSV transform](path_expansion.md)
 - [Calibration](calibration.md)
 
 ## References

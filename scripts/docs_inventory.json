@@ -52,6 +52,12 @@
       "status": "review",
       "example": "examples/docs/one_factor_sv.py"
     },
+    "docs/path_expansion.md": {
+      "id": "M17",
+      "form": "methodology",
+      "status": "review",
+      "example": "examples/docs/path_expansion.py"
+    },
     "docs/calibration.md": {
       "id": "M10",
       "form": "methodology",
