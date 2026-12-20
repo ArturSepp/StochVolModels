@@ -347,7 +347,7 @@ The [API reference](api.md) groups the stable and advanced names by the page tha
 
 - Heston, S. L. (1993). A closed-form solution for options with stochastic volatility with
   applications to bond and currency options. *The Review of Financial Studies* 6(2), 327-343.
-- Karasinski, P. and Sepp, A. (2012). Beta stochastic volatility model. *Risk*, October 2012.
+- Karasinski, P. and Sepp, A. (2012). [The beta stochastic volatility model](https://www.risk.net/derivatives/equity-derivatives/2214057/the-beta-stochastic-volatility-model). *Risk*, October 2012, 66–71.
 - Sepp, A. and Rakhmonov, P. (2023). Log-normal stochastic volatility model with quadratic drift.
   *International Journal of Theoretical and Applied Finance* 26(8), 2450003.
   [DOI 10.1142/S0219024924500031](https://doi.org/10.1142/S0219024924500031).

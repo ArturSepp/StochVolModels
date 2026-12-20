@@ -1,7 +1,7 @@
 """
 Moments of the volatility process and the expected quadratic variance.
 
-Closed-form truncation solution of Proposition 3.3 in Sepp and Rakhmonov (2024).
+Closed-form truncation solution of Proposition 3.3 in Sepp and Rakhmonov (2023).
 The mean-adjusted volatility Y_t = sigma_t - theta of Eq. (3.32) has moments
 m_bar^(n)(tau) = E[Y_tau^n] obeying the recursion of Eq. (3.50), which closes
 into the finite linear system of Eq. (3.48) once truncated at order k*. That

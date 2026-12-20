@@ -170,11 +170,11 @@ risk premia under clustered jumps.
 | Sepp, A. and Rakhmonov, P. (2023), *Log-normal Stochastic Volatility Model with Quadratic Drift*, [IJTAF 26(8)](https://www.worldscientific.com/doi/10.1142/S0219024924500031) | The LogSV model: moment-generating-function Fourier pricing, Monte Carlo dynamics, martingale constraints and calibration; the paper figures and equation-mapped analysis | `pricers/logsv_pricer.py`, [`papers/logsv_model_with_quadratic_drift_ijtaf_2023`](papers/logsv_model_with_quadratic_drift_ijtaf_2023), [LogSV model](docs/logsv_model.md) |
 | Sepp, A. and Rakhmonov, P. (2026), [*What Is a Robust Stochastic Volatility Model?*](papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf) · Earlier version [SSRN 4647027](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027) | Seven stochastic volatility specifications on 38 surfaces. The synthetic example runs offline. The empirical study requires separate market inputs. | [Supported models and pricing example](papers/robust_volatility_models_2026/README.md#seven-supported-models) · [Replication and data](papers/robust_volatility_models_2026/README.md) |
 | Lucic, V. and Sepp, A. (2024), *Valuation and Hedging of Cryptocurrency Inverse Options*, [Quantitative Finance 24(7), 851–869](https://www.tandfonline.com/doi/full/10.1080/14697688.2024.2364804) | Inverse-option valuation and hedging, with the Bitcoin chain calibration | [`papers/inverse_options_qf_2023`](papers/inverse_options_qf_2023), [inverse options](docs/inverse_options.md), [Bitcoin options](docs/app_bitcoin_options.md) |
-| Lipton, A., Lucic, V. and Sepp, A. (2025), *Unified approach for hedging impermanent loss of liquidity provision*, [Digital Finance 7, 429-477](https://link.springer.com/article/10.1007/s42521-025-00144-5) | Impermanent-loss hedging analytics | [`papers/unified_approach_for_hedging_il_df_2025`](papers/unified_approach_for_hedging_il_df_2025), [impermanent-loss hedging](docs/app_impermanent_loss_hedging.md) |
-| Sepp, A. and Rakhmonov, P. (2025), *Stochastic Volatility for Factor Heath-Jarrow-Morton Framework*, [Review of Derivatives Research 28, article 12](https://doi.org/10.1007/s11147-025-09217-4) (preprint [SSRN 4646925](https://ssrn.com/abstract=4646925)) | Factor HJM stochastic-volatility pricing (experimental research surface) | [`papers/sv_for_factor_hjm_rdr_2025`](papers/sv_for_factor_hjm_rdr_2025), [factor HJM](docs/factor_hjm_stochastic_volatility.md) |
-| Liu, F., Packham, N. and Sepp, A., *Jump risk premia in the presence of clustered jumps*, accepted in *SIAM Journal on Financial Mathematics* ([preprint](https://arxiv.org/abs/2510.21297)) | Bivariate Hawkes option valuation and related estimation and calibration | [Author manuscript](papers/jump_risk_premia_clustered_jumps_sifin_2027/paper/hawkes.pdf), [replication scope](papers/jump_risk_premia_clustered_jumps_sifin_2027/README.md), [Hawkes model](docs/hawkes_jump_diffusion.md) |
-| Lipton, A. and Sepp, A. (2022), *Toward an efficient hybrid method for pricing barrier options on assets with stochastic volatility*, *Wilmott* | Conditional heat-potential and Monte Carlo comparisons on generated paths | [Figure runner and author-source inventory](papers/barrier_options_sv_wilmott_2022/README.md) |
-| Sepp, A. and Rakhmonov, P., *Rough log-normal stochastic volatility with quadratic drift*, submitted 24 November 2026 | Figures 2 and 3 run from the checkout using model parameters and published Monte Carlo summaries. Figure 1 uses the authors’ local calibration archive. | [Paper and reference figures](papers/rough_volterra_lognormal_sv_model_2026/README.md) · [Run the figures](papers/rough_volterra_lognormal_sv_model_2026/replication/README.md) |
+| Lipton, A., Lucic, V. and Sepp, A. (2025), *Unified approach for hedging impermanent loss of liquidity provision*, [Digital Finance 7(3), 429–477](https://link.springer.com/article/10.1007/s42521-025-00144-5) | Impermanent-loss hedging analytics | [`papers/unified_approach_for_hedging_il_df_2025`](papers/unified_approach_for_hedging_il_df_2025), [impermanent-loss hedging](docs/app_impermanent_loss_hedging.md) |
+| Sepp, A. and Rakhmonov, P. (2025), *Stochastic Volatility for Factor Heath-Jarrow-Morton Framework*, [Review of Derivatives Research 28(3), article 12](https://link.springer.com/article/10.1007/s11147-025-09217-4) (preprint [SSRN 4646925](https://ssrn.com/abstract=4646925)) | Factor HJM stochastic-volatility pricing (experimental research surface) | [`papers/sv_for_factor_hjm_rdr_2025`](papers/sv_for_factor_hjm_rdr_2025), [factor HJM](docs/factor_hjm_stochastic_volatility.md) |
+| Liu, F., Packham, N. and Sepp, A. (2027), *Jump risk premia in the presence of clustered jumps*, forthcoming in *SIAM Journal on Financial Mathematics* ([2025 preprint](https://arxiv.org/abs/2510.21297)) | Bivariate Hawkes option valuation and related estimation and calibration | [Author manuscript](papers/jump_risk_premia_clustered_jumps_sifin_2027/paper/hawkes.pdf), [replication scope](papers/jump_risk_premia_clustered_jumps_sifin_2027/README.md), [Hawkes model](docs/hawkes_jump_diffusion.md) |
+| Lipton, A. and Sepp, A. (2022), *Toward an efficient hybrid method for pricing barrier options on assets with stochastic volatility*, [*Wilmott* 2022(121), 70–84](https://doi.org/10.54946/wilm.11053) · [arXiv 2202.07849](https://arxiv.org/abs/2202.07849) · [SSRN 4035813](https://ssrn.com/abstract=4035813) | Conditional heat-potential and Monte Carlo comparisons on generated paths | [Figure runner and author-source inventory](papers/barrier_options_sv_wilmott_2022/README.md) |
+| Sepp, A. and Rakhmonov, P. (2026), *Rough log-normal stochastic volatility with quadratic drift: second-moment stability and the martingale property under positive correlation*, working paper, 24 November 2026. [arXiv 2611.32791](https://arxiv.org/abs/2611.32791) · [DOI 10.48550/arXiv.2611.32791](https://doi.org/10.48550/arXiv.2611.32791) | Figures 2 and 3 run from the checkout using model parameters and published Monte Carlo summaries. Figure 1 uses the authors’ local calibration archive. | [Paper and reference figures](papers/rough_volterra_lognormal_sv_model_2026/README.md) · [Run the figures](papers/rough_volterra_lognormal_sv_model_2026/replication/README.md) |
 
 The [replication index](docs/reproducing_the_papers.md) records the data each study needs. The GMM risk-premia study and its SPX panels are local. The GMM pricer provides an offline example of the underlying pricing law. [Gaussian-mixture pricer](examples/pricers/run_gmm_pricer.py)
 
@@ -534,14 +534,17 @@ journal={International Journal of Theoretical and Applied Finance},
 volume={26},
 number={8},
 year={2023},
-url={https://www.worldscientific.com/doi/epdf/10.1142/S0219024924500031}
+pages={2450003},
+doi={10.1142/S0219024924500031},
+url={https://www.worldscientific.com/doi/10.1142/S0219024924500031}
 }
 
-@misc{sepprakhmonov2023b,
-title={What is a robust stochastic volatility model},
+@unpublished{sepprakhmonov2023b,
+title={What Is a Robust Stochastic Volatility Model?},
 author={Sepp, Artur and Rakhmonov, Parviz},
 year={2023},
-note={SSRN working paper, revised 29 February 2024},
+note={Working paper. SSRN version revised 29 February 2024},
+doi={10.2139/ssrn.4647027},
 url={https://ssrn.com/abstract=4647027}
 }
 
@@ -553,40 +556,58 @@ volume={24},
 number={7},
 pages={851--869},
 year={2024},
+note={Preprint: https://ssrn.com/abstract=4606748},
+doi={10.1080/14697688.2024.2364804},
 url={https://www.tandfonline.com/doi/full/10.1080/14697688.2024.2364804}
 }
 
 @article{sepprakhmonov2025,
-title={Stochastic volatility for factor Heath-Jarrow-Morton framework},
+title={Stochastic volatility for factor {Heath--Jarrow--Morton} framework},
 author={Sepp, Artur and Rakhmonov, Parviz},
 volume={28},
+number={3},
 pages={12},
 year={2025},
 journal={Review of Derivatives Research},
 doi={10.1007/s11147-025-09217-4},
-note={Preprint: https://ssrn.com/abstract=4646925}
+note={Preprint: https://ssrn.com/abstract=4646925},
+url={https://link.springer.com/article/10.1007/s11147-025-09217-4}
 }
 
 @article{liptonlucicsepp2025,
-  author={Lipton, Alexander and Lucic, Vladimir and Sepp, Artur},
+  author={Lipton, Alex and Lucic, Vladimir and Sepp, Artur},
   title={Unified approach for hedging impermanent loss of liquidity provision},
-  journal={Digital Finance}, volume={7}, pages={429--477}, year={2025},
-  doi={10.1007/s42521-025-00144-5}
+  journal={Digital Finance},
+  volume={7},
+  number={3},
+  pages={429--477},
+  year={2025},
+  note={Preprint: https://ssrn.com/abstract=4887298},
+  doi={10.1007/s42521-025-00144-5},
+  url={https://link.springer.com/article/10.1007/s42521-025-00144-5}
 }
 
 @article{liupackhamsepp2025,
   author  = {Liu, Francis and Packham, Natalie and Sepp, Artur},
   title   = {Jump risk premia in the presence of clustered jumps},
   journal = {SIAM Journal on Financial Mathematics},
-  year    = {forthcoming},
-  note    = {Accepted for publication. Preprint: arXiv:2510.21297 (2025)},
+  year    = {2027},
+  note    = {Forthcoming. 2025 preprint arXiv:2510.21297, DOI 10.48550/arXiv.2510.21297},
   url     = {https://arxiv.org/abs/2510.21297}
 }
 
 @article{liptonsepp2022barriers,
   author={Lipton, Alexander and Sepp, Artur},
   title={Toward an efficient hybrid method for pricing barrier options on assets with stochastic volatility},
-  journal={Wilmott}, year={2022}, url={https://arxiv.org/abs/2202.07849}
+  journal={Wilmott},
+  year={2022},
+  volume={2022},
+  number={121},
+  month={September},
+  pages={70--84},
+  note={Preprints: arXiv:2202.07849 and SSRN 4035813},
+  doi={10.54946/wilm.11053},
+  url={https://doi.org/10.54946/wilm.11053}
 }
 
 @unpublished{sepprakhmonov2026robust,
@@ -597,8 +618,11 @@ note={Preprint: https://ssrn.com/abstract=4646925}
 
 @unpublished{sepprakhmonov2026rough,
   author={Sepp, Artur and Rakhmonov, Parviz},
-  title={Rough Log-normal Stochastic Volatility with Quadratic Drift: Second-moment stability and the martingale property under positive correlation},
-  year={2026}, note={Manuscript submitted to Quantitative Finance and arXiv, 24 November}
+  title={Rough log-normal stochastic volatility with quadratic drift: second-moment stability and the martingale property under positive correlation},
+  year={2026},
+  note={Working paper. Submitted to Quantitative Finance and arXiv on 24 November 2026},
+  doi={10.48550/arXiv.2611.32791},
+  url={https://arxiv.org/abs/2611.32791}
 }
 ```
 

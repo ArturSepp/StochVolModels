@@ -2,7 +2,7 @@
 Parameters of the log-normal beta SV model with quadratic drift.
 
 Container for the six parameters of the volatility process in Eq. (3.12) of
-Sepp and Rakhmonov (2024),
+Sepp and Rakhmonov (2023),
 
     dsigma_t = (kappa1 + kappa2 sigma_t)(theta - sigma_t) dt
                + beta sigma_t dW^(0)_t + epsilon sigma_t dW^(1)_t,
@@ -14,7 +14,7 @@ Eq. (3.32), and the truncated moment generator Lambda^(1,k*) in Eq. (3.48).
 
 Reference
 ---------
-A. Sepp and P. Rakhmonov (2024), Log-normal Stochastic Volatility Model with
+A. Sepp and P. Rakhmonov (2023), Log-normal Stochastic Volatility Model with
 Quadratic Drift, International Journal of Theoretical and Applied Finance 26(8),
 2450003. Equation numbers throughout this module refer to that article.
 """

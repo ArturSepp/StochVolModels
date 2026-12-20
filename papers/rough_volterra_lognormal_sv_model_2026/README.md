@@ -5,7 +5,7 @@
 Implemented in [StochVolModels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
-**Rough log-normal stochastic volatility with quadratic drift: second-moment stability and the martingale property under positive correlation** was submitted to *Quantitative Finance* and arXiv on 24 November 2026. The paper gives the exact second-moment threshold for linear drift and a martingale condition under positive correlation. It illustrates the results with Bitcoin and Ether options and relates the volatility dynamics to signed order flow.
+**Rough log-normal stochastic volatility with quadratic drift: second-moment stability and the martingale property under positive correlation** was submitted to *Quantitative Finance* and arXiv on 24 November 2026. [arXiv 2611.32791](https://arxiv.org/abs/2611.32791) · [DOI 10.48550/arXiv.2611.32791](https://doi.org/10.48550/arXiv.2611.32791). The paper gives the exact second-moment threshold for linear drift and a martingale condition under positive correlation. It illustrates the results with Bitcoin and Ether options and relates the volatility dynamics to signed order flow.
 
 ## Manuscript and figures
 

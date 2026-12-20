@@ -37,6 +37,7 @@
       "title": "Jump risk premia in the presence of clustered jumps",
       "status": "accepted for publication in SIAM Journal on Financial Mathematics",
       "status_as_of": "2026-11-23",
+      "journal_year": "2027",
       "identifier": "https://arxiv.org/abs/2510.21297",
       "repository_directory": "papers/jump_risk_premia_clustered_jumps_sifin_2027",
       "software_surface": "advanced Hawkes jump-diffusion and research workflows",

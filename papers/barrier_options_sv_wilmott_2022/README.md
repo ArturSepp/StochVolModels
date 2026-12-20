@@ -69,6 +69,6 @@ duplicate labels and margin overflows. See the [source and build notes](paper/RE
 ## References
 
 - Lipton, A., and Sepp, A. (2022). *Toward an efficient hybrid method for pricing
-  barrier options on assets with stochastic volatility*. Wilmott.
-  [arXiv:2202.07849](https://arxiv.org/abs/2202.07849).
+  barrier options on assets with stochastic volatility*. [*Wilmott* 2022(121), 70–84](https://doi.org/10.54946/wilm.11053).
+  [arXiv 2202.07849](https://arxiv.org/abs/2202.07849) · [SSRN 4035813](https://ssrn.com/abstract=4035813).
 - [StochVolModels software citation](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).

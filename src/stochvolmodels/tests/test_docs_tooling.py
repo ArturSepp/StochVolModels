@@ -242,13 +242,22 @@ def test_misplaced_api_entry_fails(check_docs, inventory):
     assert any("compute_analytic_qvar belongs under" in issue.message for issue in issues)
 
 
+def test_factor_hjm_citation_is_current(check_docs, inventory, tmp_path):
+    """The journal issue and article number in the publication record are valid."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "page.md").write_text(
+        "Review of Derivatives Research 28(3), article 12.\n", encoding="utf-8"
+    )
+    assert check_docs.check_paper_ledger(inventory, tmp_path, ["docs/page.md"]) == []
+
+
 def test_retired_citation_string_fails(check_docs, inventory, tmp_path):
     """A superseded citation form on a documentation page is reported."""
     (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "page.md").write_text("Review of Derivatives Research 28(3).\n",
+    (tmp_path / "docs" / "page.md").write_text("Sepp and Rakhmonov (2024).\n",
                                                encoding="utf-8")
     errors = check_docs.check_paper_ledger(inventory, tmp_path, ["docs/page.md"])
-    assert any("28(3)" in error for error in errors)
+    assert any("Rakhmonov (2024)" in error for error in errors)
 
 
 def test_unregistered_image_fails(analytics, tmp_path):

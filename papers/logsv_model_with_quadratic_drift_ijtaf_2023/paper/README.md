@@ -17,7 +17,7 @@ defects and make the scope of the finite transform approximation explicit.
 | [Corrected PDF](lognormal_stoch_vol_final_corrected_20261029.pdf) | Locally regenerated corrected PDF; separate from the journal version |
 | `final_figures/` | Historical figure assets used by the manuscript; not a new empirical recalibration |
 
-The article is Sepp, A. and Rakhmonov, P. (2024), *Log-normal Stochastic
+The article is Sepp, A. and Rakhmonov, P. (2023), *Log-normal Stochastic
 Volatility Model with Quadratic Drift*, International Journal of Theoretical
 and Applied Finance **26**(8), 2450003,
 [DOI: 10.1142/S0219024924500031](https://doi.org/10.1142/S0219024924500031).

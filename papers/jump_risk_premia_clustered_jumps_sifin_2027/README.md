@@ -1,8 +1,8 @@
 # Jump risk premia in the presence of clustered jumps
 
-Francis Liu, Natalie Packham and Artur Sepp. Accepted for publication in the *SIAM Journal on Financial Mathematics* (SIFIN).
+Francis Liu, Natalie Packham and Artur Sepp (2027). Forthcoming in the *SIAM Journal on Financial Mathematics* (SIFIN).
 
-[Read the author manuscript](paper/hawkes.pdf) · [LaTeX, figures and build instructions](paper/README.md) · [arXiv preprint](https://arxiv.org/abs/2510.21297) · [SSRN 4735365](https://ssrn.com/abstract=4735365)
+[Read the author manuscript](paper/hawkes.pdf) · [LaTeX, figures and build instructions](paper/README.md) · [2025 arXiv preprint](https://arxiv.org/abs/2510.21297) · [SSRN 4735365](https://ssrn.com/abstract=4735365)
 
 The paper models positive and negative jumps with two Hawkes intensities. Each jump can excite both intensities. The authors estimate the historical dynamics from Bitcoin returns, then fit positive and negative jump risk premia to option prices. Their empirical study relates those premia to the BTC futures cost of carry and delta-hedged option returns.
 

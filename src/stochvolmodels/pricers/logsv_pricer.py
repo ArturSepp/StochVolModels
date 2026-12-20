@@ -2,7 +2,7 @@
 Pricer for the log-normal beta SV model with quadratic drift.
 
 Implements the ModelPricer interface for the model of Eq. (3.12) in Sepp and
-Rakhmonov (2024). Vanilla and inverse options are valued by Fourier inversion of
+Rakhmonov (2023). Vanilla and inverse options are valued by Fourier inversion of
 the affine expansion of the MGF: the capped payoff of Eq. (5.4) under the
 money-market account measure and Eq. (5.13) under the inverse measure, assembled
 into calls and puts by Eqs. (5.9) and (5.16), and options on quadratic variance by
@@ -16,7 +16,7 @@ Eq. (6.3) against market implied volatilities.
 
 Reference
 ---------
-A. Sepp and P. Rakhmonov (2024), Log-normal Stochastic Volatility Model with
+A. Sepp and P. Rakhmonov (2023), Log-normal Stochastic Volatility Model with
 Quadratic Drift, International Journal of Theoretical and Applied Finance 26(8),
 2450003. Equation numbers throughout this module refer to that article.
 """

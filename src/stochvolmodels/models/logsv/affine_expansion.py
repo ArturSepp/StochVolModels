@@ -1,7 +1,7 @@
 """
 Affine expansion of the moment generating function of the log-normal SV model.
 
-Section 4 of Sepp and Rakhmonov (2024). The model of Eq. (3.12) is not affine, so
+Section 4 of Sepp and Rakhmonov (2023). The model of Eq. (3.12) is not affine, so
 the MGF of Eq. (4.5) admits no exponential-affine solution with finitely many
 coefficients. The expansion truncates the infinite ansatz of Eq. (4.13) at order
 m, leaving a leading term
@@ -24,7 +24,7 @@ matrices M^(k) do not depend on it (Remark 4.1).
 
 Reference
 ---------
-A. Sepp and P. Rakhmonov (2024), Log-normal Stochastic Volatility Model with
+A. Sepp and P. Rakhmonov (2023), Log-normal Stochastic Volatility Model with
 Quadratic Drift, International Journal of Theoretical and Applied Finance 26(8),
 2450003. Equation numbers throughout this module refer to that article.
 """

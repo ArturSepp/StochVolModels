@@ -19,7 +19,7 @@ risk-neutral volatility drift.
 
 The model is the production counterpart of the derivation in the volatility-book
 chapter ``ch_lognormal_sv_risk_premia``.  It combines the LogSV dynamics of Sepp
-and Rakhmonov (2024) with the transition-jump convention of Sepp (2026).
+and Rakhmonov (2023) with the transition-jump convention of Sepp (2026).
 """
 
 from __future__ import annotations

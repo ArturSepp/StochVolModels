@@ -483,7 +483,7 @@ python -m examples.pricers.benchmark_btc_forward_greeks --output-dir agents/btc-
   3141-3189.
 - Gyöngy, I. and Krylov, N. V. (1980). On stochastic equations with respect to semimartingales I.
   *Stochastics* 4(1), 1-21.
-- Karasinski, P. and Sepp, A. (2012). Beta stochastic volatility model. *Risk*, October 2012.
+- Karasinski, P. and Sepp, A. (2012). [The beta stochastic volatility model](https://www.risk.net/derivatives/equity-derivatives/2214057/the-beta-stochastic-volatility-model). *Risk*, October 2012, 66–71.
 - Lewis, A. L. (2018). Exact solutions for a GBM-type stochastic volatility model having a
   stationary distribution. arXiv:1809.08635.
 - Sepp, A. and Rakhmonov, P. (2023). Log-normal stochastic volatility model with quadratic drift.

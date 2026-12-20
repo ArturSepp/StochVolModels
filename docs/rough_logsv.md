@@ -414,6 +414,7 @@ Historical split-step functions and `LogSvParams.H/nodes/weights` remain for rep
 - Sepp, A. and Rakhmonov, P. (2026). *Rough Log-normal Stochastic Volatility with
   Quadratic Drift: Second-moment stability and the martingale property under positive
   correlation*. Submitted to *Quantitative Finance* and arXiv on **24 November 2026**.
+  Working paper · [arXiv 2611.32791](https://arxiv.org/abs/2611.32791) · [DOI 10.48550/arXiv.2611.32791](https://doi.org/10.48550/arXiv.2611.32791).
   The [paper and figure guide](https://github.com/ArturSepp/StochVolModels/tree/main/papers/rough_volterra_lognormal_sv_model_2026)
   identifies the manuscript and numerical exhibits. The named results above refer to
   the rough model.
