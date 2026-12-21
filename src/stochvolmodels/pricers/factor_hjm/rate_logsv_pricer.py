@@ -17,8 +17,8 @@ the log driver.
 Reference
 ---------
 A. Sepp and P. Rakhmonov (2025), Stochastic volatility for factor Heath-Jarrow-Morton
-framework, Review of Derivatives Research 28:12. Equation numbers throughout this
-module refer to that article.
+framework, Review of Derivatives Research 28(3), article 12. Equation numbers
+throughout this module refer to that article.
 """
 import numpy as np
 from numba.typed import List

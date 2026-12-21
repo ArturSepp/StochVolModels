@@ -6,8 +6,9 @@ Implemented in [stochvolmodels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
 Companion material for Alexander Lipton and Artur Sepp, **Toward an efficient hybrid
-method for pricing barrier options on assets with stochastic volatility**, *Wilmott*
-(2022). The method conditions on simulated volatility paths and solves the conditional
+method for pricing barrier options on assets with stochastic volatility**,
+[*Wilmott* (2022)](https://doi.org/10.54946/wilm.11053).
+The method conditions on simulated volatility paths and solves the conditional
 barrier problem using heat potentials, with finite differences and Monte Carlo as
 comparisons. [Public preprint](https://arxiv.org/abs/2202.07849).
 

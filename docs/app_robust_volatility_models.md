@@ -15,8 +15,9 @@ myst:
 Implemented in [stochvolmodels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
-In a working paper, Sepp and Rakhmonov (2023) ask which stochastic volatility (SV) models can be
-applied across equities, rates, commodities, currencies and cryptocurrencies. Its public abstract
+Sepp and Rakhmonov (2026) study which stochastic volatility (SV) models can be
+applied across equities, rates, commodities, currencies and cryptocurrencies.
+This example uses the [earlier SSRN version](https://ssrn.com/abstract=4647027). Its public abstract
 proposes four principles, singles out invariance of the dynamics under a change of numeraire, and
 argues that only the Heston model and the log-normal SV model with quadratic drift meet the
 conditions; it calls the log-normal model robust because its numerical methods need no condition
@@ -25,9 +26,9 @@ parameters fitted to four volatility indices. This case study evaluates what tho
 without market data.
 
 ```{note}
-The paper is a working paper whose text is not in the repository. Its claims are quoted here from
-its public abstract and from the published article that cites it; the numbers are computed from
-the parameters recorded in the [original SSRN figure script](https://github.com/ArturSepp/StochVolModels/blob/588193611f4fbf5595d60b198e34cb5c24826f8a/papers/volatility_models/article_figures.py).
+The [2026 manuscript](https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf) compares seven models.
+The four principles discussed here come from the earlier abstract and the published article
+that cites it. The calculations use parameters from the [original SSRN figure script](https://github.com/ArturSepp/StochVolModels/blob/588193611f4fbf5595d60b198e34cb5c24826f8a/papers/volatility_models/article_figures.py).
 ```
 
 ## Overview
@@ -138,9 +139,9 @@ reversion (dashed); (B) stationary densities of volatility divided by its mean, 
   dispersion on a log scale, half-lives from about fifty business days (OVX, Bitcoin) to more than a
   year (MOVE), and an autocorrelation that depends on the vol-of-vol as well as on the mean
   reversion.
-- **It does not show** the paper's four principles or its empirical evidence, whose text and data
-  are not available here, nor a fit of any model to data.
-- **It does not reproduce** the paper's figures. The module imports `qis`, an optional dependency
+- **It does not show** the earlier paper's four principles or empirical evidence. It does not fit
+  any model to market data.
+- **It does not reproduce** the earlier paper's figures. The module imports `qis`, an optional dependency
   of the `research` extra outside the core install, and its simulated autocorrelation calls
   `LogSVPricer.simulate_vol_paths` with a step count that the package now reads as steps per year;
   this study simulates with the function below that method and an explicit number of steps.
@@ -167,8 +168,8 @@ All cases take seconds. The recorded parameters are those of `MODEL_PARAMS_TABLE
 
 ## References
 
-- Sepp, A. and Rakhmonov, P. (2023). What is a robust stochastic volatility model. SSRN working
-  paper 4647027. [DOI 10.2139/ssrn.4647027](https://doi.org/10.2139/ssrn.4647027).
+- Sepp, A. and Rakhmonov, P. (2026). [*What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and a Common Pricing Method*](https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf).
+  Working paper. [Earlier SSRN version](https://doi.org/10.2139/ssrn.4647027).
 - Sepp, A. and Rakhmonov, P. (2023). Log-normal stochastic volatility model with quadratic drift.
   *International Journal of Theoretical and Applied Finance* 26(8), 2450003.
   [DOI 10.1142/S0219024924500031](https://doi.org/10.1142/S0219024924500031).

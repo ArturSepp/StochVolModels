@@ -449,18 +449,6 @@
       "entry_point": "papers/inverse_options_qf_2023/compare_net_delta.py",
       "replication": "Generated hedging comparison using qis. A numbered figure for this script is unconfirmed."
     },
-    "ssrn_4647027": {
-      "title": "What is a robust stochastic volatility model",
-      "authors": "Sepp, A. and Rakhmonov, P.",
-      "year": "2023",
-      "venue": "SSRN 4647027",
-      "status": "SSRN working paper posted 27 December 2023, revised 29 February 2024. The public source snapshot preserves the original scripts.",
-      "doi": "10.2139/ssrn.4647027",
-      "version_date": "2024-02-29",
-      "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027",
-      "entry_point": "examples/docs/app_robust_volatility_models.py",
-      "replication": "Offline recorded-parameter case study. Original empirical scripts need index histories and private BTC data."
-    },
     "ssrn_4887298": {
       "title": "Unified approach for hedging impermanent loss of liquidity provision",
       "authors": "Lipton, A., Lucic, V. and Sepp, A.",
@@ -519,7 +507,20 @@
       "version_date": "2026-12-17",
       "status": "Author manuscript revising SSRN 4647027. The 38-surface study requires separate market inputs.",
       "entry_point": "papers/robust_volatility_models_2026/replication/stage_manuscript.py",
-      "replication": "Local exhibit staging. Empirical workflows depend on licensed and private inputs."
+      "replication": "Local exhibit staging. Empirical workflows depend on licensed and private inputs.",
+      "url": "https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf",
+      "earlier_version": {
+        "title": "What is a robust stochastic volatility model",
+        "authors": "Sepp, A. and Rakhmonov, P.",
+        "year": "2023",
+        "venue": "SSRN 4647027",
+        "status": "SSRN working paper posted 27 December 2023, revised 29 February 2024. The public source snapshot preserves the original scripts.",
+        "doi": "10.2139/ssrn.4647027",
+        "version_date": "2024-02-29",
+        "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027",
+        "entry_point": "examples/docs/app_robust_volatility_models.py",
+        "replication": "Offline recorded-parameter case study. Original empirical scripts need index histories and private BTC data."
+      }
     }
   },
   "exploratory_studies": {

@@ -203,6 +203,6 @@ repository, so it does not run from an installed wheel.
 ## References
 
 - Sepp, A. and Rakhmonov, P. (2025). Stochastic volatility for factor Heath-Jarrow-Morton
-  framework. *Review of Derivatives Research* 28, article 12.
+  framework. *Review of Derivatives Research* 28(3), article 12.
   [DOI 10.1007/s11147-025-09217-4](https://doi.org/10.1007/s11147-025-09217-4).
 - [stochvolmodels software citation](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).

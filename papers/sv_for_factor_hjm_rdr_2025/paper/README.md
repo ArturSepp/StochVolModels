@@ -8,7 +8,7 @@ Source and published article for the code in the parent directory.
 | `factor_sv_model.tex` | LaTeX source, February 2024 revision |
 
 Sepp, A. and Rakhmonov, P. (2025), Stochastic volatility for factor Heath-Jarrow-Morton
-framework, *Review of Derivatives Research* **28**:12.
+framework, *Review of Derivatives Research* 28(3), article 12.
 <https://doi.org/10.1007/s11147-025-09217-4>
 
 ## Figures

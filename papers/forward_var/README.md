@@ -417,6 +417,7 @@ The model is classical Markov LogSV; rough-volatility dynamics are outside this 
 
 - Sepp, A. and Rakhmonov, P. (2023), *Log-normal Stochastic Volatility Model with Quadratic
   Drift*, International Journal of Theoretical and Applied Finance 26(8), 2450003.
+  [Publisher](https://www.worldscientific.com/doi/10.1142/S0219024924500031).
   [Published PDF retained in this repository](../logsv_model_with_quadratic_drift_ijtaf_2023/paper/log-normal-stochastic-volatility-model-with-quadratic-drift.pdf).
   This is the foundation for the volatility dynamics and finite moment/transform methods;
   the backbone workflow and numerical study settings are implementation choices documented here.

@@ -27,7 +27,8 @@ def compute_heston_mgf_grid(
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     mgf solution for heston model
-    formula (14) in Sepp (2007), Variance swaps under no conditions, Risk
+    formula (14) in Sepp (2007), Variance swaps under no conditions, Risk.
+    https://www.risk.net/derivatives/equity-derivatives/1500316/variance-swaps-under-no-conditions
     """
     a_t1, b_t1 = _heston_affine_coefficients(
         theta, kappa, volvol, rho, ttm, phi_grid, psi_grid, a_t0, b_t0,

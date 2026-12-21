@@ -261,6 +261,6 @@ The module differs from the article in ways that matter for use:
 - Nelson, C. R. and Siegel, A. F. (1987). Parsimonious modeling of yield curves. *Journal of
   Business* 60(4), 473-489. [DOI 10.1086/296409](https://doi.org/10.1086/296409).
 - Sepp, A. and Rakhmonov, P. (2025). Stochastic volatility for factor Heath-Jarrow-Morton
-  framework. *Review of Derivatives Research* 28, article 12.
+  framework. *Review of Derivatives Research* 28(3), article 12.
   [DOI 10.1007/s11147-025-09217-4](https://doi.org/10.1007/s11147-025-09217-4).
 - [stochvolmodels software citation](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).

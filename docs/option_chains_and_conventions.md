@@ -352,6 +352,6 @@ The [API reference](api.md) groups the stable and advanced names by the page tha
   *International Journal of Theoretical and Applied Finance* 26(8), 2450003.
   [DOI 10.1142/S0219024924500031](https://doi.org/10.1142/S0219024924500031).
 - Sepp, A. and Rakhmonov, P. (2025). Stochastic volatility for factor Heath-Jarrow-Morton framework.
-  *Review of Derivatives Research* 28, article 12.
+  *Review of Derivatives Research* 28(3), article 12.
   [DOI 10.1007/s11147-025-09217-4](https://doi.org/10.1007/s11147-025-09217-4).
 - [stochvolmodels software citation](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
