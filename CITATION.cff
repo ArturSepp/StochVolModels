@@ -12,8 +12,8 @@ authors:
 repository-code: "https://github.com/ArturSepp/StochVolModels"
 url: "https://pypi.org/project/stochvolmodels/"
 license: MIT
-version: "2.21.0.dev17"
-date-released: "2026-12-19"
+version: "2.21.0.dev18"
+date-released: "2026-12-21"
 keywords:
   - stochastic-volatility
   - option-pricing

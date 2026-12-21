@@ -4,6 +4,13 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+**2.21.0.dev18 (2026-12-21), added.** The provisional modules
+`stochvolmodels.products.autocall` and `stochvolmodels.pricers.autocall`
+provide `AutocallTerms`, `AutocallPrice` and `price_autocall`.
+Quote or mark memory autocalls on arbitrary schedules with lognormal
+quadrature, step-down triggers and optional barrier smoothing.
+See the [pricing example](src/stochvolmodels/pricers/README.md#autocall-quadrature).
+
 **2.21.0.dev17 (2026-12-19), added.** The structured-product pricers accept a
 signed investor PV for accumulator strikes and an issuance margin for BRC coupons.
 The default quotes remain at par. The fitters now calibrate sparse smiles across

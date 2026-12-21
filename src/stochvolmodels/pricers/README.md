@@ -63,6 +63,46 @@ Chebyshev remains the default for `price_chain` and `fit_chain`.
 - [rough_logsv](rough_logsv/README.md) — Compatibility imports for experimental rough LogSV controls, pricing and split-step simulation.
 - [tdist](tdist/README.md) — Value European contracts under the Student-t terminal law and invert premiums to implied volatility.
 
+### Autocall quadrature
+
+Use [AutocallTerms](../products/autocall.py) for a single underlying with an
+annual memory coupon payable on first call. Express future observations in
+years from valuation. Coupon years measure the total accrued entitlement
+from issue. Discount each possible payment once with its own discount factor.
+
+```python
+import numpy as np
+
+from stochvolmodels.pricers.autocall import price_autocall
+from stochvolmodels.products.autocall import AutocallTerms
+
+# Six years of quarterly observations and a flat 4% continuous discount rate.
+years = np.arange(1, 25) / 4
+times = np.rint(365 * years) / 365
+terms = AutocallTerms(observation_times=times, coupon_years=years)
+price = price_autocall(
+    terms, spot_ratio=1.0, discount_factors=np.exp(-0.04 * times),
+    volatility=0.18, decrement=0.02, overhedge=0.03,
+)
+coupon = price.issue_coupon(target=0.985)
+assert np.isclose(price.pv(coupon), 0.985)
+```
+
+This example gives an annual coupon of 15.1117%. For a live mark, remove
+elapsed dates, preserve cumulative accruals, update the spot ratio and
+discount factors, then pass the original coupon to `pv`. A quarterly note
+with two missed observations pays 0.75 coupon years on its next success.
+A miss at maturity pays no coupon. Below the terminal put barrier it returns
+the spot ratio, and otherwise it returns par.
+
+A vector of `call_barriers` supports step-down calls. A positive `overhedge`
+smooths the pricing weights immediately below the call and put barriers.
+`AutocallTerms.redemption` uses the exact thresholds for settlements.
+The scalar `decrement` sets the negative drift of the underlying ratio.
+The rate curve enters through the supplied discount factors. Each observation
+uses composite Gauss–Legendre quadrature, with 16 nodes per panel by default.
+Increase `order` to check convergence.
+
 ## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
@@ -70,6 +110,7 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |
 |---|---|---|---|---|
 | [`__init__.py`](__init__.py) | Combine a model with an instrument and valuation method. | — | [quickstart.py](../../../examples/getting_started/quickstart.py) | — |
+| [`autocall.py`](autocall.py) | Price memory autocalls with lognormal quadrature on arbitrary fixing schedules. | [`products.autocall`](../products/autocall.py), [`products.payoffs`](../products/payoffs.py) | [test_autocall.py](../tests/test_autocall.py) | — |
 | [`_fourier_calibration.py`](_fourier_calibration.py) | Common calibration grid, fixed IV objective and independent fitted-premium validation. | [`data.option_chain`](../data/option_chain.py), [`pricers.model_pricer`](model_pricer.py), [`utils._fourier_quadrature`](../utils/_fourier_quadrature.py), [`utils.config`](../utils/config.py) | [test_fourier_calibration.py](../tests/test_fourier_calibration.py) | — |
 | [`_prepared_fourier.py`](_prepared_fourier.py) | Store Heston and LogSV transform samples, certify new quotes and refine accepted panels. | [`utils._fourier_quadrature`](../utils/_fourier_quadrature.py) | [test_prepared_heston_grid.py](../tests/test_prepared_heston_grid.py) | — |
 | [`_prepared_logsv.py`](_prepared_logsv.py) | Reprice LogSV initial-volatility scenarios and sensitivities on a checked grid. | [`data.option_chain`](../data/option_chain.py), [`models.logsv.affine_expansion`](../models/logsv/affine_expansion.py), [`models.logsv.model`](../models/logsv/model.py), [`pricers._prepared_fourier`](_prepared_fourier.py) | [test_prepared_logsv_grid.py](../tests/test_prepared_logsv_grid.py) | — |

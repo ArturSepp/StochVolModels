@@ -36,6 +36,7 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |
 |---|---|---|---|---|
 | [`__init__.py`](__init__.py) | Regression tests and fixtures for the installed package and checkout workflows. | — | [test_docs_examples.py](test_docs_examples.py) | — |
+| [`test_autocall.py`](test_autocall.py) | Check memory, pricing weights and convergence against analytical and simulated payments. | [`pricers.autocall`](../pricers/autocall.py), [`products.autocall`](../products/autocall.py) | [test_autocall.py](test_autocall.py) | `pytest` |
 | [`conftest.py`](conftest.py) | Package-local pytest configuration and repository file inventory fixtures. | — | [test_docs_examples.py](test_docs_examples.py) | `pytest` |
 | [`test_analytic_bachelier.py`](test_analytic_bachelier.py) | Check Bachelier reference prices, slice pricing and put–call parity. | [`stochvolmodels`](../__init__.py) | [test_analytic_bachelier.py](test_analytic_bachelier.py) | — |
 | [`test_analytic_bsm.py`](test_analytic_bsm.py) | Check Black reference premiums, slice pricing and put–call parity. | [`stochvolmodels`](../__init__.py) | [test_analytic_bsm.py](test_analytic_bsm.py) | — |

@@ -122,6 +122,35 @@ Use `monthly/daily_summary.csv` for daily drawdown and `monthly/qis_ra.csv` for
 weekly risk-adjusted statistics. QIS uses 838 Wednesday observations for 837 weekly
 returns. Sampling frequency changes maximum drawdown.
 
+## Check the generic StochVolModels autocall pricer
+
+The [comparison script](replication/portable/check_autocall.py) is an optional
+source-checkout check added after revision 30. Run it with the current development
+version of StochVolModels (2.21.0.dev18 or later), NumPy, SciPy, pandas and
+`pandas_market_calendars`. Keep the frozen release wheels unchanged.
+
+After running `Verify` above, use the following command from this directory in
+the study's research environment. Set `$python` to the full interpreter path.
+The command reads the verified inputs and rebuilds the historical reference
+with the original paper engine. It compares each note with forward quadrature
+in the library, then runs the same account using the new prices.
+
+```powershell
+& $python -B .\replication\portable\check_autocall.py --study "$work\study"
+```
+
+Expect 1,198 issue coupons, 468,058 dated positions and 5,773 account closes.
+The model issue target is 98.50 per 100. The account books at par only after
+the model check. The 18% volatility, 2% decrement and 3% overhedge follow
+section 7 of the Solactive US Large Cap Laddered Autocall Series 1 guideline
+dated 10 September 2026. The smoothing convention is our interpretation.
+The 18 December composition is a separate comparison with published marks.
+
+Use `--order 32` for a finer grid. If available, `--daily-notes` accepts the
+original futures replay's private `daily_notes.csv.gz` and checks all marks by
+date and note ID. This optional file is outside the two handoff archives.
+Use `--output` with a new private JSON path to save aggregate errors.
+
 ## If verification stops
 
 - On a hash mismatch, re-download both archives or restore the matching source files.
