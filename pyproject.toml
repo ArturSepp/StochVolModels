@@ -108,7 +108,7 @@ audit = [
 
 [project.urls]
 Homepage = "https://github.com/ArturSepp/StochVolModels"
-Documentation = "https://stochvolmodels.readthedocs.io"
+Documentation = "https://stochvolmodels.readthedocs.io/en/latest/"
 Repository = "https://github.com/ArturSepp/StochVolModels"
 Issues = "https://github.com/ArturSepp/StochVolModels/issues"
 Changelog = "https://github.com/ArturSepp/StochVolModels/blob/main/CHANGELOG.md"
