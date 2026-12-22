@@ -23,6 +23,27 @@ from stochvolmodels.tests.test_fourier_reference_cases import (
 )
 
 
+@pytest.mark.parametrize("override, message", [
+    ({"real_phi": -0.5}, "conflicts with.*real_phi"),
+    ({"is_spot_measure": False}, "ordinary log-return vanillas"),
+])
+def test_controlled_logsv_rejects_incompatible_options(override, message):
+    """Reject competing grid and measure conventions before starting an optimisation."""
+    chain = OptionChain.get_uniform_chain(strikes=np.array([0.9, 1., 1.1]))
+    with pytest.raises(ValueError, match=message):
+        logsv.LogSVPricer().calibrate_model_params_to_chain(
+            chain, params0=LOGSV_BASE, fourier={}, **override,
+        )
+
+
+def test_fourier_requires_a_finite_quote_with_nonzero_weight():
+    """No usable quote remains after intersecting the market and weight masks."""
+    chain = OptionChain.get_uniform_chain(ttms=np.array([.25]), ids=np.array(["3m"]))
+    with pytest.raises(CalibrationError, match="no finite nonzero-weight market quotes"):
+        FourierCalibration(chain, np.array([np.nan, .2, .3]), np.array([1., 0., np.nan]),
+                           {}, transform=None)
+
+
 def test_heston_calibration_reports_preflight_cutoff():
     chain = OptionChain.get_uniform_chain(strikes=np.array([0.9, 1., 1.1]))
     params = HestonParams(v0=.04, theta=.04, kappa=2., rho=-.5, volvol=.3)

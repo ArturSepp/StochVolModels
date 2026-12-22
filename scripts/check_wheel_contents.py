@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import ast
+from collections import Counter
 from pathlib import Path
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 
@@ -276,12 +279,52 @@ def check_wheel(wheel_path: Path) -> None:
     print(f"wheel-content-check: PASS ({len(members)} files): {wheel_path.name}")
 
 
+def report_skips(path: Path) -> None:
+    """Group pytest skips by reason and reject skips in self-contained pricing suites."""
+    reasons = Counter()
+    unexpected = []
+    required = {
+        "test_logsv_characterization", "test_fourier_calibration",
+        "test_logsv_calibration_numerical_failures", "test_logsv_paths", "test_path_valuation",
+    }
+    for case in ElementTree.parse(path).iter("testcase"):
+        skip = case.find("skipped")
+        if skip is None:
+            continue
+        reason = skip.get("message", "no reason supplied")
+        if reason == "collection skipped" and skip.text:
+            # Pytest writes repr((path, line, reason)) for module-level skips.
+            try:
+                details = ast.literal_eval(skip.text.strip())
+            except (SyntaxError, ValueError):
+                details = None
+            if isinstance(details, tuple) and len(details) == 3 and isinstance(details[2], str):
+                reason = details[2].removeprefix("Skipped: ") or reason
+        reasons[reason] += 1
+        name = case.get("classname", "")
+        # Collection skips can put the module path in name and leave classname empty.
+        module = case.get("name", "").replace("\\", "/").split("/")[-1].removesuffix(".py")
+        if required.intersection(name.split(".")) or module.split(".")[-1] in required:
+            unexpected.append(f"{name}::{case.get('name')}: {reason}")
+
+    print(f"Installed wheel: {sum(reasons.values())} skips by reason")
+    for reason, count in reasons.most_common():
+        print(f"  {count}: {reason}")
+    if unexpected:
+        raise SystemExit("Unexpected core wheel skips:\n" + "\n".join(unexpected))
+
+
 def main() -> None:
-    """Parse a wheel path and validate it."""
+    """Check the built wheel or its installed-test report."""
     parser = argparse.ArgumentParser()
-    parser.add_argument("wheel", type=Path)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("wheel", nargs="?", type=Path)
+    target.add_argument("--report", type=Path)
     args = parser.parse_args()
-    check_wheel(args.wheel)
+    if args.report is not None:
+        report_skips(args.report)
+    else:
+        check_wheel(args.wheel)
 
 
 if __name__ == "__main__":

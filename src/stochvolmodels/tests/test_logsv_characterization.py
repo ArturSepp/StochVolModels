@@ -575,6 +575,23 @@ def test_logsv_analytic_prices_and_martingale_match_fixed_random_mc() -> None:
 
 
 @pytest.mark.paper_replication
+def test_logsv_figure_10_variance_forwards() -> None:
+    """IJTAF Fig. 10: MMA variance forwards, not the option smiles or a market refit."""
+    # Full-precision Eq. (6.4) inputs and tenors from article_figures.plot_qvar_figure.
+    params = LogSvParams(sigma0=0.4083, theta=0.3789, kappa1=2.21, kappa2=2.18,
+                         beta=0.5010, volvol=3.0633)
+    forwards = [compute_analytic_qvar(params, ttm=t, n_terms=4)
+                for t in (7 / 365, 14 / 365, 1 / 12)]
+    # Equation (3.53); the caption prints only two decimal places.
+    np.testing.assert_allclose(forwards, [0.18, 0.20, 0.23], atol=0.005, rtol=0)
+    # Independent RK4, 1,000 steps per maturity, same four-moment closure (Eqs. 3.50–3.51).
+    # The printed values alone would still pass with kappa2 halved.
+    np.testing.assert_allclose(
+        forwards, [0.1814651343, 0.1961176795, 0.2281636037], atol=1e-9, rtol=0,
+    )
+
+
+@pytest.mark.paper_replication
 def test_logsv_martingale_and_fourth_moment_constraints_hold() -> None:
     params = _representative_params()
     eigenvalues = np.linalg.eigvals(params.get_vol_moments_lambda(n_terms=4))

@@ -24,6 +24,32 @@ def checker(tmp_path, monkeypatch):
     return module
 
 
+def test_wheel_skip_report_distinguishes_optional_and_core_cases(tmp_path, checker, capsys):
+    """Repeated checkout skips are counted, but a skipped pricing check fails the job."""
+    report = tmp_path / "wheel.xml"
+    case = '<testcase classname="tests.test_docs_examples"><skipped message="no docs"/></testcase>'
+    report.write_text(f"<testsuite>{case}{case}<testcase/></testsuite>", encoding="utf-8")
+    checker.report_skips(report)
+    assert "2: no docs" in capsys.readouterr().out
+
+    module = '<testcase><skipped message="collection skipped">{}</skipped></testcase>'
+    first = module.format("('a.py', 6, 'Skipped: needs optional data')")
+    second = module.format("('b.py', 9, 'Skipped: needs optional data')")
+    unknown = module.format("unrecognised pytest output")
+    report.write_text(f"<testsuite>{first}{second}{unknown}</testsuite>", encoding="utf-8")
+    checker.report_skips(report)
+    summary = capsys.readouterr().out
+    assert "2: needs optional data" in summary
+    assert "1: collection skipped" in summary
+
+    core = case.replace("test_docs_examples", "test_logsv_characterization")
+    collection = '<testcase name="pkg/tests/test_logsv_paths.py"><skipped/></testcase>'
+    for skipped in (core, collection):
+        report.write_text(f"<testsuite>{skipped}</testsuite>", encoding="utf-8")
+        with pytest.raises(SystemExit, match="Unexpected core wheel skips"):
+            checker.report_skips(report)
+
+
 def make_wheel(tmp_path, checker, *, omit=False, extra=False):
     """Create a minimal archive containing the independently enumerated files."""
     names = set(checker.REQUIRED_RUNTIME_FILES)

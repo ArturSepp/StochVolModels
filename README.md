@@ -27,9 +27,10 @@ integrated variance. [Fit LogSV and simulate paths](#fit-logsv-and-simulate-path
 
 **Documentation:** [stochvolmodels.readthedocs.io](https://stochvolmodels.readthedocs.io/en/latest/) ·
 [offline quickstart](examples/getting_started/quickstart.py) ·
+[reproduce the JOSS submission](docs/getting_started.md#reproduce-the-joss-submission) ·
 [seven-model pricing and calibration tutorial](docs/one_factor_sv.md) ·
 [LogSV quickstart in Colab](https://colab.research.google.com/github/ArturSepp/StochVolModels/blob/main/examples/getting_started/quickstart_colab.ipynb) ·
-[JOSS paper draft](https://github.com/ArturSepp/StochVolModels/blob/main/paper.md)
+[Submitted JOSS paper (2.20.0)](https://github.com/ArturSepp/StochVolModels/blob/joss-2.20.0/paper.md)
 
 ---
 
@@ -177,6 +178,18 @@ risk premia under clustered jumps.
 | Sepp, A. and Rakhmonov, P. (2026), *Rough log-normal stochastic volatility with quadratic drift: second-moment stability and the martingale property under positive correlation*, working paper, 24 November 2026. [arXiv 2611.32791](https://arxiv.org/abs/2611.32791) · [DOI 10.48550/arXiv.2611.32791](https://doi.org/10.48550/arXiv.2611.32791) | Figures 2 and 3 run from the checkout using model parameters and published Monte Carlo summaries. Figure 1 uses the authors’ local calibration archive. | [Paper and reference figures](papers/rough_volterra_lognormal_sv_model_2026/README.md) · [Run the figures](papers/rough_volterra_lognormal_sv_model_2026/replication/README.md) |
 
 The [replication index](docs/reproducing_the_papers.md) records the data each study needs. The GMM risk-premia study and its SPX panels are local. The GMM pricer provides an offline example of the underlying pricing law. [Gaussian-mixture pricer](examples/pricers/run_gmm_pricer.py)
+
+### Independent research use
+
+- [Mueller et al. (2024), §4.1](https://arxiv.org/html/2410.22568v1#S4.SS1) used
+  StochVolModels to price 19 vanilla options at each step of a Heston simulation
+  for a deep-hedging experiment.
+- [Brongers (2026), §4.1](https://arxiv.org/html/2608.29423v1#S4.SS1) cites the
+  factor HJM reference implementation as the basis for numerical conventions
+  and Fourier pricing.
+- [Li et al. (2026), Table 5](https://arxiv.org/html/2612.21946v1#A2.T5) include
+  14 tasks from this repository in the SWE-Quant coding benchmark. These evaluate
+  code changes, not the pricing accuracy of a released package.
 
 ## Overview
 
@@ -447,8 +460,9 @@ analytic model calibration.
 | OCA Tardis hourly archive | Yes | `load_tardis_hourly_option_chain()` | clustered-jump paper workflows |
 | OCA Tardis 08:00 UTC EOD cache | Yes | `load_tardis_eod_option_chain()` | clustered-jump chain calibration |
 
-The repository does not redistribute CBOE, ThetaData, or Tardis records. OCA owns provider access,
-normalisation, and caches. SVM receives the strikes, option types, forwards, discounts and
+The CBOE, ThetaData and Tardis loaders require your own local caches. These caches are
+separate from the bundled examples. OCA handles provider access, normalisation and caching.
+SVM receives the strikes, option types, forwards, discounts and
 either explicit mid IVs or bid and ask IVs for calibration. The cached routes need
 `pip install "stochvolmodels[research]"` and `RESOURCE_PATH` in the local settings file; the
 [examples guide](examples/README.md) describes each loader and the cache layout, and

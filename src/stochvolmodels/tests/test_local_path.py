@@ -10,6 +10,21 @@ import pytest
 from stochvolmodels import local_path as lp
 
 
+@pytest.mark.parametrize("reader, error, message", [
+    (None, ImportError, "needs PyYAML"),
+    (SimpleNamespace(safe_load=lambda stream: []), ValueError, "must contain a mapping"),
+])
+def test_invalid_settings_fail_explicitly(monkeypatch, tmp_path, reader, error, message):
+    """A supplied configuration must be readable and contain a mapping."""
+    settings = tmp_path / "settings.yaml"
+    settings.write_text("- not a mapping\n", encoding="utf-8")
+    monkeypatch.setattr(lp, "_SETTINGS_PATH", settings)
+    monkeypatch.setitem(sys.modules, "yaml", reader)
+    lp.get_paths.cache_clear()
+    with pytest.raises(error, match=message):
+        lp.get_paths()
+
+
 def test_missing_settings_uses_checkout_defaults(monkeypatch, tmp_path: Path) -> None:
     """A checkout without settings returns absolute defaults with separators."""
     monkeypatch.setattr(lp, "_SETTINGS_PATH", tmp_path / "missing.yaml")

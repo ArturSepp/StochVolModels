@@ -19,22 +19,49 @@ model, entirely offline. It demonstrates the stable `LogSvParams`, `LogSVPricer`
 
 ## Reproducible released workflow
 
-The reproducible workflow below uses **stochvolmodels 2.6.1** and requires Python 3.11
-or newer. Install core without extras; save and run the package-owned script in a working
-directory outside synchronized folders:
+### Reproduce the JOSS submission
 
-```powershell
-python -m pip install "stochvolmodels==2.6.1"
-python -c "from importlib.metadata import version; import stochvolmodels as p; print(version('stochvolmodels')); print(p.__file__)"
-Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/ArturSepp/StochVolModels/v2.6.1/examples/getting_started/quickstart.py' -OutFile quickstart.py
-python quickstart.py
+Use [stochvolmodels 2.20.0](https://pypi.org/project/stochvolmodels/2.20.0/) with Python 3.12
+(minimum 3.11.5). In a clean environment and an empty directory outside the checkout,
+install the core wheel and download its [matching script](https://github.com/ArturSepp/StochVolModels/blob/v2.20.0/examples/getting_started/quickstart.py):
+
+```console
+python -m pip install "stochvolmodels==2.20.0"
+python -m pip check
+python -I -c "from importlib.metadata import version; import stochvolmodels as p; print(p.__file__); assert p.__version__ == version('stochvolmodels') == '2.20.0'"
+python -I -c "import urllib.request as r; r.urlretrieve('https://raw.githubusercontent.com/ArturSepp/StochVolModels/v2.20.0/examples/getting_started/quickstart.py', 'quickstart.py')"
+python -I quickstart.py
 ```
 
 Installation and saving the script need internet access; the calculation below runs offline.
 Measure installation separately from execution, and allow any first Numba compilation to finish.
-No universal time-to-first-result is promised.
+Expect a vanilla price of `0.197698` and implied volatility of `1.001478`.
 
-This CPU calculation prices one European call and a quote-free two-maturity, five-strike chain under fixed LogSV parameters. Maturities are in years, forwards are normalised to one and volatility uses the stated annual lognormal convention. It asserts four numerical reference results and prints prices, implied volatilities, array shapes and elapsed time. It writes no files and needs no quotes, credentials, network, calibration or Monte Carlo. Research/provider packages such as qis, option-chain-analytics and Bloomberg access are optional and unnecessary for this first-use path.
+For the **source checks**, open the [submitted revision](https://github.com/ArturSepp/StochVolModels/tree/155840066d90b526e3ba2ca2403f7145d7a1b759)
+in a separate checkout outside synced folders. Its manuscript accompanies the
+[v2.20.0 software](https://github.com/ArturSepp/StochVolModels/tree/v2.20.0).
+From that checkout's root, use a fresh Python 3.12 environment with uv. Install the project
+itself so that the distribution metadata and source agree.
+
+```console
+uv sync --locked --group test --python 3.12
+uv run --no-sync python -c "from pathlib import Path; import stochvolmodels as p; assert p.__version__ == '2.20.0' and Path(p.__file__).is_relative_to(Path('src').resolve())"
+uv run --no-sync python -c "from examples.docs.calibration import Locals, run_local; run_local(Locals.GRADIENT)"
+uv run --no-sync python -c "from examples.docs.logsv_model import Locals, run_local; run_local(Locals.FIRST_SLICE)"
+uv run --no-sync pytest -m paper_replication
+```
+
+The synthetic calibration checks that each fit more than halves the initial volatility
+error. The five-strike example checks transform prices against simulated prices within
+three Monte Carlo standard errors. Neither needs a data provider. The longer
+[Bitcoin refit](app_bitcoin_options.md#study-design-and-data) uses a historical snapshot.
+For help or to report a discrepancy, see the [contribution guide](https://github.com/ArturSepp/StochVolModels/blob/v2.20.0/CONTRIBUTING.md).
+
+The quickstart alone prices one European call and a two-maturity, five-strike chain under fixed
+LogSV parameters. Maturities are in years, forwards are normalised to one and volatility is
+annualised. The script asserts four numerical results and prints prices, implied volatilities,
+array shapes and elapsed time. It needs no historical quotes, credentials, calibration or
+Monte Carlo. No research extra is required.
 
 [Stable documentation](https://stochvolmodels.readthedocs.io/en/stable/) is the release channel;
 [latest](https://stochvolmodels.readthedocs.io/en/latest/) follows main and may include unreleased changes. Check the build's
@@ -43,7 +70,7 @@ results and conventions below remain the canonical example's contract.
 
 ## Installation
 
-Version 2.18.8 requires Python 3.11.5 or newer. Versions 2.6.0 through 2.18.7 required
+Versions 2.18.8 and 2.20.0 require Python 3.11.5 or newer. Versions 2.6.0 through 2.18.7 required
 Python 3.11 or newer. Python 3.12 is the development and primary CI interpreter.
 Published version 2.5.0 retains its original Python 3.10 requirement.
 
@@ -121,7 +148,7 @@ chain_prices, chain_ivols = pricer.compute_chain_prices_with_vols(
 )
 ```
 
-With `2.6.1`, the corrected-coefficient reference run produces vanilla
+With `2.20.0`, the corrected-coefficient reference run produces vanilla
 price `0.197698`, vanilla implied volatility `1.001478`, and six-month at-the-money
 price/volatility `0.275623`/`0.997347`. The script asserts all four and independently
 reconstructs prices from implied volatilities using the Black formula. This is a
@@ -156,6 +183,11 @@ for a one-click hosted trial. The output-free notebook installs the latest PyPI 
 version, downloads `quickstart.py` from the matching release tag, displays that source, and runs it.
 This keeps the notebook on the same tested `LogSvParams` and `LogSVPricer` implementation as the
 offline example rather than maintaining a second pricing workflow.
+
+For the submission, open the [tagged notebook](https://github.com/ArturSepp/StochVolModels/blob/v2.20.0/examples/getting_started/quickstart_colab.ipynb)
+in a fresh runtime and replace the first install command with
+`%pip install --quiet stochvolmodels==2.20.0`. Check the reported version before running
+the downloaded script. The notebook tag alone does not pin the package.
 
 Colab needs network access for installation and the version-matched source download; the LogSV
 pricing calculation itself performs no network or credentialed operation.

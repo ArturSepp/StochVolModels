@@ -31,6 +31,13 @@ def _repository_root() -> Path | None:
 REPOSITORY_ROOT = _repository_root()
 
 
+def test_option_chain_loader_explains_missing_research_extra(monkeypatch) -> None:
+    """Exercise the provider import guard even in the research-enabled coverage job."""
+    monkeypatch.setitem(sys.modules, "option_chain_analytics", None)
+    with pytest.raises(ImportError, match=r"stochvolmodels\[research\]"):
+        runpy.run_path(str(PACKAGE_ROOT / "data" / "fetch_option_chain.py"))
+
+
 @pytest.mark.repository_only
 @pytest.mark.skipif(REPOSITORY_ROOT is None, reason="dependency metadata is absent from the wheel")
 def test_research_extra_requires_and_locks_oca_611() -> None:

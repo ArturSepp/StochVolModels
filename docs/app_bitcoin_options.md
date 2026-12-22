@@ -52,9 +52,23 @@ measures consistent? And what skew does the model imply for options on quadratic
 - **Objective.** The vega-weighted sum of squared differences between model and mid-market implied
   volatilities, Eq. (6.3), minimised by sequential least squares programming (SLSQP). Model prices
   use the second-order affine expansion.
-- **Companion data.** The chain bundled with the package, `get_btc_test_chain_data`, holds Bitcoin
-  implied volatilities quoted on 21 October 2021: 49 quotes on four expiries of two weeks, one,
-  two and three months. It is a single historical snapshot, not part of the paper's sample.
+- **Companion data.** The [bundled Bitcoin snapshot](https://github.com/ArturSepp/StochVolModels/blob/v2.20.0/src/stochvolmodels/data/sample_option_chains.py#L79)
+  is dated 21 October 2021. It supplies 49 bid/ask pairs as annualised decimal implied
+  volatilities, with unit discount factors. It is separate from the weekly study.
+
+Use the year fractions in `get_btc_test_chain_data().ttms` for pricing. The stored IDs
+identify slices; they do not specify calendar tenors. For example, the slice named
+`3m` spans about 158 days on a 365-day scale.
+
+| Slice ID | Quotes | Time to expiry in years (rounded) |
+|---|---:|---:|
+| `2w` | 12 | 0.042892 |
+| `1m` | 13 | 0.101226 |
+| `2m` | 15 | 0.198448 |
+| `3m` | 9 | 0.431781 |
+
+For a [calibration with generated targets](getting_started.md#reproduce-the-joss-submission),
+use the `GRADIENT` example. It tests the fitting procedure without historical quotes.
 
 ## Configuration
 

@@ -112,7 +112,7 @@ jobs:
 
   windows-source:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -221,10 +221,17 @@ jobs:
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I "$GITHUB_WORKSPACE/scripts/check_pde_examples.py" --installed "$GITHUB_WORKSPACE/examples/docs/pde_solvers.py" "$GITHUB_WORKSPACE/examples/docs/local_volatility_and_lsv.py"
 
       - name: Run installed-package fast tests
+        id: wheel_tests
         run: |
           cd "$RUNNER_TEMP/wheelcheck"
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -m pip install pytest pytest-regressions
-          "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I -m pytest --pyargs stochvolmodels -m "not slow" -q
+          "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I -m pytest --pyargs stochvolmodels \
+            -m "not slow" -q -rs --junitxml=wheel-fast.xml
+      - name: Group wheel skips and flag missing core checks
+        if: ${{ !cancelled() && steps.wheel_tests.outcome != 'skipped' }}
+        run: |
+          report="$RUNNER_TEMP/wheelcheck/wheel-fast.xml"
+          "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I scripts/check_wheel_contents.py --report "$report"
       - name: Validate installed accumulator PDE and Monte Carlo references
         run: |
           cd "$RUNNER_TEMP/wheelcheck"
