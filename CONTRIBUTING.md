@@ -103,7 +103,7 @@ establish independent reader success. Review time and acceptance are not promise
 ```console
 git clone https://github.com/ArturSepp/StochVolModels.git
 cd StochVolModels
-uv sync --locked --group test --group lint --extra docs
+uv sync --python 3.13 --locked --group test --group lint --extra docs
 uv run --no-sync pytest -m "not slow"
 uv run --no-sync pytest -m slow
 uv run --no-sync ruff check --select F,TID251,TID253,ICN src/stochvolmodels

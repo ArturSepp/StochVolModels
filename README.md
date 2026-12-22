@@ -496,7 +496,7 @@ uv run --locked --only-group lint ruff check --select F,TID251,TID253,ICN src/st
 From a source checkout, the complete public artifact and documentation path is verified with:
 
 ```console
-uv sync --locked --group test --extra docs
+uv sync --python 3.13 --locked --group test --extra docs
 uv run --no-sync pytest -m "not slow"
 uv run --no-sync pytest -m slow
 uv run --no-sync pytest --cov=stochvolmodels --cov-report=json
