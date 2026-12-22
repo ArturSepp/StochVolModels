@@ -22,12 +22,13 @@ bibliography: paper.bib
 # Summary
 
 Option prices are quoted as implied volatilities, which are inferred with the Black-Scholes
-formula and vary with strike and maturity. A dynamic volatility model reproduces this surface
-with a few parameters, and it is then used to value and hedge over-the-counter contracts that are
-not quoted, such as structured products. Research on dynamic volatility models requires three
-routines for each model: the valuation of vanilla options, the calibration of the parameters to
-quoted options, and the Monte Carlo simulation of the calibrated dynamics. The `stochvolmodels`
-package implements these routines behind common interfaces.
+formula and vary with strike and maturity. The derivatives industry calibrates dynamic volatility
+models to these volatilities and then values and hedges over-the-counter contracts, such as
+structured products. Research in industry and academia has produced many such models: local,
+stochastic, jump-diffusion and rough volatility, and their combinations. Each model requires the
+same three routines: the valuation of vanilla options, the calibration to quoted options, and the
+Monte Carlo simulation of the calibrated dynamics. The `stochvolmodels` package implements these
+routines behind common interfaces, so that a user compares models on the same quotes.
 
 The stable core covers the Karasinski-Sepp log-normal stochastic volatility model
 [@karasinski2012beta] with quadratic drift [@sepp2023logsv] and the Heston model [@heston1993]
@@ -152,23 +153,25 @@ the whole package, which includes the provisional and research modules.
 
 # Research impact statement
 
-The article that introduces the model with quadratic drift names the repository as the
-implementation of its valuation method and its calibration examples [@sepp2023logsv]. The
-package also supports published articles on stochastic volatility in the factor
-Heath-Jarrow-Morton framework [@sepp2025factorhjm], on cryptocurrency inverse options
-[@lucic2024inverse], on the hedging of impermanent loss [@lipton2025il] and on barrier options
-under stochastic volatility [@lipton2022barrier]. The Hawkes pricer supports the option valuation
-in @liu2025jumps, accepted by the *SIAM Journal on Financial Mathematics*. The package supports
-a study of robust volatility models [@sepp2023robust] submitted to the *International Journal of
-Theoretical and Applied Finance* and a manuscript on the rough log-normal model
+@mueller2024hedging used `stochvolmodels` to price 19 vanilla options at each Heston simulation
+step in a deep hedging study of a cliquet option. @brongers2026
+followed the reference implementation's Fourier pricing method when extending the factor
+Heath-Jarrow-Morton model to correct swap-rate loadings.
+The SWE-Quant benchmark drew 14 coding tasks from this repository, including local variance
+discretisation [@li2026swequant].
+
+The quadratic-drift paper identifies this repository as its pricing and calibration
+implementation [@sepp2023logsv]. Published applications include factor Heath-Jarrow-Morton
+dynamics [@sepp2025factorhjm], cryptocurrency inverse options [@lucic2024inverse],
+impermanent loss hedging [@lipton2025il] and barrier options [@lipton2022barrier].
+The Hawkes pricer values options in @liu2025jumps, accepted by the
+*SIAM Journal on Financial Mathematics*. The package supports
+a study of robust volatility models [@sepp2023robust] submitted to the *Frontiers of Mathematical Finance* and a manuscript on the rough log-normal model
 [@sepp2026rough] submitted to *Quantitative Finance*.
 
-@brongers2026 extends the factor Heath-Jarrow-Morton model with a correction to the swap-rate
-loadings and cites the repository as the public reference implementation of the model.
 Development has been public since August 2022, with activity in 25 distinct calendar months by
-the v2.1.0 baseline of August 2026. The public history includes merged pull requests and a bug
-report with a reproducer from users outside the maintainer account. The offline quickstart, the
-tests and the bundled option chains require no licensed data.
+the v2.1.0 baseline of August 2026. We merged external pull requests and received a reproducible
+bug report. The offline quickstart, tests and bundled option chains require no licensed data.
 
 # AI usage disclosure
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-11-24",
+  "as_of": "2026-12-22",
   "release_tag": "v2.20.0",
   "records": [
     {
@@ -66,10 +66,11 @@
       "joss_role": "published application to barrier pricing"
     },
     {
-      "title": "What is a robust stochastic volatility model? Measure changes, martingality and cross-asset applications",
-      "status": "working paper",
+      "title": "What is a robust stochastic volatility model? Measure changes, martingality and a common pricing method",
+      "status": "submitted to Frontiers of Mathematical Finance",
+      "status_as_of": "2026-12-22",
       "year": 2026,
-      "identifier": "https://github.com/ArturSepp/StochVolModels/blob/v2.20.0/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf",
+      "identifier": "https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf",
       "earlier_version": "https://doi.org/10.2139/ssrn.4647027",
       "repository_directory": "papers/robust_volatility_models_2026",
       "software_surface": "model comparison and calibration",
@@ -88,7 +89,21 @@
       "joss_role": "working-paper extension of the log-normal model"
     }
   ],
+  "independent_pricing_use": {
+    "citation_key": "mueller2024hedging",
+    "identifier": "https://doi.org/10.1145/3677052.3698604",
+    "source": "https://arxiv.org/html/2410.22568v1#S4.SS1",
+    "evidence": "Section 4.1 names StochVolModels as the library used to price 19 vanilla options at each step of a Heston simulation. The authors do not specify the package version. This study predates 2.20.0."
+  },
+  "independent_benchmark": {
+    "citation_key": "li2026swequant",
+    "identifier": "https://arxiv.org/html/2612.21946v1#A2.T5",
+    "source": "https://arxiv.org/html/2612.21946v1#A4",
+    "evidence": "Table 5 assigns 14 tasks to StochVolModels. Appendix D discusses interval-effective Dupire variance. This evaluates coding agents on repository tasks, not a particular SVM release."
+  },
   "independent_reference": {
+    "citation_key": "brongers2026",
+    "source": "https://arxiv.org/html/2608.29423v1#S4.SS1",
     "author": "Bram Brongers",
     "identifier": "https://arxiv.org/html/2608.29423v1",
     "evidence": "Section 4.1 cites the public reference implementation when describing the factor-HJM calibration. This establishes methodological reuse. Direct use of the distributed Python package was not verified."
