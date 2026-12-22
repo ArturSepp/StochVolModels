@@ -79,6 +79,17 @@ linkcheck_allowed_redirects = {
 }
 
 
+def _publication_linkcheck_uri(app, uri: str) -> str | None:
+    """Check the DOI record for exact publisher URLs that return HTTP 403 to CI."""
+    records = {
+        "https://ssrn.com/abstract=4035813": "10.2139/ssrn.4035813",
+        "https://ssrn.com/abstract=4647027": "10.2139/ssrn.4647027",
+        "https://doi.org/10.54946/wilm.11053": "10.54946/wilm.11053",
+    }
+    doi = records.get(uri)
+    return f"https://api.crossref.org/works/{doi}" if doi else None
+
+
 def _normalize_delegated_docstrings(app, what, name, obj, options, lines) -> None:
     """Normalize two upstream docstrings for strict reStructuredText rendering."""
     if name.endswith("compute_bsm_vanilla_price"):
@@ -155,6 +166,7 @@ def setup(app) -> None:
 
         app.add_builder(HostedHTMLBuilder, override=True)
 
+    app.connect("linkcheck-process-uri", _publication_linkcheck_uri)
     app.connect("autodoc-process-docstring", _normalize_delegated_docstrings)
     app.connect("html-page-context", _normalize_canonical_page_url)
     app.connect("build-finished", _write_canonical_sitemap)

@@ -61,6 +61,20 @@ def test_builds_preserve_channel_canonical(monkeypatch, service_url, canonical_u
     assert conf.html_baseurl == canonical_url
 
 
+def test_linkcheck_uses_crossref_only_for_known_blocked_publications():
+    """Keep unrelated publisher links and nearby identifiers under normal link checking."""
+    conf = _load_docs_conf()
+    for url, doi in (
+        ("https://ssrn.com/abstract=4035813", "10.2139/ssrn.4035813"),
+        ("https://ssrn.com/abstract=4647027", "10.2139/ssrn.4647027"),
+        ("https://doi.org/10.54946/wilm.11053", "10.54946/wilm.11053"),
+    ):
+        target = conf._publication_linkcheck_uri(None, url)
+        assert target == f"https://api.crossref.org/works/{doi}"
+        assert not any(re.match(pattern, target) for pattern in conf.linkcheck_ignore)
+        assert conf._publication_linkcheck_uri(None, url + "0") is None
+
+
 def test_canonical_page_url_normalizes_only_directory_indexes():
     conf = _load_docs_conf()
     base = "https://stochvolmodels.readthedocs.io/en/latest/"

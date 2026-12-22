@@ -30,7 +30,8 @@ env:
 jobs:
   linux-source:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Python 3.12 also measures coverage and verifies the portable PDE fixtures.
+    timeout-minutes: ${{ matrix.python-version == '3.12' && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
