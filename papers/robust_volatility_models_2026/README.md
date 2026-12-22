@@ -8,13 +8,14 @@ Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/bl
 The paper gives a criterion for when a stochastic volatility model retains its
 form under changes of measure and derives the stock martingale condition for
 quadratic-drift lognormal volatility. The empirical study compares volatility
-indices across assets, calibrates seven models including Heston and lognormal
+indices across assets,
+calibrates seven models including Heston and lognormal
 stochastic volatility (LogSV), and examines how the choice of spot volatility
 affects the inferred volatility risk premium.
 
-The **17 December 2026 manuscript** is accompanied by a subsequent
-[Risk Lab SPX replication](#reproduce-the-risk-lab-spx-update). For the
-earlier [SSRN version](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027),
+Use the [current 38-surface replication](#reproduce-the-current-38-surface-panel) for the empirical comparison.
+A separate [monthly study](#compare-historical-beta-and-implied-skew) matches historical betas to option skews.
+For the earlier [SSRN version](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4647027),
 see the [recorded-parameter case study](../../docs/app_robust_volatility_models.md)
 and the [original scripts](https://github.com/ArturSepp/StochVolModels/tree/588193611f4fbf5595d60b198e34cb5c24826f8a/papers/volatility_models).
 
@@ -41,7 +42,7 @@ checks for each family.
 | [Linear LogSV](../../src/stochvolmodels/models/logsv/README.md) | `LogSvParams`, positive volatility with `kappa2=0.0` | Implicit drift in log volatility | `AFFINE_EXPANSION` |
 | [Quadratic LogSV](../../src/stochvolmodels/models/logsv/README.md) | `LogSvParams`, reversion speed `kappa1 + kappa2*sigma` | Implicit drift in log volatility | `AFFINE_EXPANSION` |
 | [GARCH diffusion](../../src/stochvolmodels/models/garch_diffusion/README.md) | `GarchDiffusionParams`, variance with proportional noise | Implicit drift in log variance | — |
-| [3/2](../../src/stochvolmodels/models/three_halves/README.md) | `ThreeHalvesParams`, variance with drift `a*V - c*V**2` | Positive implicit root for reciprocal volatility | — |
+| [3/2](../../src/stochvolmodels/models/three_halves/README.md) | `ThreeHalvesParams`, variance with drift `a*V - c*V**2` and a stationary shape floor of 2.01 in the paper | Positive implicit root for reciprocal volatility | — |
 
 Use `supported_methods(params)` for the available transform methods. Monte Carlo
 has a separate entry point, `model_mc_price_chain`. Exact OU steps still require
@@ -71,7 +72,190 @@ refinement. It then recovers Heston and quadratic LogSV parameters from two
 synthetic smiles per model. It needs no market files. The historical panel
 below has separate data, parameters, grids and simulation budgets.
 
+## Reproduce the current 38-surface panel
+
+Use the [direct-c panel](replication/direct_c/panel.py) for the current
+estimates, Chebyshev prices, Monte Carlo validation and exhibits. It combines
+the 21-observation warm-up with the same 3/2 parameterisation for all nine SPX,
+nine GLD, ten TLT and ten BTC surfaces. The dated comparison scripts below
+retain their original input conventions. Keep their fit files separate.
+
+For $dV=(aV-cV^2)dt+\nu V^{3/2}dZ$, the stationary inverse-gamma shape
+is $\alpha=2+2c/\nu^2$. We impose $\alpha\geq 2.01$ in the physical fit,
+the historical index map and the option calibration. This empirical margin
+gives $c\geq0.005\nu^2$. The pricing coefficients also satisfy
+$c\geq\rho\nu-\nu^2/2$ for stock martingality. The historical fit estimates
+separate physical and index coefficients. Each option calibration fixes
+the historical $a$ and estimates $\sigma_0,c_Q,\rho_Q,\nu_Q$.
+The second entry of a saved 3/2 option vector is **c**. Passing that vector
+to an older level-based decoder changes the model. Use the
+[paper parameter adapter](replication/direct_c/panel.py) throughout.
+The stationary root-mean-square volatility is $\sqrt{a/(c_Q+\nu_Q^2/2)}$.
+
+### Free-speed counts of Section 7.3
+
+Section 7.3 reports 34 surfaces with a speed at a limit, 24 with $\kappa_2$ at
+its floor and 2 without an active limit. These counts are `free_speeds` in
+`replication/final_revision_20261221/statistics.json`, written
+by [revision.py](replication/final_revision_20261221/revision.py). The run
+[american_exercise_20261221](replication/american_exercise_20261221/) gives 33,
+23 and 3 in `results/speed_counts.json` and in `REPORT.md`. It tests a limit at
+the relative tolerance of the optimiser, and the TLT fit of 30 June 2023 ends
+at $\kappa_2=0.000109$ against the floor of 0.0001. `revision.py` counts a
+speed within $10^{-4}$ of its floor as a fit at the floor.
+
+### Inputs and commands
+
+Run from the repository root with Python 3.12 and the research dependencies.
+Set `$PythonExe` to the external interpreter. The replication needs the
+separately supplied historical and option data, the dated calibration
+archives and their manifests. In particular, retain the following paths
+relative to `replication/`.
+
+- `calibration_panel_20261217/` contains the frozen design, quote, screening
+  and GLD files. The screen keeps absolute delta above 0.05 and assigns
+  equal weight to each expiry, split by Black vega within the expiry.
+- `warmup_21_20261221/` contains the histories, the 228 other main fits,
+  the Heston and GARCH controls, and the signed input records for historical
+  estimates and option fits. The historical sources include Bloomberg,
+  Risk Lab and Deribit. The SPX sample uses the SPY realised variance proxy.
+- `three_halves_margin_panel_20261221/` contains the 38 direct-c checkpoints,
+  the two-start results, the comparisons and the input manifests. Its SPX
+  records come from `spx_three_halves_margin_20261221/`. Retain the earlier
+  reference files listed by these manifests. The scripts check the hashes
+  before assembling the panel.
+
+~~~powershell
+$env:PYTHONPATH = (Resolve-Path src).Path
+$env:OPENBLAS_NUM_THREADS = $env:MKL_NUM_THREADS = $env:OMP_NUM_THREADS = '1'
+$env:NUMBA_NUM_THREADS = $env:NUMEXPR_NUM_THREADS = '1'
+$env:MPLBACKEND = 'Agg'
+$env:PYTHONIOENCODING = 'utf-8'
+$m = 'papers.robust_volatility_models_2026.replication.direct_c'
+& $PythonExe -B -m "$m.run" build
+& $PythonExe -B -m "$m.run" verify
+~~~
+
+The [runner](replication/direct_c/run.py) builds the panel, runs or resumes
+conditional Monte Carlo, repeats flagged comparisons on finer time steps
+with two seeds, and regenerates the [exhibits](replication/direct_c/exhibits.py).
+The `verify` command checks the archived inputs, stored parameter vectors,
+simulation records, rankings and generated files. Outputs stay under
+`replication/direct_c/results/`, including `fits.json`, `historical.csv`,
+`parameters.csv`, `tables/`, `figures/` and `monte_carlo/`.
+The manuscript is managed separately.
+
+For fresh 3/2 optimisations use the [two-start estimator](replication/direct_c/optimise.py).
+It saves new results in a separate time-stamped directory under
+`replication/direct_c/refits/` and compares them with the recorded estimates.
+Omit `--markets` to run all 38 option calibrations. Each selection uses the
+same data cutoffs, calendar, margin and four fitted option coordinates.
+
+~~~powershell
+& $PythonExe -B -m "$m.optimise" history
+& $PythonExe -B -m "$m.optimise" both --markets "SPXW" "GLD 2024-03-28" "TLT+" "BTC Mar"
+~~~
+
+## Compare historical beta and implied skew
+
+The [table generator](replication/skew_panel_20261220/cboe_panel.py) builds
+`tab:cboe-panel` for 12 Cboe indices, two Deribit volatility indices (DVOL)
+and five additional stocks. Each asset uses its own month-ends with a
+span-65 historical level beta and four eligible option skews. The stock
+rows are descriptive. They require no model calibrations.
+
+| Column | Condition on the same month-end |
+|---|---|
+| Beta > 0 | The trailing slope of the change in volatility on the asset log return is positive. |
+| Skew + | Call implied volatility exceeds put implied volatility at all four expiries. |
+| Both | Both conditions hold. |
+| Strict | Both conditions hold and the lower end of the pointwise 95% Newey–West band for beta exceeds zero. |
+
+For example, GLD has 129 eligible months, 86 positive betas and 88 positive
+four-expiry skews. The signs coincide in 72 months (55.8%). Of these, 55
+pass the stricter test (42.6% of 129). The stored classification
+`class=positive` refers to **Strict**. The generator recomputes each column
+from the numerical values.
+
+### Run from monthly observations
+
+From the repository root in PowerShell, set `$PythonExe` to your external
+Python 3.12 interpreter. This route needs only NumPy, pandas and two local
+CSVs under `replication/skew_panel_20261220/results/`. The market inputs
+and generated results are excluded from Git.
+
+| File | Required observations |
+|---|---|
+| `monthly_panel.csv` | Direct Cboe and DVOL pairs with `index`, `reference`, `proxy`, `slope_label` and the DVOL quote `timestamp`. |
+| `atm30/monthly_detail.csv` | AMD, META, MSFT, NVDA and TSLA with a 30-day at-the-money (ATM) implied volatility series. |
+
+Both files use `date`, `symbol` (the option root), `beta`, its bounds
+`low` and `high`, and `skew1_pp` through `skew4_pp` in volatility points.
+Leave unavailable values empty. Dates use `YYYY-MM-DD`. Each direct root
+has at most one observation per month. The US sample runs from January
+2016 through 28 October 2026, subject to availability.
+
+```powershell
+$panel = 'papers.robust_volatility_models_2026.replication.skew_panel_20261220.cboe_panel'
+& $PythonExe -B -m $panel
+if ($LASTEXITCODE) { throw 'Monthly panel replication failed' }
+```
+
+The default output directory is `replication/skew_panel_20261220/results/cboe_panel/`.
+It contains `observations.csv` with the eligible dates and sign indicators,
+`cboe_panel.csv` with dates, counts and percentages, and `cboe_panel.tex` with
+the complete table. Expect **19 assets and 1,653 asset-months**.
+The [current manuscript](paper/robust_volatility_models.tex) omits this table.
+Use `--check` only with a revision that includes `tab:cboe-panel`. It compares
+the full table and notes and fails if they are absent or differ.
+Use `--input-dir` for another monthly
+CSV directory and `--output-dir` to keep a separate run.
+
+### Rebuild from daily histories and option chains
+
+The [offline reconstruction](replication/skew_panel_20261220/rebuild.py)
+recomputes both monthly files. It needs the research installation of
+StochVolModels and PyArrow. Supply the following files relative to
+`papers/robust_volatility_models_2026/replication/`.
+
+| Directory | Frozen inputs |
+|---|---|
+| `empirical_bloomberg_20261029/inputs/` | `bloomberg_volatility.csv` in index points and `bloomberg_reference_split_adjusted.csv` in price levels, including the history before 2016 for the trailing regressions |
+| `dvol_diagnostics_20261030/inputs/` | `btc_aligned_daily.csv` and `eth_aligned_daily.csv` with candle date, next midnight UTC close timestamp, DVOL points and USD index close |
+| `skew_panel_20261220/inputs/` | Normalised ThetaData month-end files `EFA.parquet`, `RUTW.parquet`, `NDXP.parquet` and `DJX.parquet` from January 2020 onwards |
+
+Set `ANALYTICS_RESOURCES` to the directory containing `options_data/`.
+Supply these [Option Chain Analytics](https://github.com/ArturSepp/OptionChainAnalytics)
+archives under `options_data/`. For monthly partitions, supply each
+`YYYY-MM.parquet` from 2016-01 through 2026-10.
+
+| Path | Contents |
+|---|---|
+| `cache/thetadata_eod_20261211/thetadata_options/gld/options/` | Monthly GLD partitions |
+| `cache/thetadata_eod_20261211/thetadata_options_backtest/<name>/options/` | Monthly partitions for `spxw_400d_bbg` and `<root>_400d` with lowercase roots uso, eem, ewz, tlt, aapl, amzn, amd, meta, msft, nvda and tsla |
+| `thetadata_archive_20261211/underlying/<SYMBOL>.parquet` | As-traded daily `date` and `price` for the five Panel C stocks. The code handles NVDA and TSLA splits. |
+| `tardis/btc_options_oca.parquet` and `tardis/eth_options_oca.parquet` | Deribit options at 08:00 UTC. Each quote uses the daily DVOL candle labelled one day earlier. |
+
+```powershell
+$env:ANALYTICS_RESOURCES = 'C:\path\to\analytics_resources'
+$env:PYTHONPATH = (Resolve-Path src).Path
+$panel = 'papers.robust_volatility_models_2026.replication.skew_panel_20261220.cboe_panel'
+& $PythonExe -B -m $panel --from-chains
+if ($LASTEXITCODE) { throw 'Monthly panel reconstruction failed' }
+```
+
+The rebuild saves the two monthly files in `snapshots/` under the output
+directory. Pass that folder to `--input-dir` for a fast replay. The
+[quote screen](replication/skew_panel_20261220/scan.py) selects distinct
+expiries nearest 12, 30, 60 and 90 days and the listed call and put nearest
+0.25 in absolute forward delta at each expiry. The [ATM calculation](replication/skew_panel_20261220/atm30.py)
+interpolates implied volatility in log-forward moneyness and total variance
+in time. AAPL and AMZN use their Cboe series only. The table excludes exchange-traded fund
+proxies for index options and uses no common-date restriction.
+
 ## Reproduce the Risk Lab SPX update
+
+This section reproduces a dated comparison. For the current paper use the [direct-c workflow](#reproduce-the-current-38-surface-panel).
 
 The [updated smile figure](paper/figures/fmf_exhibits_20261217/example_smiles.png)
 shows the matched Heston fits with and without the Feller constraint in the
@@ -163,6 +347,8 @@ files. Regenerating the run record changes the checkpoint fingerprint.
 
 ## Compare Monte Carlo and Chebyshev on the 38-surface panel
 
+This section reproduces a dated comparison. For the current paper use the [direct-c workflow](#reproduce-the-current-38-surface-panel).
+
 The [pricing comparison](replication/calibration_panel_20261217/monte_carlo.py)
 holds the 266 main fits fixed. These cover Heston with the Feller constraint,
 signed Gaussian volatility, exponential OU, linear and quadratic LogSV, GARCH
@@ -223,6 +409,8 @@ volatility points, pooling squared differences across surfaces. The two
 against market midpoints. No parameters are refitted.
 
 ## Reproduce the seven-model Chebyshev study
+
+This section reproduces a dated comparison. For the current paper use the [direct-c workflow](#reproduce-the-current-38-surface-panel).
 
 The [one-factor runner](replication/one_factor_sv/) prices seven specifications
 on SPXW, GLD, TLT, TLT+ and two BTC snapshots. It keeps the four maturities on
@@ -377,11 +565,41 @@ results. Use a disposable output copy for a fresh run. To regenerate only
 the historical report, supply the original five-delta `fits.json` there and
 run just the report command. Keep the original offline files unchanged.
 
+## Affine risk kernel for quadratic LogSV
+
+The separate research note compares proportional and affine risk kernels,
+examines the effect of the stationary moment restrictions and studies 27
+earnings announcements for AMD and TSLA. Its table and figure numbers are
+independent of the manuscript.
+
+For checkouts with the note supplement, `notes/replication/README.md` maps
+all 39 tables and 10 figures to their inputs, commands and validation checks.
+From the repository root with the project Python environment, the following
+commands rebuild the self-contained note, rerun the earnings study from the
+local option and historical archives, and check its results.
+
+```powershell
+$py = 'C:\Python\StochVolModels312\Scripts\python.exe'
+$env:PYTHONPATH = "$(Get-Location);$(Resolve-Path src)"
+$env:OPENBLAS_NUM_THREADS = $env:MKL_NUM_THREADS = $env:OMP_NUM_THREADS = '1'
+$env:NUMEXPR_NUM_THREADS = $env:NUMBA_NUM_THREADS = '1'
+$env:SVM_AFFINE_OUTPUT = Join-Path $env:LOCALAPPDATA 'StochVolModels\affine-kernel'
+$m = 'papers.robust_volatility_models_2026.notes.replication'
+& $py -m "$m.exhibits" --build
+& $py -m "$m.earnings" --workers 4
+& $py -m "$m.exhibits" --compare
+```
+
+The first command needs no market data. The earnings run uses the archived
+OCA chains, 30-day ATM volatility series and five-minute realised variance
+described in the supplement guide. It checks 1,849 quotes on 27 dates and
+compares the Gaussian and fitted mixture prices with an independent PDE.
+
 ## Build the manuscript
 
 From the StochVolModels repository root, run the following with a LaTeX
-distribution that provides `pdflatex`. The Monte Carlo comparison table is
-included in the TeX source. The manuscript builds from the checkout without
+distribution that provides `pdflatex`. The Monte Carlo comparison
+table is embedded in the TeX source. The manuscript builds from the checkout without
 the local data or simulation results.
 
 ```powershell
@@ -398,8 +616,13 @@ try {
 
 ## Regenerate the exhibits from saved results
 
-For the updated SPX smile figure, use the
-[Risk Lab workflow](#reproduce-the-risk-lab-spx-update) above.
+This section reproduces a dated comparison. For the current paper use the [direct-c workflow](#reproduce-the-current-38-surface-panel).
+
+Use the [monthly sign workflow](#compare-historical-beta-and-implied-skew)
+for the standalone comparison and the [Risk Lab workflow](#reproduce-the-risk-lab-spx-update)
+for the updated SPX smile figure. The following saved-result scripts reproduce
+the earlier exhibits. The daily index report in `make_empirical_section.py` uses
+a different sample and cannot regenerate the monthly table.
 
 The checkout provides the scripts and the material needed to compile the
 manuscript. Exhibit regeneration also needs the saved fit results and market-data
@@ -463,16 +686,14 @@ python -B "$rep/calibration_section_20261030/make_calibration_section.py"
 python -B -m "$cross.exhibits"
 python -B "$rep/physical_pricing_section_20261127/make_section.py"
 python -B -m "$cross.panel_exhibit"
-python -B "$rep/stage_manuscript.py" --sync
-python -B "$rep/stage_manuscript.py" --check
 ```
 
-The staging check reports one main file and 11 verified dependencies.
-`--sync` updates the seven embedded blocks and four PNGs from their generated
-sources. PNG bytes can vary with the plotting environment. Rebuild the
-manuscript with the LaTeX command above.
+For these earlier exhibits, `stage_manuscript.py --check` verifies marked
+blocks and figures and `--sync` writes those components.
 
 ## Check the option fits from frozen quotes
+
+This section reproduces a dated comparison. For the current paper use the [direct-c workflow](#reproduce-the-current-38-surface-panel).
 
 Run from the repository root using `$rep` and the Python environment above.
 The four Heston fits use the selected quote CSVs from the table. The commands

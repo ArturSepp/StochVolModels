@@ -26,6 +26,10 @@
 /robust_volatility_models_2026/*
 !/robust_volatility_models_2026/README.md
 !/robust_volatility_models_2026/paper/
+!/robust_volatility_models_2026/notes/
+/robust_volatility_models_2026/notes/**
+!/robust_volatility_models_2026/notes/chebyshev_stochastic_volatility.tex
+!/robust_volatility_models_2026/notes/chebyshev_stochastic_volatility.pdf
 !/robust_volatility_models_2026/replication/
 /robust_volatility_models_2026/paper/**
 !/robust_volatility_models_2026/paper/**/

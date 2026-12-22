@@ -39,7 +39,8 @@
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\one}{\mathbf{1}}
 \newcommand{\R}{\mathbb{R}}
-\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Q}{Q}
+\newcommand{\QS}{\mathbb Q^{S}}
 \newcommand{\diag}{\operatorname{diag}}
 \newcommand{\hd}[1]{{\sffamily\bfseries\color{ink}#1}}
 \newcommand{\best}[1]{{\bfseries\color{teal}#1}}
@@ -79,172 +80,170 @@ including a positive-skew Treasury bond ETF example where the affine
 expansion violates the transform bound. All scores use fixed market vegas.
 
 \section{The return transform}\label{sec:transform}
-For maturity $T$, let $F_T$ be the forward observed today and $D_T$ the discount
-factor. With deterministic carry, the normalised asset starts at one and ends at
-$S_T/F_T=e^{X_T}$. Under the pricing measure $\Q$ take $X_0=0$ and
+Following the paper, remove deterministic carry and write $X_t=\log S_t$,
+$X_0=X=\log S_0$. With integrated risk-free rate $\bar r(T)$ and integrated
+carry $\bar\mu(T)$, the underlying at expiry is $e^{\bar\mu(T)+X_T}$, the
+forward is $F_T=e^{\bar\mu(T)}S_0$ and the discount is $D_T=e^{-\bar r(T)}$.
+Under $\Q$, let $W^{(0)},W^{(1)}$ be independent Brownian motions and set
+$Z=\rho W^{(0)}+\sqrt{1-\rho^2}\,W^{(1)}$. In the volatility coordinate $y$,
 \begin{equation}\label{eq:sde}
- \mathrm{d}X_t=-\tfrac12 s(Y_t)^2\dd t+s(Y_t)\dd W_t,\qquad
- \mathrm{d}Y_t=b(Y_t)\dd t+h(Y_t)\dd Z_t,\qquad
- \mathrm{d}\langle W,Z\rangle_t=\rho\dd t .
+ \mathrm{d}X_t=-\tfrac12 g(y_t)^2\dd t+g(y_t)\dd W_t^{(0)},\qquad
+ \mathrm{d}y_t=\mu_y(y_t)\dd t+\nu_y(y_t)\dd Z_t .
 \end{equation}
-Time is in years, $s$ is an annualised loading and $V=s^2$ is instantaneous
-variance. Write $A=h^2$ and $C=\rho s h$ for the local factor variance and
-return--factor covariance rates. For time to maturity $\tau$ define
+The loading $g$ gives instantaneous variance $V=g^2$. Since the coefficients
+are independent of $X$, the log-price transform factors as
 \begin{equation}
- f(\tau,y;\phi)=\E^\Q[e^{-\phi X_\tau}\mid Y_0=y,X_0=0],
- \qquad -1\leq\operatorname{Re}\phi\leq 0 .
+ G(\tau,X,y;\Phi)=\E^\Q[e^{-\Phi X_\tau}\mid X_0=X,y_0=y]
+ =e^{-\Phi X}E(\tau,y;\Phi),\qquad -1\leq\Re\Phi\leq0 .
 \end{equation}
-Translation invariance in $x$ gives the solution from $(x,y)$ as
-$e^{-\phi x}f(\tau,y;\phi)$. Apply the backward generator
-$\tfrac12 V(\partial_{xx}-\partial_x)+C\partial_{xy}
-+b\partial_y+\tfrac12 A\partial_{yy}$ to this product and cancel the exponential.
-The resulting partial differential equation (PDE) is
+Thus $E$ transforms the log return $X_\tau-X$. Apply the backward generator
+$\tfrac12g^2(\partial_{XX}-\partial_X)+\rho g\nu_y\partial_{Xy}
++\mu_y\partial_y+\tfrac12\nu_y^2\partial_{yy}$ to the product.
+Cancelling $e^{-\Phi X}$ gives the partial differential equation (PDE)
 \begin{equation}\label{eq:pde}
- \boxed{\ \partial_\tau f=\tfrac12 A f_{yy}+(b-\phi C)f_y
-      +\tfrac12\phi(1+\phi)Vf,\qquad f(0,y;\phi)=1.\ }
+ \boxed{\ \partial_\tau E=\tfrac12\nu_y^2\partial_{yy}E+
+ (\mu_y-\Phi\rho g\nu_y)\partial_y E+
+ \tfrac12\Phi(1+\Phi)g^2E,\qquad E(0,y;\Phi)=1.\ }
 \end{equation}
-The minus sign in the mixed term follows from $\partial_x e^{-\phi x}$.
-For a true forward martingale, $f(\tau,y;0)=f(\tau,y;-1)=1$.
-With $p=-\operatorname{Re}\phi\in[0,1]$, Jensen's inequality gives
-$|f|\leq \E[e^{pX_\tau}]\leq 1$. These identities are useful diagnostics.
-The martingale conditions in Section~\ref{sec:domain} must be checked separately.
+The mixed term takes its sign from $\partial_X e^{-\Phi X}$.
+If $S_t$ is a true martingale, $E(\tau,y;0)=E(\tau,y;-1)=1$.
+For $p=-\Re\Phi\in[0,1]$, Jensen's inequality gives
+$|E|\leq\E^\Q[e^{p(X_\tau-X)}]\leq1$. Section~\ref{sec:domain} gives the martingale tests.
 
 \subsection{How to use the method}
-For a new diffusion, begin with the economic factor, choose a coordinate that
-resolves the low-volatility region and compute the four local rates in
-Table~\ref{tab:gen}. Once those rates and the boundary treatment are specified,
-the same matrix formula \eqref{eq:exp} prices the whole chain. The input must be
-a time-homogeneous Markov diffusion with one volatility factor. A rough Volterra
-driver requires a different state representation.
+Choose a coordinate that resolves low volatility and supply the four functions
+in Table~\ref{tab:gen}. With the endpoint conditions fixed, \eqref{eq:exp}
+prices the chain for any time-homogeneous Markov diffusion with one volatility
+factor. A rough Volterra driver requires a different state representation.
 
 Keep quadrature fixed during optimisation. At the solution vary both the
 state grid and the frequency grid. Table~\ref{tab:convergence} shows why
 checking individual quotes matters even when the average error looks stable.
 
 \newtopic{Seven models in one operator}\label{sec:models}
-Each specification supplies four functions $(b,A,C,V)$ to \eqref{eq:pde}.
-The coordinate $y$ can differ from the economically quoted factor. The table
-retains the native variance $v$ for Heston and centres every other coordinate
-at its initial value. In particular, $y_0=0$ except for Heston, where $y_0=v_0$.
+Each model supplies $g,\mu_y,\nu_y^2$ and $\rho g\nu_y$ in \eqref{eq:pde}.
+The state column expresses the economic factor at a node $y$.
+Heston uses $y_0=V_0$. Every other coordinate starts at $y_0=0$.
 
 \tlabel{tab:gen}{Factor coordinates and local coefficients}
 {\datafont\renewcommand{\arraystretch}{1.43}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llccc@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcccc@{}}
 \toprule
-Model & Level at node $y$ & $b$ & $A$ & $C$\\
+Specification & State & $g(y)$ & $\mu_y(y)$ & $\nu_y^2(y)$ & $\rho g\nu_y$\\
 \midrule
-Heston & $v=y$ & $\kappa(\theta_v-v)$ & $\nu^2 v$ & $\rho\nu v$\\
-Signed Gaussian & $s=s_0+y$ & $\kappa(\theta_s-s)$ & $\nu^2$ & $\rho\nu s$\\
-Exponential OU & $s=s_0e^y$ & $\kappa(m-\log s)$ & $\nu^2$ & $\rho\nu s$\\
-Linear LogSV & $s=s_0e^y$ & $\kappa(\theta_s/s-1)-\eta^2/2$ & $\eta^2$ & $\beta s$\\
-Quadratic LogSV & $s=s_0e^y$ & $B(s)-\eta^2/2$ & $\eta^2$ & $\beta s$\\
-GARCH diffusion & $v=v_0 e^y$ & $\kappa(\theta_v/v-1)-\nu^2/2$ & $\nu^2$ & $\rho\nu\sqrt v$\\
-$3/2$ & $v=v_0 e^y$ & $a-(c+\nu^2/2)v$ & $\nu^2v$ & $\rho\nu v$\\
+Heston & $V=y$ & $\sqrt V$ & $\kappa(\theta-V)$ & $\nu^2 V$ & $\rho\nu V$\\
+Signed Gaussian & $Y=Y_0+y$ & $Y$ & $\kappa(\theta-Y)$ & $\nu^2$ & $\rho\nu Y$\\
+Exponential OU & $\sigma=\sigma_0e^y$ & $\sigma$ & $\kappa(m-\log\sigma)$ & $\nu^2$ & $\rho\nu\sigma$\\
+Linear LogSV & $\sigma=\sigma_0e^y$ & $\sigma$ & $\kappa(\theta/\sigma-1)-v^2/2$ & $v^2$ & $\beta\sigma$\\
+Quadratic LogSV & $\sigma=\sigma_0e^y$ & $\sigma$ & $A/\sigma+B-C\sigma-v^2/2$ & $v^2$ & $\beta\sigma$\\
+GARCH diffusion & $V=V_0e^y$ & $\sqrt V$ & $\kappa(\theta/V-1)-\nu^2/2$ & $\nu^2$ & $\rho\nu\sqrt V$\\
+$3/2$ & $V=V_0e^y$ & $\sqrt V$ & $a-(c+\nu^2/2)V$ & $\nu^2 V$ & $\rho\nu V$\\
 \bottomrule
 \end{tabular*}}
-\tnote{For rows expressed in $v$, use $s=\sqrt v$ and $V=v$. Otherwise $V=s^2$.
-Here $B(s)=(\kappa_1+\kappa_2s)(\theta_s/s-1)$ and
-$\eta^2=\beta^2+\epsilon^2$. OU denotes Ornstein--Uhlenbeck.}
+\tnote{For LogSV, $v^2=\beta^2+\varepsilon^2$ and $\rho=\beta/v$ when $v>0$.
+The quadratic drift has $A=\kappa_1\theta$, $B=\kappa_2\theta-\kappa_1$ and $C=\kappa_2$.}
 
 \subsection{Variance models}
-In Heston \cite{heston}, $\mathrm{d}v=\kappa(\theta_v-v)\dd t+\nu\sqrt v\dd Z$.
-The GARCH diffusion keeps this drift and replaces the diffusion by $\nu v$.
+In Heston \cite{heston}, $\mathrm{d}V=\kappa(\theta-V)\dd t+\nu\sqrt V\dd Z$.
+The GARCH diffusion keeps this drift and replaces the diffusion by $\nu V$.
 The $3/2$ model \cite{carr} has
-$\mathrm{d}v=(av-cv^2)\dd t+\nu v^{3/2}\dd Z$.
-For the latter two models the log coordinate follows from
-$\mathrm{d}\log v=\mathrm{d}v/v-\mathrm{d}\langle v\rangle/(2v^2)$.
-In particular, the $3/2$ factor still has state-dependent variance on a log grid.
+$\mathrm{d}V=(aV-cV^2)\dd t+\nu V^{3/2}\dd Z$.
+For the latter two models use $\mathrm{d}\log V=\mathrm{d}V/V-\mathrm{d}\langle V\rangle/(2V^2)$.
+The $3/2$ coordinate retains state-dependent variance on a log grid.
 
 \subsection{Signed and exponential Gaussian factors}
-The signed model takes $\mathrm{d}s=\kappa(\theta_s-s)\dd t+\nu\dd Z$,
-allowing correlated shocks in an extension of the Gaussian model of Stein and Stein~\cite{stein}. The loading in
-\eqref{eq:sde} can cross zero. Replacing $s$ by $|s|$ in $C$ would change
-the skew. In exponential OU the same type of Gaussian dynamics acts on $\log s$.
-Thus $e^m$ is the stationary median of $s$ and its stationary mean is
+The signed model takes $\mathrm{d}Y=\kappa(\theta-Y)\dd t+\nu\dd Z$,
+allowing correlated shocks in an extension of Stein and Stein~\cite{stein}.
+The loading can cross zero. Replacing $Y$ by $|Y|$ in $\rho\nu Y$ would change
+the skew. In exponential Ornstein--Uhlenbeck (OU) the Gaussian dynamics act
+on $\log\sigma$. The stationary median of $\sigma$ is $e^m$ and its mean is
 $e^{m+\nu^2/(4\kappa)}$.
 
 \subsection{Lognormal volatility with two drift specifications}
-For quadratic LogSV \cite[Sec.~2]{sepp}, use independent $W$ and $W^\perp$ and write
+For quadratic LogSV \cite[Sec.~2]{sepp}, the volatility drift is
+$A+B\sigma-C\sigma^2=(\kappa_1+\kappa_2\sigma)(\theta-\sigma)$ and
 \begin{equation}\label{eq:logsv}
- \mathrm{d}s=(\kappa_1+\kappa_2 s)(\theta_s-s)\dd t
-       +s(\beta\dd W+\epsilon\dd W^\perp).
+ \mathrm{d}\sigma=(\kappa_1+\kappa_2\sigma)(\theta-\sigma)\dd t
+       +\sigma(\beta\dd W^{(0)}+\varepsilon\dd W^{(1)}).
 \end{equation}
-Dividing by $s$ and including the It\^o correction gives
-$\mathrm{d}y=[B(s)-\eta^2/2]\dd t+\beta\dd W+\epsilon\dd W^\perp$.
-Consequently $C=\beta s$, $\rho=\beta/\eta$ when $\eta>0$, and the code's
-\texttt{volvol} is the orthogonal loading $\epsilon$. Setting $\kappa_2=0$
-and $\kappa_1=\kappa$ gives linear LogSV. For the remaining five models
-\texttt{volvol} denotes $\nu$ in their respective native dynamics.
+It\^o's formula for $y=\log(\sigma/\sigma_0)$ gives
+$\mu_y=A/\sigma+B-C\sigma-v^2/2$ and $\rho g\nu_y=\beta\sigma$.
+Linear LogSV sets $\kappa_2=0$ and $\kappa_1=\kappa$. In both models the
+code's \texttt{volvol} is the orthogonal loading $\varepsilon$. In the
+other five models it denotes $\nu$ in the native dynamics.
 
 \subsection{Example of an assembled operator}
-For quadratic LogSV let $s_j=s_0 e^{y_j}$. With the derivative matrices
-$D_1,D_2$ of Section~\ref{sec:matrix}, the operator at an interior node is
+At an interior node $y_j$ put $\sigma_j=\sigma_0e^{y_j}$.
+With the matrices of Section~\ref{sec:matrix}, quadratic LogSV gives
 \[
- (M_\phi u)_j=\tfrac12\eta^2(D_2u)_j+
- [B(s_j)-\eta^2/2-\phi\beta s_j](D_1u)_j
- +\tfrac12\phi(1+\phi)s_j^2 u_j .
+ (\mathbf M_\Phi\mathbf E)_j=\tfrac12v^2(\mathbf D_2\mathbf E)_j+
+ \bigl(\mu_y(y_j)-\Phi\beta\sigma_j\bigr)(\mathbf D_1\mathbf E)_j
+ +\tfrac12\Phi(1+\Phi)\sigma_j^2 E_j .
 \]
-This expression evaluates the nonlinear drift at the nodes without expanding
-it in powers of $s-\theta_s$.
+This evaluates the nonlinear drift at each node without expanding it in
+powers of $\sigma-\theta$.
 
 \newtopic{From a differential equation to a matrix}\label{sec:matrix}
 \subsection{Interpolate the transform itself}
-Map a finite factor interval to $z\in[-1,1]$. At each complex $\phi$ approximate
-the function in \eqref{eq:pde} by a polynomial of even degree $N$,
+Map a finite factor interval to $z\in[-1,1]$. For each $\Phi$ approximate
+the solution of \eqref{eq:pde} by a polynomial of even degree $n$,
 \begin{equation}
- f_N(\tau,y(z);\phi)=\sum_{\ell=0}^N d_\ell(\tau,\phi)\,T_\ell(z),
+ E^{(n)}(\tau,y(z);\Phi)=\sum_{\ell=0}^n d_\ell(\tau,\Phi)\,T_\ell(z),
  \qquad T_\ell(\cos\alpha)=\cos(\ell\alpha).
 \end{equation}
-The implementation stores its values $u_j=f_N(\tau,y(z_j);\phi)$ at
-Chebyshev--Lobatto points $z_j=\cos(j\pi/N)$, $j=0,\ldots,N$.
-They determine precisely the same polynomial. The approximation spans the whole
-chosen interval and the equation remains linear in $f$. Section~\ref{sec:affine-link}
+Store the values $E_j$ of the interpolant at the Chebyshev--Lobatto points
+$z_j=\cos(j\pi/n)$, $j=0,\ldots,n$, in a column $\mathbf E$.
+These values determine the polynomial on the entire interval.
+The equation remains linear in $E$. Section~\ref{sec:affine-link}
 derives our local affine expansion for LogSV from the same PDE.
 Sections~\ref{sec:freq-test} and~\ref{sec:freq-six} compare the two methods on the fitted surfaces.
 
-Use barycentric weights $\omega_j=(-1)^j$, halved at $j=0,N$
+Use barycentric weights $w_j=(-1)^j$, halved at $j=0,n$
 \cite{tref,berrut}. For $z$ away from the nodes, interpolation and differentiation
 at the nodes are given by
 \begin{align}
- L_j(z)&=\frac{\omega_j/(z-z_j)}
-                  {\sum_k\omega_k/(z-z_k)},\qquad
- f_N(z)=\sum_j L_j(z)u_j, \label{eq:bary}\\
- D_{ij}&=\frac{\omega_j}{\omega_i(z_i-z_j)}\quad(i\ne j),
+ L_j(z)&=\frac{w_j/(z-z_j)}
+                  {\sum_k w_k/(z-z_k)},\qquad
+ E^{(n)}(\tau,y(z);\Phi)=\sum_j L_j(z)E_j, \label{eq:bary}\\
+ D_{ij}&=\frac{w_j}{w_i(z_i-z_j)}\quad(i\ne j),
  \qquad D_{ii}=-\sum_{j\ne i}D_{ij}. \label{eq:diff}
 \end{align}
-At a node use the corresponding unit row. The diagonal makes $D\one=0$.
+At a node use the corresponding unit row. The diagonal makes $\mathbf D\one=0$.
 For a nonlinear inverse map $z=z(y)$ the physical derivatives are
 \begin{equation}\label{eq:map}
- D_1=\diag(z')D,\qquad D_2=\diag((z')^2)D^2+\diag(z'')D .
+ \mathbf D_1=\diag(z')\mathbf D,\qquad
+ \mathbf D_2=\diag((z')^2)\mathbf D^2+\diag(z'')\mathbf D .
 \end{equation}
-For $y=Lz$ these reduce to $D/L$ and $D^2/L^2$. Section~\ref{sec:ends}
+For $y=Lz$ these reduce to $\mathbf D/L$ and $\mathbf D^2/L^2$. Section~\ref{sec:ends}
 describes the endpoint rows and any reduction to interior unknowns.
 
 \subsection{Evolve once per Fourier frequency}
-Let $[g]$ denote the diagonal matrix of sampled values of $g$. After the endpoint
-treatment, let $r$ be the interpolation row for $y_0$ and assemble
+Write $[h]$ for the diagonal matrix of sampled values of $h$.
+After treating the endpoints, let $\boldsymbol\iota_0^\top$ interpolate at the
+initial coordinate $y_0$. The system and its solution are
 \begin{align}
- M_\phi&=\underbrace{[b]D_1+\tfrac12[A]D_2}_{M_0}
-          -\phi[C]D_1+\tfrac12\phi(1+\phi)[V], \label{eq:mat}\\
- \dot u&=M_\phi u,\qquad u(0)=\one,\qquad
- f_N(T,y_0;\phi)=r\exp(TM_\phi)\one .\label{eq:exp}
+ \mathbf M_\Phi&=[\mu_y-\Phi\rho g\nu_y]\mathbf D_1+
+ \tfrac12[\nu_y^2]\mathbf D_2+\tfrac12\Phi(1+\Phi)[g^2], \label{eq:mat}\\
+ \partial_\tau\mathbf E&=\mathbf M_\Phi\mathbf E,\quad \mathbf E(0)=\one,\qquad
+ E^{(n)}(\tau,y_0;\Phi)=\boldsymbol\iota_0^\top\exp(\tau\mathbf M_\Phi)\one .\label{eq:exp}
 \end{align}
-The generator is time independent for a fixed parameter vector. If
-$M_\phi=U\Lambda U^{-1}$, solve $U b_*=\one$ once and form
+The matrix is time independent. If $\mathbf M_\Phi=\mathbf R\boldsymbol\Lambda\mathbf R^{-1}$,
+solve $\mathbf R\mathbf b=\one$ once. For each maturity $\tau_i$ compute
 \begin{equation}\label{eq:modes}
- f_N(T_i,y_0;\phi)=\sum_j (rU)_j(b_*)_j\,e^{T_i\lambda_j}.
+ E^{(n)}(\tau_i,y_0;\Phi)=\sum_j
+ (\boldsymbol\iota_0^\top\mathbf R)_j b_j\,e^{\tau_i\lambda_j}.
 \end{equation}
 Only the scalar exponentials change with maturity. Dense decomposition costs
-$O(N^3)$ per frequency, followed by $O(N)$ work per maturity. Strike dependence
+$O(n^3)$ per frequency, followed by $O(n)$ work per maturity. Strike dependence
 enters only on inversion. The matrix exponential removes time discretisation
 error for the semidiscrete system. Domain, interpolation, floating-point and
 Fourier errors remain.
 
 \subsection{A consistency check before pricing}
-Since $D_1\one=D_2\one=0$, the first derivative in time at zero is
-$M_\phi\one=\tfrac12\phi(1+\phi)V$ on the active nodes. At $\phi=-1/2+\ii u$
-the coefficient equals $-(u^2+1/4)/2$. Its sign explains why high frequencies
-decay fastest at high variance. At $\phi=0,-1$ the code returns the exact
+Since $\mathbf D_1\one=\mathbf D_2\one=0$, the first time derivative at zero is
+$\mathbf M_\Phi\one=\tfrac12\Phi(1+\Phi)[g^2]\one$ on the active nodes.
+At $\Phi=\ii u-\tfrac12$ the coefficient is $-(u^2+1/4)/2$.
+High frequencies decay fastest at high variance. At $\Phi=0,-1$ the code returns the exact
 normalisation directly, so an implementation test should also exercise
 interior frequencies.
 
@@ -254,101 +253,107 @@ rows encode the behaviour at a finite truncation. Their accuracy must be
 checked by varying the domain as well as the polynomial degree.
 
 \subsection{Heston variance near zero}
-Use a variance cap $L=\max(5v_0,5\theta_v+8\nu^2/\kappa)$ for the initial
-domain and a positive spacing parameter $\delta$. Set $d=\delta L$. The map is
+Use the variance cap $\bar V=\max(5V_0,5\theta+8\nu^2/\kappa)$ for the initial
+domain and a positive spacing parameter $r$. Set $d=r\bar V$. The map is
 \begin{equation}
- v=d\,\frac{1+z}{1-z+2\delta},\qquad
- z=\frac{2(1+\delta)v}{v+d}-1,\quad
- z'=\frac{2(1+\delta)d}{(v+d)^2},\quad z''=-\frac{2z'}{v+d}.
+ V=d\,\frac{1+z}{1-z+2r},\qquad
+ z=\frac{2(1+r)V}{V+d}-1,\quad
+ z'=\frac{2(1+r)d}{(V+d)^2},\quad z''=-\frac{2z'}{V+d}.
 \end{equation}
-This places $v=0$ at $z=-1$ and $v=L$ at $z=1$. With $u=|\operatorname{Im}\phi|$,
+This places $V=0$ at $z=-1$ and $V=\bar V$ at $z=1$. With $u=|\operatorname{Im}\Phi|$,
 the solver groups frequencies by
 \[
- H=\max\left(1,\frac{L}{4N}\min\left(\frac{u}{\nu},
+ H=\max\left(1,\frac{\bar V}{4n}\min\left(\frac{u}{\nu},
                   \frac{1+u^2}{2\kappa}\right)\right),
- \qquad \delta=\tfrac14\,2^{-\lceil\log_2 H\rceil}.
+ \qquad r=\tfrac14\,2^{-\lceil\log_2 H\rceil}.
 \]
 Higher frequencies concentrate points near zero, where the potential in
 \eqref{eq:pde} vanishes. Retain the limiting row
-$\partial_\tau f=\kappa\theta_v f_v$ at zero, including when
-$2\kappa\theta_v<\nu^2$. At the cap set $f_{vv}=0$, allowing a nonzero slope.
-Use \eqref{eq:bary} at $z(v_0)$ for $r$.
+$\partial_\tau E=\kappa\theta\,\partial_V E$ at zero, including when
+$2\kappa\theta<\nu^2$. At the cap set $\partial_{VV}E=0$, allowing a nonzero slope.
+Use \eqref{eq:bary} at $z(V_0)$ for $\boldsymbol\iota_0^\top$.
 
 \subsection{Gaussian coordinates}
 For signed Gaussian and exponential OU use a base half-width equal to the
 distance from the initial Gaussian coordinate to its mean plus
 $8\nu/\sqrt{2\kappa}$. The exponential OU calibration caps this width at 6.
 The signed model also narrows the default domain at high frequencies.
-With $U=2^{\lfloor\log_2\max(1,u)\rfloor}$ its half-width is the smaller of
-the base width and $|s_0|+8\sqrt{\nu/U}+2\kappa|\theta_s|/(\nu U)$.
+With $u_b=2^{\lfloor\log_2\max(1,u)\rfloor}$ its half-width is the smaller of
+the base width and $|Y_0|+8\sqrt{\nu/u_b}+2\kappa|\theta|/(\nu u_b)$.
 A specified multiple of the base width scales this rule proportionally.
 
-For these two coordinates impose $f_y=0$ at both remote ends. Partition the
-nodes into endpoints $E$ and interior $I$. Solve
-$u_E=-(D_1)_{EE}^{-1}(D_1)_{EI}u_I$. If $P$ reconstructs the full vector,
-use $(D_j)_{I,:}P$ for $j=1,2$ and $L(z(y_0))^\top P$ for interpolation,
-where $L(\cdot)$ denotes the vector in \eqref{eq:bary}.
+For both coordinates impose $\partial_y E=0$ at the remote ends. Partition the
+nodes into endpoints $\mathcal B$ and interior $\mathcal I$. Solve
+$\mathbf E_{\mathcal B}=-(\mathbf D_1)_{\mathcal B\mathcal B}^{-1}
+(\mathbf D_1)_{\mathcal B\mathcal I}\mathbf E_{\mathcal I}$.
+If $\mathbf P$ reconstructs the full vector, use $(\mathbf D_j)_{\mathcal I,:}\mathbf P$
+for $j=1,2$ and $\boldsymbol\iota_0^\top=\mathbf L(z(y_0))^\top\mathbf P$,
+where $\mathbf L$ collects the weights in \eqref{eq:bary}.
 
 \subsection{LogSV, GARCH and the \texorpdfstring{$3/2$}{3/2} model}
 Keep both endpoints. Approximate the transform locally by a constant plus a term
 linear in the physical level at the lower end and in its reciprocal at the
-upper end. These continuations give $f_{yy}=f_y$ at $-L$ and $f_{yy}=-f_y$
-at $L$. The corresponding rows of $D_2$ become $+D_1$ and $-D_1$.
+upper end. These continuations give $\partial_{yy}E=\partial_yE$ at $-L$ and
+$\partial_{yy}E=-\partial_yE$ at $L$. Replace the corresponding rows of
+$\mathbf D_2$ by those of $+\mathbf D_1$ and $-\mathbf D_1$.
 
 The quadratic LogSV search uses
-$L=\min(4.5,\max(2.6,1.65\eta))$. Linear LogSV uses 4 and GARCH uses 6
+$L=\min(4.5,\max(2.6,1.65v))$. Linear LogSV uses 4 and GARCH uses 6
 (5 for SPXW). For $3/2$ use 8.6 on SPXW and both TLT dates, 8.35 on GLD
 and 6 on Bitcoin. These are starting domains for this sample.
 
 \subsection{Safeguards for the matrix exponential}
-For the coefficients $a_j=(rU)_j(b_*)_j$ in \eqref{eq:modes}, require
+For the coefficients $a_j=(\boldsymbol\iota_0^\top\mathbf R)_j b_j$ in \eqref{eq:modes}, require
 $|\sum a_j-1|\leq10^{-9}$, $\sum|a_j|\leq10^5$,
-$\max\operatorname{Re}\lambda_j\leq10^{-8}$ and $|f_N|\leq1+10^{-8}$.
+$\max\operatorname{Re}\lambda_j\leq10^{-8}$ and $|E^{(n)}|\leq1+10^{-8}$.
 On failure or a linear algebra error, evaluate \eqref{eq:exp} by scaling and
 squaring. Reject nonfinite values or a persistent bound violation. With zero
 factor noise use the deterministic variance path directly,
-$f=\exp\{\tfrac12\phi(1+\phi)\int_0^T V_t\dd t\}$.
+$E=\exp\{\tfrac12\Phi(1+\Phi)\int_0^\tau g(y_t)^2\dd t\}$.
 
 \newtopic{Capped payoff and the calibration range}\label{sec:invert}
 \subsection{Price the cap once for a call and a put}
-Following Sepp and Rakhmonov~\cite[Sec.~5]{sepp}, set $X^*=\log(F_T/K)$,
-$k=K/F_T$ and $\Phi=-1/2+\ii u$. Under the money market account measure
-($p=1$), the discounted value of the capped payoff is
+As in Sepp and Rakhmonov~\cite[Sec.~5]{sepp}, put
+$X^*=\log(S_0/K)+\bar\mu(T)=\log(F_T/K)$ and $k=K/F_T$.
+With $\tau=T$ at valuation and $\Phi=\ii u-\tfrac12$, the cap is worth
 \begin{equation}\label{eq:lewis}
- \boxed{U=D_T\E^\Q[\min(S_T,K)]
-   =\frac{D_T K}{\pi}\operatorname{Re}\int_0^\infty
-    e^{-\Phi X^*}\frac{f_T(\Phi)}{u^2+1/4}\dd u.}
+ \begin{split}
+ U(\tau,X)&=e^{-\bar r(T)}\E^\Q[\min\{e^{\bar\mu(T)+X_T},K\}]\\
+ &=\frac{e^{-\bar r(T)} K}{\pi}\operatorname{Re}\int_0^\infty
+ e^{-\Phi X^*}\frac{E(\tau,y_0;\Phi)}{u^2+1/4}\dd u .
+ \end{split}
 \end{equation}
-Here $f_T(\Phi)=f(T,y_0;\Phi)$ is the return transform in
-Section~\ref{sec:transform}. Splitting the payoff integral at $X_T=-X^*$
-gives $-K e^{-\Phi X^*}/[\Phi(1+\Phi)]$ for $-1<\Re\Phi<0$.
+The payoff changes form at $X_T-X=-X^*$. Integrating the two pieces against
+$e^{\Phi x}$ in the return variable $x$ gives
+$-K e^{-\Phi X^*}/[\Phi(1+\Phi)]$ for $-1<\Re\Phi<0$.
 The half-contour gives the real denominator $u^2+1/4$~\cite{lewis}.
 
-Subtract $\min(S_T,K)$ from $S_T$ for a call and from $K$ for a put.
-When $S_T/F_T$ is the terminal value of a true martingale,
+Using $\E^\Q[e^{X_T-X}]=1$, subtract the cap from the prepaid forward for
+a call and from the discounted strike for a put,
 \begin{equation}
- U^{\rm call}=D_T F_T-U,\qquad U^{\rm put}=D_T K-U.
+ U^{\rm call}(\tau,S_0,K)=D_T F_T-U(\tau,X),\qquad
+ U^{\rm put}(\tau,S_0,K)=D_T K-U(\tau,X).
 \end{equation}
-This recovers put--call parity directly. The calibration uses one transform
-per maturity and frequency for every strike and both option types.
+One transform per maturity and frequency serves all strikes and both types.
 
 \subsection{Inverse quotes in Bitcoin}
-For the inverse cap $\min(1,K/S_T)$ the paper uses the asset measure
-($p=-1$) and $\widetilde\Phi=1/2+\ii u$. Its density relative to $\Q$ is
-$e^{X_T}$, so $\widetilde f_T(\widetilde\Phi)=f_T(\widetilde\Phi-1)$.
-Since $e^{-X^*}=k$, the same calculation in forward units gives
+The inverse cap $\min\{1,K e^{-\bar\mu(T)-X_T}\}$ is settled in the asset.
+The density of $\QS$ relative to $\Q$ is $e^{X_T-X}$. Thus
+$\widetilde E(\tau,y;\widetilde\Phi)=E(\tau,y;\widetilde\Phi-1)$
+at $\widetilde\Phi=\ii u+\tfrac12$. In asset units,
 \[
- \widetilde U=\frac{U}{D_TF_T},\qquad
- \widetilde U^{\rm call}=1-\widetilde U,\qquad
+ \widetilde U(\tau,X)=\frac{e^{\bar r(T)-\bar\mu(T)}}{S_0}U(\tau,X)
+ =\frac{U(\tau,X)}{D_TF_T},\quad
+ \widetilde U^{\rm call}=1-\widetilde U,\quad
  \widetilde U^{\rm put}=k-\widetilde U .
 \]
 Use the forward of each contract under the snapshot's quoting convention.
 
 \subsection{Select strikes before fitting}
-Compute the undiscounted Black forward delta at the quoted midpoint IV $m$.
+Compute the undiscounted Black forward delta at the midpoint IV $\sigma^{\rm mid}$.
 With $N$ the standard normal distribution function, use
 \[
- d_1=\frac{X^*}{m\sqrt T}+\tfrac12m\sqrt T,\qquad
+ d_1=\frac{X^*}{\sigma^{\rm mid}\sqrt T}+\tfrac12\sigma^{\rm mid}\sqrt T,\qquad
  \Delta_C=N(d_1),\qquad \Delta_P=N(d_1)-1 .
 \]
 Keep $|\Delta|>0.05$ and hold this set fixed across models and parameter
@@ -367,12 +372,12 @@ use the same rule. Section~\ref{sec:checks} reports the IV checks.
 
 \newtopic{What the calibration permits}\label{sec:domain}
 \subsection{A martingale test and a stationary moment test}
-With the normalised asset as density, the stopped factor drift in \eqref{eq:sde}
-becomes $b+C$. Test for loss of mass at the boundaries under this changed
-drift \cite{bernard}. For example, the quadratic LogSV drift in the original
-level gains $\beta s^2$, so the coefficient of $-s^2$ becomes
-$\kappa_2-\beta$. In the $3/2$ model, $1/v$ has transformed drift
-$c+\nu^2-\rho\nu-a/v$ and diffusion magnitude $\nu/\sqrt{v}$.
+With $S_t/S_0$ as the stopped density, the coordinate drift in \eqref{eq:sde}
+becomes $\mu_y+\rho g\nu_y$. Test for loss of mass at the boundaries under
+this drift \cite{bernard}. In the original volatility level, quadratic LogSV
+gains $\beta\sigma^2$, so the coefficient of $-\sigma^2$ becomes
+$C-\beta=\kappa_2-\beta$. In the $3/2$ model, $1/V$ has transformed drift
+$c+\nu^2-\rho\nu-a/V$ and diffusion magnitude $\nu/\sqrt V$.
 The square-root process avoids zero when $2(c+\nu^2-\rho\nu)\geq\nu^2$.
 
 Independently require $\E_\pi[V^2]<\infty$ under the stationary pricing law
@@ -392,55 +397,57 @@ Model & Forward martingale & Stationary $V^2$ & Search intervals\\
 Heston & All $\rho$ & Finite & $[-.98,.8],\ [.03,5]$\\
 Signed Gaussian & All $\rho$ & Finite & $[-.98,.8],\ [.01,5]$\\
 Exponential OU & $\rho\leq0$ & Finite & $[-.98,0],\ [.2,5]$\\
-Linear LogSV & $\beta\leq0$ & $3\eta^2<2\kappa$ & $[-3,0],\ [.2,5]$\\
+Linear LogSV & $\beta\leq0$ & $3v^2<2\kappa$ & $[-3,0],\ [.2,5]$\\
 Quadratic LogSV & $\beta\leq\kappa_2$ & Finite & $[-3,3],\ [.2,5]$\\
 GARCH diffusion & $\rho\leq0$ & $\nu^2<2\kappa$ & $[-.98,0],\ [.4,12]$\\
 $3/2$ & $\rho\nu\leq c+\nu^2/2$ & Finite & $[-.98,.8],\ [.4,12/\theta_P]$\\
 \bottomrule
 \end{tabular*}}
-\tnote{Intervals are for $(\rho,\nu)$ or, for LogSV, $(\beta,\epsilon)$.
+\tnote{Intervals are for $(\rho,\nu)$ or, for LogSV, $(\beta,\varepsilon)$.
 The table assumes the positive speeds, levels and nonzero diffusion magnitudes
 of this study, including $\kappa_1,\kappa_2>0$ for quadratic LogSV and $a,c>0$
 for $3/2$. No Heston Feller restriction is imposed.}
 
-For quadratic LogSV the invariant density has exponential decay at both ends,
+For quadratic LogSV the stationary density has exponential decay at both ends,
 \[
-\pi(s)\propto s^{2(\kappa_2\theta_s-\kappa_1)/\eta^2-2}
-\exp[-2(\kappa_1\theta_s/s+\kappa_2s)/\eta^2].
+ \pi(\sigma)\propto\sigma^{\eta-1}\exp(-q/\sigma-b\sigma),\qquad
+ q=2A/v^2,\quad b=2C/v^2,\quad\eta=2B/v^2-1 .
 \]
 For $3/2$, the inverse
 gamma shape $2+2c/\nu^2$ exceeds two. The Gaussian, lognormal and gamma
 stationary laws in the other rows supply the required moments.
 
 \subsection{Four free parameters per surface}
-Use initial and target volatility levels $(s_0,s_*)$ in
-$[.025,.8]\times[.01,1]$ plus the two shock parameters. Here $s_*=\theta_s$
-for signed Gaussian and LogSV, $e^m$ for exponential OU, $\sqrt{\theta_v}$
-for GARCH and $\sqrt{a/c}$ for $3/2$. Heston instead searches directly over
-$(v_0,\theta_v)\in[.0004,.50]\times[.0004,1]$, extending the March BTC
-$v_0$ ceiling to $.64$ in the main comparison.
+Express the initial and target levels $(\sigma_0,\sigma_*)$ in volatility
+units. Search $[.025,.8]\times[.01,1]$ plus the two shock parameters.
+Here $\sigma_0$ denotes $Y_0$ for signed Gaussian and $\sqrt{V_0}$ for variance
+models. Use $\sigma_*=\theta$ for signed Gaussian and LogSV, $e^m$ for
+exponential OU, $\sqrt\theta$ for Heston and GARCH, and $\sqrt{a/c}$ for $3/2$.
+Heston searches directly over $(V_0,\theta)\in[.0004,.50]\times[.0004,1]$,
+extending the March BTC $V_0$ ceiling to $.64$.
 
 For GARCH bound $\nu^2/(2\kappa)$ by $1-10^{-4}$. For linear LogSV bound
-$3\eta^2/(2\kappa)$ similarly and choose $\lambda\in[0,1]$ with
-$\beta=-\lambda\sqrt{\eta^2-.2^2}$ and
-$\epsilon=\sqrt{\eta^2-\beta^2}$. This keeps the iterates inside the moment
+$3v^2/(2\kappa)$ similarly and choose $\lambda\in[0,1]$ with
+$\beta=-\lambda\sqrt{v^2-.2^2}$ and
+$\varepsilon=\sqrt{v^2-\beta^2}$. This keeps the iterates inside the moment
 constraint and preserves the orthogonal loading floor.
 
-All six fitted Heston cases have $2\kappa\theta_v<\nu^2$. In this region
+All six fitted Heston cases have $2\kappa\theta<\nu^2$. In this region
 zero variance is attainable. Keeping the degenerate boundary equation in
 Section~\ref{sec:ends} avoids imposing an absorbing zero-variance state.
 
 \newtopic{Six option surfaces and historical inputs}\label{sec:surfaces}
-We fit one parameter vector to four expiries on each date. All seven models use
-the same selected contracts, forwards, discounts and bid and ask implied
-volatilities (IVs). The 420 retained quotes span four underlyings.
-TLT and Bitcoin each appear twice.
+This six-surface exercise isolates the pricing method. It shares a historical
+speed across models and allows Heston to violate the Feller condition.
+The paper's 38-surface comparison uses model-specific speeds and imposes the
+condition. Here all seven models fit the same 420 quotes across four
+underlyings, with four expiries per snapshot.
 
 \tlabel{tab:cases}{Option snapshots and inputs fixed before calibration}
 {\datafont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrrr@{}}
 \toprule
-Surface & Valuation & Days to expiry & Quotes & $\kappa_1$ & $\kappa_2$ & $\theta_P$ & $\kappa$\\
+Surface & Valuation & Days to expiry & Quotes & $\kappa_1$ & $\kappa_2$ & $\theta_P$ & $K$\\
 \midrule
 SPXW & 15 Jul 2026 & 12, 30, 65, 93 & 83 & 5.6155 & 11.1333 & 0.17934 & 7.6121 \\
 GLD & 15 Jul 2026 & 12, 30, 65, 93 & 98 & 1.5374 & 16.4638 & 0.17018 & 4.3391 \\
@@ -452,13 +459,13 @@ BTC Mar & 4 Mar 2024 & 11, 25, 53, 88 & 62 & 2.7951 & 4.6003 & 0.62458 & 5.6683 
 \end{tabular*}}
 \tnote{Maturities are rounded for display. All calculations use the original
 year fractions. The historical target $\theta_P$ is in decimal volatility units.
-Speeds are annualised, with $\kappa_2$ expressed per unit of volatility per year.}
+The annual speed $K=\kappa_1+\kappa_2\theta_P$ is local to this table. In pricing formulas $K$ denotes strike.}
 
 \subsection{Market conventions and selection}
 \textbf{US index and funds.} Option Chain Analytics (OCA) supplies ThetaData
 end-of-day chains for S\&P 500 weekly options (SPXW), SPDR Gold Shares (GLD)
 and the iShares 20+ Year Treasury Bond ETF (TLT). SPXW has European exercise.
-For the American-style funds, OCA fits $C-P=D_T(F_T-K)$ across strikes
+For the American-style funds, OCA fits $U^{\rm call}-U^{\rm put}=D_T(F_T-K)$ across strikes
 and quotes European-equivalent Black IVs. Early exercise is not modelled.
 The funds' fitted discounts exceed one here and serve only as quote
 normalisations. TLT+ is the 2 August 2024 TLT surface with positive 25-delta
@@ -487,23 +494,23 @@ before each snapshot. US histories start on 22 September 2003 for SPX, 2 January
 2009 for GLD and 22 April 2015 for TLT. Bitcoin starts on 25 March 2021.
 The historical time step is $1/252$ for US sessions and $1/365$ for Bitcoin.
 
-For quadratic LogSV fix $(\kappa_1,\kappa_2)$ and refit $\theta_s$.
-For the other six specifications use the historical local speed
-$\kappa=\kappa_1+\kappa_2\theta_P$, setting $a=\kappa$ and $c=a/s_*^2$
-for $3/2$. This matches one local slope across different state variables.
-Indeed, the negative slope of the drift in \eqref{eq:logsv} at its fitted
-target is $\kappa_1+\kappa_2\theta_s$. On TLT+ it is $0.762$ per year at the
-fitted $\theta_s=0.01$, compared with $2.934$ at the historical target.
+For quadratic LogSV fix $(\kappa_1,\kappa_2)$ and refit $\theta$.
+Set $\kappa=\kappa_1+\kappa_2\theta_P$ for the five other mean-reverting
+specifications and $a=\kappa$, $c=a/\sigma_*^2$ for $3/2$.
+This transfers the negative drift slope at the historical target.
+At the fitted target in \eqref{eq:logsv} the slope in magnitude is
+$\kappa_1+\kappa_2\theta$. On TLT+ it is $0.762$ per year at
+$\theta=0.01$, compared with $2.934$ at the historical target.
 
 \newtopic{Vega-weighted calibration and ranking}\label{sec:weights}
 \subsection{Fix the weights at market midpoints}
-For expiry $i$ and quote $j$ let $m_{ij}=(\sigma^{\rm bid}_{ij}
+For expiry $i$ and quote $j$ let $\sigma^{\rm mid}_{ij}=(\sigma^{\rm bid}_{ij}
 +\sigma^{\rm ask}_{ij})/2$ in decimal units and $k_{ij}=K_{ij}/F_{ij}$.
-Define unit-forward, undiscounted Black vega using the actual maturity $T_i$,
+Define unit-forward, undiscounted Black vega using the actual maturity $\tau_i$,
 \begin{align}
- d_{1,ij}&=\frac{-\log k_{ij}}{m_{ij}\sqrt{T_i}}+\tfrac12 m_{ij}\sqrt{T_i},
- & v_{ij}^{B}&=\sqrt{T_i}\,\frac{\exp(-d_{1,ij}^2/2)}{\sqrt{2\pi}},\\
- w_{ij}&=\frac{1}{4}\frac{v^B_{ij}}{\sum_{\ell}v^B_{i\ell}},
+ d_{1,ij}&=\frac{-\log k_{ij}}{\sigma^{\rm mid}_{ij}\sqrt{\tau_i}}+\tfrac12\sigma^{\rm mid}_{ij}\sqrt{\tau_i},
+ & \mathcal V_{ij}&=\sqrt{\tau_i}\,\frac{\exp(-d_{1,ij}^2/2)}{\sqrt{2\pi}},\\
+ w_{ij}&=\frac{1}{4}\frac{\mathcal V_{ij}}{\sum_{\ell}\mathcal V_{i\ell}},
  &\sum_j w_{ij}&=\tfrac14,\qquad\sum_{i,j}w_{ij}=1 .\label{eq:w}
 \end{align}
 Sum vegas over the retained strikes only. The common discount cancels within
@@ -512,15 +519,15 @@ A denser expiry cannot dominate the other three. Within an expiry, near-forward
 quotes usually have more influence. All models face the same fixed weights.
 
 \subsection{Optimise one score and report three}
-For parameters $\vartheta$ compute Black IVs $\widehat\sigma_{ij}(\vartheta)$
-from discounted premiums and set $e_{ij}=\widehat\sigma_{ij}-m_{ij}$.
-The least-squares residual is $r_{ij}=100\sqrt{w_{ij}}\,e_{ij}$.
-Using the square root puts vega into the squared loss exactly once.
-The objective is equivalent to minimising $A_{\rm IV}$ below.
+For parameters $\Theta$ invert model premiums to Black IVs and set
+$e_{ij}(\Theta)=\widehat\sigma_{ij}(\Theta)-\sigma^{\rm mid}_{ij}$.
+The residual $r_{ij}=100\sqrt{w_{ij}}\,e_{ij}$ weights each squared error by vega once.
+In the calibration tables $A$ denotes the absolute error score. We minimise
+$J(\Theta)=\sum_{i=1}^{4}\sum_j w_{ij}e_{ij}(\Theta)^2$ and report
 \begin{align}
- A_{\rm IV}&=100\sqrt{\sum_{i,j}w_{ij} e_{ij}^{\,2}}
+ A&=100\sqrt{J(\Theta)}
        &&\text{absolute IV RMSE in volatility points},\label{eq:abs}\\
- R_{\rm IV}&=100\sqrt{\sum_{i,j}w_{ij}(e_{ij}/m_{ij})^2}
+ R&=100\sqrt{\sum_{i,j}w_{ij}(e_{ij}/\sigma^{\rm mid}_{ij})^2}
        &&\text{relative IV RMSE in percent},\label{eq:rel}\\
  H_{\rm IV}&=100\sum_{i,j} w_{ij}\,
   \one_{\{\sigma^{\rm bid}_{ij}\leq\widehat\sigma_{ij}\leq\sigma^{\rm ask}_{ij}\}}
@@ -536,7 +543,7 @@ Rank errors in ascending order and coverage in descending order.
 {\datafont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
 \toprule
-Quote & Bid & Ask & Mid & LogSV & $v^B$ & $100w$ & $r_{ij}$\\
+Quote & Bid & Ask & Mid & LogSV & $\mathcal V_{ij}$ & $100w_{ij}$ & $r_{ij}$\\
 \midrule
 93 put & 19.076 & 19.610 & 19.343 & 17.602 & 0.018967 & 0.766 & $-0.1523$ \\
 98 put & 17.401 & 17.685 & 17.543 & \best{17.638} & 0.071379 & 2.881 & $0.0160$ \\
@@ -549,7 +556,7 @@ the spread. $F_T=98.4158$, $T=0.0327333$ and the 14 vegas sum to 0.619304.}
 The 98 put carries $0.25(0.071379/0.619304)\simeq0.02881$ of the surface
 weight. The 93 put just clears the screen at $|\Delta|=0.0510$. Its larger
 IV error contributes more to the objective despite its lower weight.
-Normalising this slice to one gives $A_{\rm IV}=0.908$, $R_{\rm IV}=4.186\%$
+Normalising this slice to one gives $A=0.908$, $R=4.186\%$
 and $H_{\rm IV}=11.53\%$.
 
 \newtopic{How the weights affect the fitted smile}\label{sec:smile}
@@ -625,8 +632,8 @@ Prices come from ThetaData via OCA. All fits use four expiries.}
 {\datafont
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
 \toprule
- & \multicolumn{3}{c}{$A_{\rm IV}$ (points)}
- & \multicolumn{3}{c}{$R_{\rm IV}$ (\%)}
+ & \multicolumn{3}{c}{$A$ (points)}
+ & \multicolumn{3}{c}{$R$ (\%)}
  & \multicolumn{3}{c}{$H_{\rm IV}$ (\%)}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
 Days & Q & H & G & Q & H & G & Q & H & G\\
@@ -656,7 +663,7 @@ for all seven models on the March Bitcoin surface.
 {\datafont\renewcommand{\arraystretch}{1.22}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrr@{}}
 \toprule
-Rank & Model & $A_{\rm IV}$ & $R_{\rm IV}$ (\%) & $H_{\rm IV}$ (\%) & Hit rank & Inside & Time (s)\\
+Rank & Model & $A$ & $R$ (\%) & $H_{\rm IV}$ (\%) & Hit rank & Inside & Time (s)\\
 \midrule
 1 & Heston & \best{0.697} & \best{2.871} & 34.32 & 2 & 141 & 36.8 \\
 2 & Signed Gaussian & 0.698 & 2.889 & \best{38.05} & 1 & 151 & 47.3 \\
@@ -703,7 +710,7 @@ on SPXW. Spreads also differ across markets. The best coverage is 12.73\%
 on SPXW and 97.20\% on March Bitcoin.
 
 \textbf{Sensitivity to a binding bound.} With Heston's original March ceiling
-$v_0\leq0.50$, initial volatility hits 70.71\%. Lifting the ceiling to 80\%
+$V_0\leq0.50$, initial volatility hits 70.71\%. Lifting the ceiling to 80\%
 yields a fitted 77.50\%. March relative RMSE drops from 4.001\% to 0.682\%
 and coverage rises from 25.00\% to 91.40\%. Under the original ceiling
 Heston would rank third by mean relative RMSE (3.425\%) and fourth by
@@ -711,8 +718,8 @@ coverage (23.26\%). The other 41 fits are unchanged.
 
 \newtopic{Numerical accuracy at the fitted parameters}\label{sec:checks}
 \subsection{Separate the pricing error from the smile residual}
-On TLT+ the quadratic LogSV fit has $(s_0,\theta_s,\beta,\epsilon)=
-(0.184371,0.010000,0.872003,2.704927)$, so $\eta=2.84201$ and
+On TLT+ the quadratic LogSV fit has $(\sigma_0,\theta,\beta,\varepsilon)=
+(0.184371,0.010000,0.872003,2.704927)$, so $v=2.84201$ and
 $\rho=0.30683$. Hold the unrounded parameters and the 352 search
 frequencies fixed. For each of the 75 retained quotes compare the IV with
 the independently discretised finite-difference transform equation.
@@ -723,7 +730,7 @@ the independently discretised finite-difference transform equation.
 \toprule
 \multicolumn{4}{c}{Fixed half-width} & \multicolumn{4}{c}{Varying half-width}\\
 \cmidrule(r){1-4}\cmidrule(l){5-8}
-$N$ & $L$ & $A_{\rm IV}$ & Max gap & $N$ & $L$ & $A_{\rm IV}$ & Max gap\\
+$n$ & $L$ & $A$ & Max gap & $n$ & $L$ & $A$ & Max gap\\
 \midrule
 24 & 4.5 & 0.661372 & $2.54\times10^{-2}$ & 80 & 2.500 & 0.660081 & $1.37\times10^{-3}$ \\
 32 & 4.5 & 0.660283 & $4.40\times10^{-3}$ & 80 & 3.500 & 0.659992 & $1.12\times10^{-5}$ \\
@@ -733,7 +740,7 @@ $N$ & $L$ & $A_{\rm IV}$ & Max gap & $N$ & $L$ & $A_{\rm IV}$ & Max gap\\
 \bottomrule
 \end{tabular*}}
 \tnote{Both the market RMSE and the largest absolute IV gap against the PDE
-are in volatility percentage points. $L$ is the half-width in $\log(s/s_0)$.}
+are in volatility percentage points. $L$ is the half-width in $y=\log(\sigma/\sigma_0)$.}
 
 At degree 24, the surface RMSE differs from the refined value by only
 0.0014 points, yet one quote differs from the PDE by 0.0254 points.
@@ -774,18 +781,18 @@ $10^{-12}$ in undiscounted forward units. These tolerances apply to the
 tested maturities and parameter values.
 
 \newtopic{Fitted parameters for the July surfaces}\label{sec:july}
-The four calibration coordinates below determine each pricing law together
-with Table~\ref{tab:cases}. The first two columns express levels in decimal
-volatility units, including the square roots of both Heston variance parameters.
-For LogSV, $(\ell,d)=(\beta,\epsilon)$. For every other model,
-$(\ell,d)=(\rho,\nu)$. The diffusion coefficients have different units across
-models. Zero denotes a value rounding to zero.
+The four fitted parameters and Table~\ref{tab:cases} determine the pricing law.
+The first two levels are in decimal volatility units (Section~\ref{sec:domain}).
+The shock columns give $(\rho,\nu)$ except for LogSV, where they give
+$(\beta,\varepsilon)$. To recover the paper's $(\rho,D)$ use $D=\nu$ for the
+other models and $D=v=\sqrt{\beta^2+\varepsilon^2}$, $\rho=\beta/v$ for LogSV.
+The target $\sigma_*$ can differ from stationary RMS volatility.
 
 \tlabel{tab:us}{Index, gold and Treasury bond options on 15 July 2026}
 {\datafont\renewcommand{\arraystretch}{1.24}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
 \toprule
-Model & $s_0$ & $s_*$ & $\ell$ & $d$ & $A_{\rm IV}$ & $R_{\rm IV}$ & $H_{\rm IV}$ & Sec.\\
+Model & $\sigma_0$ & $\sigma_*$ & $\rho$ or $\beta$ & $\nu$ or $\varepsilon$ & $A$ & $R$ & $H_{\rm IV}$ & Sec.\\
 \midrule
 \panel{SPXW \quad 15 July 2026 \quad 83 quotes}
 Heston & 0.0972 & 0.2164 & $-0.6641$ & 1.4139 & 0.553 & 4.170 & \best{12.73} & 39.4 \\
@@ -813,16 +820,16 @@ Linear LogSV & 0.0816 & 0.1291 & $-0.4625$ & 1.4923 & 0.380 & 3.970 & 31.88 & 40
 GARCH diffusion & 0.0816 & 0.1387 & $-0.3618$ & 2.7060 & 0.432 & 4.502 & 23.60 & 40.0 \\
 \bottomrule
 \end{tabular*}}
-\tnote{$A_{\rm IV}$ is in volatility points. $R_{\rm IV}$ and $H_{\rm IV}$
+\tnote{$A$ is in volatility points. $R$ and $H_{\rm IV}$
 are percentages. Bold entries win the corresponding surface and metric.
 Seconds measure warm-started optimisation, excluding reference checks.
 Use the full-precision values for repricing and constraint checks.}
 
 \subsection{Interpreting the fitted shocks}
-To compare diffusion magnitudes, compute the instantaneous standard deviation
-of $\mathrm{d}s/s$ per square root of time at the initial state. The values are
-$\nu/(2s_0)$ for Heston, $\nu/s_0$ for signed Gaussian, $\nu$ for exponential
-OU, $\eta$ for either LogSV, $\nu/2$ for GARCH and $\nu s_0/2$ for $3/2$.
+For comparison, compute the instantaneous standard deviation of
+$\mathrm{d}g/g$ per square root of time at the initial state. This gives
+$\nu/(2\sqrt{V_0})$ for Heston, $\nu/|Y_0|$ for signed Gaussian, $\nu$ for
+exponential OU, $v$ for either LogSV, $\nu/2$ for GARCH and $\nu\sqrt{V_0}/2$ for $3/2$.
 On SPXW Heston's relative loading is 7.27 and quadratic LogSV's is 3.99.
 Their instantaneous correlations are closer, $-0.664$ and $-0.642$,
 respectively. The raw LogSV value $-2.562$ is a diffusion loading.
@@ -833,16 +840,15 @@ errors with a target at its lower bound. Exponential OU and quadratic LogSV
 cover the same 41.77\% of vega there.
 
 \newtopic{Fitted parameters for TLT+ and Bitcoin}\label{sec:positive}
-TLT+ was selected by smile skew. The Bitcoin dates were selected using historical
-spot--DVOL correlation. Both are observable selection criteria, whereas the fitted
-$\ell$ measures contemporaneous exposure to a pricing shock.
-The column conventions are the same as in Table~\ref{tab:us}.
+TLT+ was selected by smile skew and the Bitcoin dates by historical
+spot--DVOL correlation. The fitted $\rho$ measures instantaneous correlation
+under $\Q$. Table~\ref{tab:us} gives the column conventions.
 
 \tlabel{tab:positive}{Positive-skew Treasury bond options and two Bitcoin snapshots}
 {\datafont\renewcommand{\arraystretch}{1.24}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
 \toprule
-Model & $s_0$ & $s_*$ & $\ell$ & $d$ & $A_{\rm IV}$ & $R_{\rm IV}$ & $H_{\rm IV}$ & Sec.\\
+Model & $\sigma_0$ & $\sigma_*$ & $\rho$ or $\beta$ & $\nu$ or $\varepsilon$ & $A$ & $R$ & $H_{\rm IV}$ & Sec.\\
 \midrule
 \panel{TLT+ \quad 2 August 2024 \quad 75 quotes}
 Heston & 0.1890 & 0.0773 & 0.2995 & 0.9635 & 0.727 & 3.851 & 10.32 & 46.4 \\
@@ -870,9 +876,9 @@ Linear LogSV & 0.7583 & 0.5752 & 0.0000 & 1.3674 & 1.999 & 2.682 & 28.00 & 13.0 
 GARCH diffusion & 0.7629 & 0.6854 & 0.0000 & 3.3668 & 1.942 & 2.607 & 26.53 & 7.7 \\
 \bottomrule
 \end{tabular*}}
-\tnote{For LogSV, $\ell=\beta$ and $d=\epsilon$. Otherwise $\ell=\rho$ and $d=\nu$.
-$A_{\rm IV}$ is in volatility points and the next two scores are percentages.
-March Heston uses $v_0\leq0.64$. Fitted parameters are rounded.}
+\tnote{The two shock columns give $(\beta,\varepsilon)$ for LogSV and $(\rho,\nu)$ otherwise.
+$A$ is in volatility points and the next two scores are percentages.
+March Heston uses $V_0\leq0.64$. Fitted parameters are rounded.}
 
 \subsection{When a restriction binds}
 The signed Gaussian, Heston, $3/2$ and quadratic LogSV fits all have positive
@@ -951,7 +957,8 @@ The report saves quote selection, fitted IVs, surface scores and rankings
 as CSV files alongside the fits. The diagnostic files
 \texttt{convergence.csv}, \texttt{frequencies.csv} and \texttt{summary.csv}
 give the TLT+ grid check, 318 transform observations and six summaries.
-The note compiles without the archives.
+The note is self-contained. From the paper's \texttt{notes/} directory run
+\texttt{pdflatex chebyshev\_stochastic\_volatility.tex} twice.
 
 \newtopic{How the affine expansion relates to collocation}\label{sec:affine-link}
 Both methods use the same LogSV dynamics and Fourier pricing formula.
@@ -959,69 +966,72 @@ Our affine expansion approximates the log-transform locally in volatility.
 Chebyshev collocation approximates the transform across a volatility interval.
 
 \subsection{From the linear PDE to the coefficient equations}
-Use the volatility level $s$ in \eqref{eq:logsv} and write
-$F(\tau,s;\phi)=f(\tau,\log(s/s_0);\phi)$. In this coordinate the covariance
-rate of returns and volatility is $\beta s^2$. With $\eta^2=\beta^2+\epsilon^2$,
-equation~\eqref{eq:pde} becomes
+In the volatility level $\sigma$ write
+$\mathcal E(\tau,\sigma;\Phi)=E(\tau,\log(\sigma/\sigma_0);\Phi)$.
+The return--volatility covariance rate is now $\beta\sigma^2$. Thus
+\eqref{eq:pde} with \eqref{eq:logsv} becomes
 \begin{align*}
- \partial_\tau F&=\mathcal L_\phi F
- =\tfrac12\eta^2s^2 F_{ss}+m_\phi(s)F_s+q_\phi s^2 F,\qquad F(0,s;\phi)=1,\\
- m_\phi(s)&=(\kappa_1+\kappa_2s)(\theta_s-s)-\phi\beta s^2,\qquad
- q_\phi=\tfrac12\phi(1+\phi).
+ \partial_\tau\mathcal E&=\mathcal L_\Phi\mathcal E
+ =\tfrac12 v^2\sigma^2\partial_{\sigma\sigma}\mathcal E+
+ m_\Phi(\sigma)\partial_\sigma\mathcal E+q_\Phi\sigma^2\mathcal E,\quad \mathcal E(0,\sigma;\Phi)=1,\\
+ m_\Phi(\sigma)&=A+B\sigma-(C+\Phi\beta)\sigma^2,\qquad
+ q_\Phi=\tfrac12\Phi(1+\Phi).
 \end{align*}
-Locally where $F$ is nonzero, take $g=\log F$ on the branch starting at zero.
-Since $F_{ss}/F=g_{ss}+g_s^2$, the same equation reads
+Where $\mathcal E$ is nonzero, let $\psi=\log\mathcal E$ on the branch starting at zero.
+Using $\partial_{\sigma\sigma}\mathcal E/\mathcal E=\psi_{\sigma\sigma}+\psi_\sigma^2$ gives
 \begin{equation}\label{eq:log-transform}
- \partial_\tau g=\mathcal R_\phi[g]
- =\tfrac12\eta^2s^2(g_{ss}+g_s^2)+m_\phi(s)g_s+q_\phi s^2,\qquad g(0,s;\phi)=0 .
+ \partial_\tau\psi=\mathcal R_\Phi[\psi]
+ =\tfrac12 v^2\sigma^2(\psi_{\sigma\sigma}+\psi_\sigma^2)
+ +m_\Phi(\sigma)\psi_\sigma+q_\Phi\sigma^2,\qquad \psi(0,\sigma;\Phi)=0 .
 \end{equation}
 
-Set $x=s-\theta_s$ and let $P_4$ retain powers $x^0$ through $x^4$.
-For the return transform under $\Q$, the second-order affine expansion
-of Sepp and Rakhmonov~\cite[Sec.~4, Eqs.~(4.24)--(4.25)]{sepp} takes the form
+Here $Y=\sigma-\theta$ is the centred LogSV volatility. Let $P_4$ retain
+powers $Y^0$ through $Y^4$. The second-order affine expansion of
+Sepp and Rakhmonov~\cite[Sec.~4, Eqs.~(4.24)--(4.25)]{sepp} uses
 \begin{equation}\label{eq:logsv-quartic}
- g_4=\sum_{j=0}^4 a_j(\tau,\phi)x^j,\qquad
- \dot a_j=[x^j]\mathcal R_\phi[g_4],\qquad a_j(0)=0,\qquad j=0,\ldots,4 .
+ \psi_4=\sum_{j=0}^4 a_j(\tau,\Phi)Y^j,\qquad
+ \dot a_j=[Y^j]\mathcal R_\Phi[\psi_4],\qquad a_j(0)=0,\quad j=0,\ldots,4 .
 \end{equation}
-Here $[x^j]$ extracts the coefficient after setting $s=\theta_s+x$.
-The approximation $g_4$ is affine in $(x,x^2,x^3,x^4)$, and $g_s^2$ makes its
-coefficient equations quadratic. First order stops at $x^2$. Second order
-keeps $x^4$ and gives $F^{[2]}(T,s_0;\phi)=\exp g_4(T,s_0;\phi)$.
+Here $[Y^j]$ extracts a coefficient after setting $\sigma=\theta+Y$.
+The approximation $\psi_4$ is affine in $(Y,Y^2,Y^3,Y^4)$ while $\psi_\sigma^2$
+makes the coefficient equations quadratic. First order gives
+$E^{[1]}=\exp\psi_2$ by truncating at degree two before solving.
+Second order gives $E^{[2]}=\exp\psi_4$.
 
 \subsection{What the truncation discards}
 In Heston the log-transform is exactly affine in variance
 (Section~\ref{sec:analytic}). In LogSV a quartic generates powers through
-$x^8$. The precise residual of the approximation is
+$Y^8$. The resulting residual is
 \begin{equation}\label{eq:logsv-defect}
- (\partial_\tau-\mathcal L_\phi)e^{g_4}
- =-e^{g_4}(I-P_4)\mathcal R_\phi[g_4],\qquad
- [x^8]\mathcal R_\phi[g_4]=8\eta^2 a_4^2 .
+ (\partial_\tau-\mathcal L_\Phi)e^{\psi_4}
+ =-e^{\psi_4}(I-P_4)\mathcal R_\Phi[\psi_4],\qquad
+ [Y^8]\mathcal R_\Phi[\psi_4]=8v^2a_4^2 .
 \end{equation}
-The omitted coefficients also affect lower orders. For example, a term
-$a_5x^5$ would contribute $10\eta^2\theta_s^2a_5$ to $\dot a_3$ through
-$g_{ss}$. Solving the five equations more accurately cannot restore that term.
+The omitted coefficients also affect lower orders. For example, $a_5Y^5$
+would contribute $10v^2\theta^2a_5$ to $\dot a_3$ through
+$\psi_{\sigma\sigma}$. Solving the five equations more accurately cannot restore that term.
 
-Collocation keeps the linear equation for $f$ in $y=\log(s/s_0)$.
-It gives $r\exp(TM_\phi)\one$ in \eqref{eq:exp}, with $N+1$ values
-across $[-L,L]$. Changing $N$ and $L$ tests the spatial approximation.
+Collocation keeps the linear equation for $E$ in $y=\log(\sigma/\sigma_0)$.
+It gives $\boldsymbol\iota_0^\top\exp(\tau\mathbf M_\Phi)\one$ in \eqref{eq:exp},
+with $n+1$ values across $[-L,L]$. Varying $n$ and $L$ tests the spatial approximation.
 Both methods then use the same pricing identity~\eqref{eq:lewis}.
 
 \subsection{A test before Fourier inversion}
-For $\phi=-1/2+\ii u$, $q_\phi=-(u^2+1/4)/2$. At fixed $u$ as $\tau\to0$, \eqref{eq:log-transform} gives
+For $\Phi=\ii u-\tfrac12$, $q_\Phi=-(u^2+1/4)/2$. At fixed $u$ as $\tau\to0$, \eqref{eq:log-transform} gives
 \[
- g_s=2q_\phi s\tau+O(\tau^2),\qquad
- \tfrac12\eta^2s^2 g_s^2
- =\tfrac12\eta^2 (u^2+1/4)^2s^4\tau^2+O(\tau^3).
+ \psi_\sigma=2q_\Phi\sigma\tau+O(\tau^2),\qquad
+ \tfrac12 v^2\sigma^2\psi_\sigma^2
+ =\tfrac12 v^2(u^2+1/4)^2\sigma^4\tau^2+O(\tau^3).
 \]
-Initial damping grows as $u^2$. This positive contribution to $\partial_\tau g$
+Initial damping grows as $u^2$. This positive contribution to $\partial_\tau\psi$
 grows as $u^4$ at the displayed order, so the short-time argument gives no
-uniform control in $u$. For a normalised martingale,
+uniform control in $u$. For a true martingale,
 \begin{equation}\label{eq:halfbound}
- |F(T,s_0;-\tfrac12+\ii u)|\leq \E^\Q[e^{X_T/2}]
- \leq \sqrt{\E^\Q[e^{X_T}]}=1 .
+ |E(\tau,y_0;\ii u-\tfrac12)|\leq \E^\Q[e^{(X_\tau-X)/2}]
+ \leq \sqrt{\E^\Q[e^{X_\tau-X}]}=1 .
 \end{equation}
-Since $|F^{[2]}|=\exp(\operatorname{Re}g_4)$, reject the approximation if
-$\operatorname{Re}g_4$ exceeds zero beyond numerical tolerance. Passing this
+Since $|E^{[2]}|=\exp(\operatorname{Re}\psi_4)$, reject the approximation if
+$\operatorname{Re}\psi_4$ exceeds zero beyond numerical tolerance. Passing this
 test alone cannot establish accuracy.
 
 \newtopic{Where the expansion fails on TLT+}\label{sec:freq-test}
@@ -1030,7 +1040,7 @@ Take the 2 August 2024 TLT surface and its 14 August expiry
 Table~\ref{tab:positive} for both methods. The fit uses \eqref{eq:w}
 with historical $\kappa_1$ and $\kappa_2$ fixed. The rounded parameters are
 \[
- (s_0,\theta_s,\kappa_1,\kappa_2,\beta,\epsilon)
+ (\sigma_0,\theta,\kappa_1,\kappa_2,\beta,\varepsilon)
  =(0.184371,\,0.010000,\,0.608639,\,15.353681,\,0.872003,\,2.704927).
 \]
 The expansion is centred at $1\%$ volatility and evaluated at $18.44\%$.
@@ -1092,7 +1102,7 @@ We keep the unrounded parameters fixed across all frequencies and strikes.
 \end{tikzpicture}\par}
 \refstepcounter{figure}\label{fig:freq-test}
 \tnote{\hd{Figure \thefigure\quad TLT+ at 12 days.}
-Solving $\operatorname{Re}g_4=0$ between $u=72$ and $74$ gives $u\simeq72.24$.
+Solving $\operatorname{Re}\psi_4=0$ between $u=72$ and $74$ gives $u\simeq72.24$.
 At $u=40$ the expansion satisfies the bound, yet the two moduli already differ by 0.079.}
 
 \tlabel{tab:freq-test}{Moduli on the pricing contour at selected frequencies}
@@ -1110,21 +1120,21 @@ $u$ & Chebyshev & Affine expansion & $u$ & Chebyshev & Affine expansion\\
 
 \subsection{Which terms reverse the damping?}
 At $u=80$ the real contributions to \eqref{eq:logsv-quartic}, evaluated at
-$x_0=s_0-\theta_s$, give
+$Y_0=\sigma_0-\theta$, give
 \[
- \operatorname{Re}g_4
+ \operatorname{Re}\psi_4
  \simeq \underbrace{-0.01191-0.40874-3.44525}_{j=0,1,2}
   +\underbrace{1.24951+3.34555}_{j=3,4}
- \simeq 0.72915,\qquad |F^{[2]}|\simeq2.073 .
+ \simeq 0.72915,\qquad |E^{[2]}|\simeq2.073 .
 \]
 The cubic and quartic terms outweigh the damping. At $u=100$ the modulus
-$|F^{[2]}|/(u^2+1/4)$ is $0.00748$. The bound in \eqref{eq:halfbound}
+$|E^{[2]}|/(u^2+1/4)$ is $0.00748$. The bound in \eqref{eq:halfbound}
 limits the corresponding exact ratio to $10^{-4}$.
 
 \subsection{Numerical checks and calibration}
 Across $u=0,2,\ldots,100$ plus 1 and 5, DOP853 and BDF agree on expansion
 moduli within $1.41\times10^{-9}$ in relative terms (relative tolerance
-$10^{-11}$, absolute $10^{-13}$). Changing $(N,L)$ from $(100,4.725)$ to
+$10^{-11}$, absolute $10^{-13}$). Changing $(n,L)$ from $(100,4.725)$ to
 $(128,5.535)$ changes Chebyshev moduli by at most $1.85\times10^{-11}$.
 The maximum complex transform gap against the PDE is $4.58\times10^{-10}$.
 
@@ -1154,7 +1164,7 @@ BTC Nov & 9 & $2.15\times10^{-4}$ & $4.24\times10^{-4}$ & 0.00356 & 34 & 0 & $3.
 BTC Mar & 11 & $<10^{-11}$ & $<10^{-11}$ & $3.90\times10^{-6}$ & 20 & 0 & $9.85\times10^{-10}$ \\
 \bottomrule
 \end{tabular*}}
-\tnote{$C_u$ and $A_u$ are the Chebyshev and expansion moduli at $\phi=-1/2+\ii u$.
+\tnote{$C_u=|E^{(n)}|$ and $A_u=|E^{[2]}|$ are the two moduli at $\Phi=\ii u-\tfrac12$.
 We report $\max_u|C_u-A_u|$, its location and the count of $A_u>1$ over
 $u=0,2,\ldots,100$ plus 1 and 5. PDE gap is the maximum absolute difference
 between the complex Chebyshev and extrapolated PDE transforms.}
@@ -1203,32 +1213,31 @@ against an independent pricer at every expiry.
 
 \newtopic{Analytical cross-checks}\label{sec:analytic}
 Three models provide alternative transforms at the same fitted parameters.
-These checks avoid the collocation matrix entirely. Put $Q_\phi=\phi(1+\phi)$.
-For Heston substitute $f=\exp(A_0+Bv)$ in \eqref{eq:pde}. Matching powers of
-$v$ gives
+These checks avoid the collocation matrix. Put $q_\Phi=\tfrac12\Phi(1+\Phi)$.
+For Heston substitute $E=\exp(a_0+a_1V)$ in \eqref{eq:pde}. Matching powers of $V$ gives
 \[
- \dot A_0=\kappa\theta_v B,\qquad
- \dot B=\tfrac12\nu^2B^2-(\kappa+\phi\rho\nu)B+\tfrac12 Q_\phi.
+ \dot a_0=\kappa\theta a_1,\qquad
+ \dot a_1=\tfrac12\nu^2a_1^2-(\kappa+\Phi\rho\nu)a_1+q_\Phi.
 \]
-For signed Gaussian volatility, take $f=\exp(A_0+Bs+Gs^2)$,
-$\alpha=\kappa\theta_s$ and $d=-\kappa-\phi\rho\nu$. The equations are
+For signed Gaussian volatility, take $E=\exp(a_0+a_1Y+a_2Y^2)$ with $Y=Y_0+y$,
+$\alpha=\kappa\theta$ and $d=-\kappa-\Phi\rho\nu$. The equations are
 \begin{align*}
- \dot G&=2\nu^2G^2+2dG+\tfrac12Q_\phi,\qquad
- \dot B=2\alpha G+(d+2\nu^2G)B,\\
- \dot A_0&=\alpha B+\nu^2(G+B^2/2).
+ \dot a_2&=2\nu^2a_2^2+2da_2+q_\Phi,\qquad
+ \dot a_1=2\alpha a_2+(d+2\nu^2a_2)a_1,\\
+ \dot a_0&=\alpha a_1+\nu^2(a_2+a_1^2/2).
 \end{align*}
-All coefficients start at zero. The Gaussian reference uses the closed
-solutions for $G,B$ and 64-point Gauss--Legendre integration for $A_0$.
+All coefficients start at zero. The Gaussian reference uses closed solutions
+for $a_2,a_1$ and 64-point Gauss--Legendre integration for $a_0$.
 
-For $3/2$, changing to $x=1/v$ makes the transformed drift $b_*-ax$ with
-$b_*=c+\nu^2+\phi\rho\nu$ and the potential $Q_\phi/(2x)$.
-Writing $f=x^\lambda g$ removes the inverse-state potential if
-$\nu^2\lambda(\lambda-1)/2+b_*\lambda+Q_\phi/2=0$.
-Choose the root continuous from $\lambda=0$ at $\phi=0$. With
-$d_*=2(b_*/\nu^2+\lambda)$ and $z=2a/[\nu^2v_0(e^{aT}-1)]$,
+For $3/2$, changing to $x=1/V$ gives the transformed drift $b_*-ax$ with
+$b_*=c+\nu^2+\Phi\rho\nu$ and the potential $q_\Phi/x$.
+Writing $E=x^\lambda h$ removes the inverse-state potential if
+$\nu^2\lambda(\lambda-1)/2+b_*\lambda+q_\Phi=0$.
+Choose the root continuous from $\lambda=0$ at $\Phi=0$. With
+$d_*=2(b_*/\nu^2+\lambda)$ and $z=2a/[\nu^2V_0(e^{a\tau}-1)]$,
 the reciprocal Cox--Ingersoll--Ross (CIR) representation gives
 \[
- f_T=z^\lambda\frac{\Gamma(d_*-\lambda)}{\Gamma(d_*)}
+ E(\tau,y_0;\Phi)=z^\lambda\frac{\Gamma(d_*-\lambda)}{\Gamma(d_*)}
              e^{-z}\,{}_1F_1(d_*-\lambda;d_*;z).
 \]
 Here \({}_1F_1\) is the confluent hypergeometric function. These formulae
