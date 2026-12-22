@@ -118,7 +118,7 @@ def measure() -> dict[str, Any]:
                 "value": len(set(commit_months)),
                 "how": "distinct commit YYYY-MM values through measured_at_commit",
                 "live": False,
-                # The manuscript quotes the immutable v2.1.0 baseline for this count.
+                # The manuscript quotes this count; test_joss_evidence.py reads it.
                 "paper_phrase": None,
             },
             "first_commit_date": {

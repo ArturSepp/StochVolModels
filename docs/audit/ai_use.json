@@ -13,6 +13,14 @@
     "scope": "Software, tests, documentation and manuscript preparation, including finite-difference and local stochastic volatility routines based on the author's C++ implementation.",
     "verification": "The manuscript records the author's methodological and architectural decisions, review of assisted outputs, numerical checks by independent methods and CI."
   },
+  "manuscript_revision": {
+    "date": "2026-12-22",
+    "tool": "OpenAI Codex (GPT-6.3 Astra) and Anthropic Claude (Fable 5.2)",
+    "scope": "Codex: full-text literature search, verification of references, drafting and editing manuscript text and bibliography, and checking the supporting evidence. Claude: review of the submission on 2026-12-21 and of the revision on 2026-12-22 against the repository and the JOSS criteria, reference checks, and manuscript and bibliography edits approved by the author.",
+    "model_labels": "The Codex label and Claude's December role were confirmed by the author on 2026-12-22. Fable 5.2 is the model of the 2026-12-22 Claude session. The model of the 2026-12-21 Claude review session is not recorded here.",
+    "status": "pending_author_review",
+    "prior_disclosure": "The earlier approval and paper_disclosure above refer to the prior submission, not this revision."
+  },
   "principle": "Human authors made the scientific and architectural decisions, reviewed assisted output, and remain responsible for accuracy, citations, licensing, and submission communication.",
   "entries": [
     {
