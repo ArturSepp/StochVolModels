@@ -169,7 +169,7 @@ All cases take seconds. The recorded parameters are those of `MODEL_PARAMS_TABLE
 ## References
 
 - Sepp, A. and Rakhmonov, P. (2026). [*What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and a Common Pricing Method*](https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf).
-  Working paper. [Earlier SSRN version](https://doi.org/10.2139/ssrn.4647027).
+  Revised 22 December 2026. Submitted to *Frontiers of Mathematical Finance*. [Earlier SSRN version](https://doi.org/10.2139/ssrn.4647027).
 - Sepp, A. and Rakhmonov, P. (2023). Log-normal stochastic volatility model with quadratic drift.
   *International Journal of Theoretical and Applied Finance* 26(8), 2450003.
   [DOI 10.1142/S0219024924500031](https://doi.org/10.1142/S0219024924500031).
