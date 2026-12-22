@@ -22,12 +22,13 @@ bibliography: paper.bib
 # Summary
 
 Option prices are quoted as implied volatilities, which are inferred with the Black-Scholes
-formula and vary with strike and maturity. A dynamic volatility model reproduces these
-volatilities with a few parameters, and it is then used to value and hedge over-the-counter
-contracts, such as structured products. Research on dynamic volatility models requires three
-routines for each model: the valuation of vanilla options, the calibration of the parameters to
-quoted options, and the Monte Carlo simulation of the calibrated dynamics. The `stochvolmodels`
-package implements these routines behind common interfaces.
+formula and vary with strike and maturity. The derivatives industry calibrates dynamic volatility
+models to these volatilities and then values and hedges over-the-counter contracts, such as
+structured products. Research in industry and academia has produced many such models: local,
+stochastic, jump-diffusion and rough volatility, and their combinations. Each model requires the
+same three routines: the valuation of vanilla options, the calibration to quoted options, and the
+Monte Carlo simulation of the calibrated dynamics. The `stochvolmodels` package implements these
+routines behind common interfaces, so that a user compares models on the same quotes.
 
 The stable core covers the Karasinski-Sepp log-normal stochastic volatility model
 [@karasinski2012beta] with quadratic drift [@sepp2023logsv] and the Heston model [@heston1993]
@@ -154,26 +155,26 @@ the whole package.
 
 # Research impact statement
 
-@mueller2024hedging used `stochvolmodels` to price 19 vanilla options at each step of a
-Heston simulation in a deep hedging study of a cliquet option. @brongers2026
+@mueller2024hedging used `stochvolmodels` to price 19 vanilla options at each Heston simulation
+step in a deep hedging study of a cliquet option. @brongers2026
 followed the reference implementation's Fourier pricing method when extending the factor
 Heath-Jarrow-Morton model to correct swap-rate loadings.
-The SWE-Quant benchmark for coding agents drew 14 tasks from this repository,
-including one on discretising local variance for option pricing [@li2026swequant].
+The SWE-Quant benchmark drew 14 coding tasks from this repository, including local variance
+discretisation [@li2026swequant].
 
-The quadratic-drift model paper identifies the repository as its implementation for
-valuation and calibration [@sepp2023logsv]. The package also supports published work on
-factor Heath-Jarrow-Morton dynamics [@sepp2025factorhjm], cryptocurrency inverse options
-[@lucic2024inverse], impermanent loss hedging [@lipton2025il] and barrier options
-[@lipton2022barrier]. The Hawkes pricer supports option valuation in @liu2025jumps,
-accepted by the *SIAM Journal on Financial Mathematics*. Further applications include
-robust volatility models [@sepp2023robust] and rough log-normal volatility [@sepp2026rough].
+The quadratic-drift paper identifies this repository as its pricing and calibration
+implementation [@sepp2023logsv]. Published applications include factor Heath-Jarrow-Morton
+dynamics [@sepp2025factorhjm], cryptocurrency inverse options [@lucic2024inverse],
+impermanent loss hedging [@lipton2025il] and barrier options [@lipton2022barrier].
+The Hawkes pricer values options in @liu2025jumps, accepted by the
+*SIAM Journal on Financial Mathematics*. The package supports a study of robust volatility models [@sepp2023robust]
+submitted to the *Frontiers of Mathematical Finance* and a manuscript on the rough log-normal
+model [@sepp2026rough] submitted to *Quantitative Finance*.
 
-Development has been public since August 2022, with commits in 28 calendar months to
-release 2.20.0. About three quarters fall after June 2026, when we extended the tests and
-continuous integration and added the provisional modules. We merged pull requests from external
-contributors, including one that reproduced and fixed a NumPy incompatibility. The offline
-quickstart and synthetic calibration example use generated inputs.
+Development has been public since August 2022, with commits in 28 calendar months through
+release 2.20.0. About three quarters came after June 2026 as we expanded testing, continuous
+integration and provisional modules. One merged external contribution reproduced and fixed a
+NumPy incompatibility. The offline quickstart and synthetic calibration example use generated inputs.
 
 # AI usage disclosure
 
