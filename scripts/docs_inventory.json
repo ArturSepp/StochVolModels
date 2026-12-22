@@ -15,6 +15,10 @@
       "status": "review",
       "example": "examples/getting_started/quickstart.py"
     },
+    "docs/models_and_methods.md": {
+      "form": "utility",
+      "status": "review"
+    },
     "docs/option_chains_and_conventions.md": {
       "form": "utility",
       "status": "review",

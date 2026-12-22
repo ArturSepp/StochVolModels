@@ -306,6 +306,7 @@ the LaTeX source. The paper directories are described in
 | Experimental | Deep module imports | `stochvolmodels.pricers.rough_logsv` and `stochvolmodels.pricers.factor_hjm` | Research surfaces that may evolve between minor releases |
 
 The [API reference](api.md) groups the stable and advanced names by the page that explains them.
+Use [Models and methods](models_and_methods.md) to check the tier of a specific pricer or fitter.
 
 ## Glossary
 

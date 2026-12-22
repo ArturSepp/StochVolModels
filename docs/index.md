@@ -23,9 +23,27 @@ chains. It is the reference implementation of the log-normal stochastic volatili
 quadratic drift, with the Heston model as benchmark. Its core depends on no sibling package other
 than [vanilla-option-pricers](https://github.com/ArturSepp/VanillaOptionPricers).
 
+## Start here
+
+| Task | Where to start |
+|---|---|
+| Models and methods | [Compare pricers, calibration methods and stability tiers](models_and_methods.md) |
+| Price and calibrate on your option chain | [Five-minute quickstart](getting_started.md#run-the-authoritative-quickstart) · [Calibration](calibration.md) |
+| Papers and replication | [Paper ledger and replication commands](reproducing_the_papers.md) · [Citation](#citation) |
+
+Install the core package with `python -m pip install stochvolmodels`. The
+[first example](getting_started.md) runs offline. The [notation and conventions](option_chains_and_conventions.md)
+guide covers units, option types, pricing measures, option-chain inputs, Monte Carlo
+seeds and stability tiers.
+
+Find figures and their data sources in the [analytics gallery](analytics_gallery.md).
+See [Examples and recipes](examples.md) for runnable scripts and their data requirements.
+
+### Pricing with finite differences
+
 The provisional `stochvolmodels.pde_solvers` module provides `PDE1DSolver` and `PDE2DADISolver`
-for evolving option values backward or densities forward. The 2.21.0.dev11 source checkout
-also supports partial integro-differential equations (PIDEs) with exponential jumps.
+for evolving option values backward or densities forward. Both solvers support
+partial integro-differential equations (PIDEs) with exponential jumps from 2.21.0.
 The two-name example computes the probability that both names stay above their default
 barriers under shared and individual jumps. [Two-name survival example](pde_solvers.md#two-name-survival-with-continuous-barriers) ·
 [Exponential-jump API](api.md#compound-poisson-exponential-jumps)
@@ -35,17 +53,6 @@ To price a chain of European calls and puts under the money-market measure, use 
 [LogSV PDE pricing](software_design.md#logsv-vanilla-pde-valuation) ·
 [Local volatility and LSV](local_volatility_and_lsv.md) ·
 [API reference](api.md#finite-difference-pde-solvers)
-
-## Start here
-
-1. [Install stochvolmodels and price a first option](getting_started.md). The core installation
-   command is `python -m pip install stochvolmodels`, and the first example runs offline.
-2. Keep the [notation and conventions](option_chains_and_conventions.md) at hand: the paper
-   symbols mapped to code, units, option types, the MMA and inverse measures, the option-chain
-   layout, Monte Carlo seeds and the stability tiers are defined there once for every page.
-3. Browse the [analytics gallery](analytics_gallery.md) for every figure with its question, data
-   and producer, or the [examples and recipes](examples.md) for every runnable script, its data
-   requirements and the page it supports.
 
 ## The model in one picture
 
@@ -111,9 +118,9 @@ parameters to the implied volatilities of a market chain.
 - [The moment generating function and its affine expansion](affine_expansion.md): the valuation
   PDE, the first- and second-order coefficient systems, the properties they keep exactly, and
   densities against Monte Carlo.
-- [Path-centred expansion of the LogSV transform](path_expansion.md): the coefficient system
-  for a centre on the zero-noise volatility path and a higher degree, its exact limits, and its
-  accuracy against collocation for small and large volatility noise.
+- [Path-centred expansion of the LogSV transform](path_expansion.md) (from 2.21.0)
+  describes a higher-degree expansion around the zero-noise volatility path, its exact limits
+  and its accuracy against collocation for small and large volatility noise.
 - [Fourier pricing of European options](european_option_pricing.md): the capped-payoff formula,
   the integration grid and its accuracy against Black-Scholes, implied volatilities, and the
   Black-Scholes and Bachelier analytics.
@@ -137,8 +144,8 @@ parameters to the implied volatilities of a market chain.
 
 ## Calibration
 
-- [One-factor stochastic volatility pricing and calibration](one_factor_sv.md) compares
-  seven models on one call and recovers Heston and LogSV parameters from synthetic smiles.
+- [One-factor stochastic volatility pricing and calibration](one_factor_sv.md) (from 2.21.0)
+  compares seven models on one call and recovers Heston and LogSV parameters from synthetic smiles.
 - [Calibration to implied volatilities](calibration.md): the vega-weighted objective, free
   parameters, martingale constraints and engines, with objective profiles and a refit on the
   Bitcoin chain.
@@ -219,6 +226,13 @@ repository, under
 Further working papers that use the package are listed in
 [research papers and replication](reproducing_the_papers.md).
 
+### Citation
+
+Cite the [software version](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff)
+you used and the papers behind your calculations. The
+[README citation section](https://github.com/ArturSepp/StochVolModels#citation)
+provides BibTeX entries for the software and papers.
+
 ## Project resources
 
 - [PyPI package](https://pypi.org/project/stochvolmodels/) and
@@ -226,7 +240,7 @@ Further working papers that use the package are listed in
 - [Issue tracker](https://github.com/ArturSepp/StochVolModels/issues) and
   [contributing and support](contributing.md).
 - [Changelog](https://github.com/ArturSepp/StochVolModels/blob/main/CHANGELOG.md) and
-  [JOSS paper draft](https://github.com/ArturSepp/StochVolModels/blob/main/paper.md).
+  [JOSS paper draft](https://github.com/ArturSepp/StochVolModels/blob/joss-2.20.0/paper.md).
 - [License](https://github.com/ArturSepp/StochVolModels/blob/main/LICENSE.txt): MIT.
 
 <!-- The sidebar mirrors the grouped links above. Keep each document in one toctree. -->
@@ -240,6 +254,7 @@ Installation and first result <getting_started>
 option_chains_and_conventions
 analytics_gallery
 examples
+models_and_methods
 ```
 
 ```{toctree}

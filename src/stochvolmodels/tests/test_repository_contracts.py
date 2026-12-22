@@ -241,6 +241,38 @@ def test_readme_first_result_matches_asserted_quickstart_values(
 
 
 @pytest.mark.repository_only
+@pytest.mark.skipif(REPOSITORY_ROOT is None, reason="README and docs are absent from the wheel")
+def test_readme_models_and_methods_table_matches_docs() -> None:
+    """Keep the overview in sync with the single table on the models and methods page."""
+    assert REPOSITORY_ROOT is not None
+    readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
+    docs = (REPOSITORY_ROOT / "docs" / "models_and_methods.md").read_text(encoding="utf-8")
+    begin = "<!-- models-and-methods:begin -->"
+    end = "<!-- models-and-methods:end -->"
+    assert readme.count(begin) == readme.count(end) == 1
+    block, marker, _ = readme.partition(begin)[2].partition(end)
+    assert marker, "The end marker must follow the start marker"
+
+    def rows(markdown: str) -> list[list[str]]:
+        """Compare cell contents and order independently of padding and column alignment."""
+        result = []
+        for line in markdown.splitlines():
+            if not line.startswith("|"):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if all(re.fullmatch(r":?-+:?", cell) for cell in cells):
+                continue
+            assert len(cells) == 10, line
+            result.append(cells)
+        assert len(result) > 1, "Expected a header and at least one model"
+        return result
+
+    # Only sibling documentation pages need a different path from the repository root.
+    expected = re.sub(r"\]\((?=[\w-]+\.md(?:#[\w-]+)?\))", "](docs/", docs)
+    assert rows(block) == rows(expected)
+
+
+@pytest.mark.repository_only
 @pytest.mark.skipif(REPOSITORY_ROOT is None, reason="coverage checker is absent from the wheel")
 def test_coverage_scope_checker_fails_closed(tmp_path: Path) -> None:
     """The stable-scope checker accepts its floor and rejects a regression."""

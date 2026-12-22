@@ -948,6 +948,7 @@ is imported on first access. `__all__` holds the stable names; advanced and comp
 importable from the root outside `__all__`; provisional and experimental surfaces are reached by
 direct module imports. The tiers are defined in
 [notation and conventions](option_chains_and_conventions.md#stability-tiers).
+See [Models and methods](models_and_methods.md) for the tier and version of each entry point.
 
 Contract tests fix the surface: `__all__` equals the recorded stable list, every stable name has a
 docstring and appears in the API reference, the re-exports of `vanilla-option-pricers` are the same
@@ -971,6 +972,7 @@ guards.
 These tested surfaces have no dedicated public paper mapping. Some now have implementation
 guides; that documentation does not imply a published research validation or a stable API.
 The [API reference](api.md#provisional-and-experimental-surfaces) lists their entry points.
+Find runnable examples for these families in [Models and methods](models_and_methods.md).
 
 | Surface | Tier | Modules | Entry points |
 |---|---|---|---|

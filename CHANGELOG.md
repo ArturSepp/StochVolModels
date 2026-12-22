@@ -4,6 +4,18 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-22
+
+The provisional `OneFactorSVPricer` prices and calibrates seven stochastic volatility
+models on the same option chain. The release also adds explicit calibration mids,
+exponential jumps in the PDE solvers and pricers for barrier reverse convertibles,
+accumulators, decumulators and memory autocalls.
+
+- Added a [models and methods map](docs/models_and_methods.md) with pricing and
+  calibration entry points, stability tiers, examples and paper references.
+- Changed the README and documentation home page to put the offline pricing
+  quickstart before the full LogSV calibration and link to the submitted JOSS paper.
+
 - Require Docutils 0.23.1 or later to address CVE-2026-144963 and CVE-2026-144966.
   Documentation builds use Python 3.13. Runtime Python support is unchanged.
 

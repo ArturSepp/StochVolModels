@@ -32,6 +32,12 @@ integrated variance. [Fit LogSV and simulate paths](#fit-logsv-and-simulate-path
 [LogSV quickstart in Colab](https://colab.research.google.com/github/ArturSepp/StochVolModels/blob/main/examples/getting_started/quickstart_colab.ipynb) ·
 [Submitted JOSS paper (2.20.0)](https://github.com/ArturSepp/StochVolModels/blob/joss-2.20.0/paper.md)
 
+| Task | Where to start |
+|---|---|
+| Models and methods | [Compare pricers, calibration methods and stability tiers](https://stochvolmodels.readthedocs.io/en/latest/models_and_methods.html) |
+| Price and calibrate on your option chain | [Five-minute quickstart](https://stochvolmodels.readthedocs.io/en/latest/getting_started.html#run-the-authoritative-quickstart) · [Calibration](https://stochvolmodels.readthedocs.io/en/latest/calibration.html) |
+| Papers and replication | [Paper ledger and replication commands](https://stochvolmodels.readthedocs.io/en/latest/reproducing_the_papers.html) · [Citation](https://stochvolmodels.readthedocs.io/en/latest/#citation) |
+
 ---
 
 ## Why stochvolmodels
@@ -43,7 +49,54 @@ Fourier pricer approximates the model's transform by an affine expansion. Monte 
 simulation gives an independent way to value a payoff under the same dynamics. Heston
 is available as a benchmark on the same quotes. [LogSV dynamics and pricing](docs/logsv_model.md)
 
-### Fit LogSV and simulate paths
+## Five-minute quickstart
+
+Price a three-month at-the-money call with a forward and strike of 1. The installed
+package runs this example offline without credentials, local YAML, `qis` or OptionChainAnalytics.
+
+```python
+import stochvolmodels as svm
+
+params = svm.LogSvParams(
+    sigma0=1.0,
+    theta=1.0,
+    kappa1=5.0,
+    kappa2=5.0,
+    beta=0.2,
+    volvol=2.0,
+)
+price, implied_vol = svm.LogSVPricer().price_vanilla(
+    params=params,
+    ttm=0.25,
+    forward=1.0,
+    strike=1.0,
+    optiontype="C",
+)
+print(f"price={price:.6f}, implied_vol={implied_vol:.6f}")
+```
+
+Numba compiles the numerical kernels on the first call. The [2.20.0 reference run](docs/getting_started.md#run-the-authoritative-quickstart)
+gives the following price and annualised implied volatility.
+
+```text
+price=0.197698, implied_vol=1.001478
+```
+
+The fuller [repository quickstart](examples/getting_started/quickstart.py) prices a two-maturity
+synthetic chain and prints two five-strike slices with deterministic reference values including
+`vanilla_price=0.197698` and `six_month_atm_price=0.275623`. To run the full example, clone
+the repository and run the following command from its root.
+
+```console
+python examples/getting_started/quickstart.py
+```
+
+The pinned `2.6.0` release reports `vanilla_price=0.197331`,
+`vanilla_ivol=0.999577`, `six_month_atm_price=0.275202` and
+`six_month_atm_ivol=0.995757`. Use its version-matched tagged quickstart, as described
+in the [installation guide](docs/getting_started.md), when reproducing that release.
+
+## Fit LogSV and simulate paths
 
 The bundled Bitcoin chain has 49 quotes across four expiries. This example fits initial
 volatility, long-run volatility, volatility beta and residual volatility of volatility.
@@ -72,9 +125,9 @@ sigma = paths.states["sigma"]
 integrated_variance = paths.states["quadratic_variance"]
 ```
 
-To adapt the fit, replace `chain` with your own `OptionChain`. Supply times to expiry in years,
-forwards, discount factors, strikes, call/put codes and annualised decimal IVs. You can
-provide explicit mids or both bid and ask IVs. The full Bitcoin fit takes several minutes.
+To fit your own `OptionChain`, supply times to expiry in years, forwards, discount factors,
+strikes, call/put codes and bid and ask implied volatilities as annualised decimals.
+You can supply explicit mids in `mid_ivs` from 2.21.0. The full Bitcoin fit takes several minutes.
 [Option-chain inputs](docs/option_chains_and_conventions.md#calibration-to-explicit-mid-ivs) ·
 [Calibration settings and bounds](docs/calibration.md)
 
@@ -83,7 +136,7 @@ If you already have a parameter estimate, pass your own `LogSvParams` directly t
 `LogSvModel`. This provisional path interface takes classical LogSV parameters with a unit
 volatility backbone. Each array above has one row per path and one column per observation,
 including time zero. Here the asset is a zero-drift level starting at one, and `sigma`
-is annualised volatility. [Runnable example](examples/getting_started/calibrate_and_simulate_logsv.py) ·
+is annualised volatility. [Runnable example (from 2.21.0)](examples/getting_started/calibrate_and_simulate_logsv.py) ·
 [Path simulation source](src/stochvolmodels/models/logsv/model.py)
 
 ## Installation
@@ -111,7 +164,7 @@ Core dependencies:
 - `matplotlib >= 3.8.0`
 - `seaborn >= 0.13.0`
 
-Version 2.21.0.dev18 requires Python 3.11.5 or newer. Versions 2.6.0 through 2.18.7 required
+The package requires Python 3.11.5 or newer. Versions 2.6.0 through 2.18.7 required
 Python 3.11 or newer. Python 3.12 is the development and primary CI interpreter.
 Published version 2.5.0 retains its original Python 3.10 requirement.
 
@@ -141,19 +194,20 @@ distributions; PyYAML is loaded only when it exists.
 ## Table of contents
 
 1. [Why stochvolmodels](#why-stochvolmodels)
-2. [Installation](#installation)
-3. [Statement of need](#statement-of-need)
-4. [Overview](#overview)
-5. [Five-minute quickstart](#five-minute-quickstart)
-6. [Examples](#examples)
-7. [Testing](#testing)
-8. [Changelog](#changelog)
-9. [Feedback & contributing](#feedback-contributing)
-10. [Acknowledgments](#acknowledgments)
-11. [Citation](#citation)
-12. [Ecosystem](#ecosystem)
-13. [License](#license)
-14. [Disclaimer](#disclaimer)
+2. [Five-minute quickstart](#five-minute-quickstart)
+3. [Fit LogSV and simulate paths](#fit-logsv-and-simulate-paths)
+4. [Installation](#installation)
+5. [Statement of need](#statement-of-need)
+6. [Overview](#overview)
+7. [Examples](#examples)
+8. [Testing](#testing)
+9. [Changelog](#changelog)
+10. [Feedback & contributing](#feedback-contributing)
+11. [Acknowledgments](#acknowledgments)
+12. [Citation](#citation)
+13. [Ecosystem](#ecosystem)
+14. [License](#license)
+15. [Disclaimer](#disclaimer)
 
 ## Statement of need
 
@@ -193,84 +247,41 @@ The [replication index](docs/reproducing_the_papers.md) records the data each st
 
 ## Overview
 
-```
-StochVolModels/
-├── src/
-│   └── stochvolmodels/
-│       ├── data/                 # option-chain containers and sample data
-│       ├── estimation/           # historical volatility and forecasting
-│       ├── fitters/              # smile fitting, surface checks and calibration inputs
-│       ├── models/               # native parameters, dynamics and model capabilities
-│       ├── pde_solvers/          # forward and backward finite-difference solvers
-│       ├── pricers/              # analytic, transform and Monte Carlo pricing
-│       ├── products/             # contract terms and path-dependent cash flows
-│       ├── valuation.py          # cash-flow discounting and density integration
-│       ├── utils/                # quadrature, payoff, plotting, and rate helpers
-│       └── tests/                # shipped pytest suite and regression data
-├── examples/                     # repository-only runnable workflows
-│   ├── getting_started/
-│   ├── docs/
-│   ├── pricers/
-│   ├── fitters/
-│   ├── models/
-│   ├── estimation/
-│   └── data/
-├── papers/                       # paper replications and labelled development code
-├── docs/                         # documentation sources and figures
-└── README.md
-```
+### Models and methods
 
-The [package guide](src/stochvolmodels/README.md) traces market inputs through models,
-numerical methods, payoffs and tests. The [seven-model comparison](papers/robust_volatility_models_2026/README.md#seven-supported-models)
-shows how to price the same synthetic option with Chebyshev and Monte Carlo
-before using any external data.
+Choose a model, then follow a method name to its implementation guide. A dash means
+no entry is listed. The [full map](docs/models_and_methods.md) explains the stability
+tiers, numerical methods and examples. The **Since** column marks features added
+from 2.21.0. The first pricing column includes direct quadrature.
 
-### Implement a model or pricer
-
-- For a new vanilla engine, subclass [`ModelPricer`](src/stochvolmodels/pricers/model_pricer.py)
-  and implement `price_chain`. Return one vector of discounted prices per expiry,
-  in strike order. The base class supplies single-option pricing, slice pricing
-  and implied-volatility inversion. Implement simulation and calibration only
-  for the capabilities the model supports. Start with the
-  [constant-volatility example](examples/pricers/run_add_model.py).
-- For a new diffusion in the shared one-factor engine, follow the
-  [model registration checklist](src/stochvolmodels/models/README.md#add-a-one-factor-family).
-  Import `ModelParams` from `stochvolmodels.models.base`. Keep dynamics in the model
-  family and numerical method selection in the pricer.
-- For an established reference, see `LogSVPricer` and `HestonPricer`. Check
-  [software design](docs/software_design.md) for API stability and
-  [contributing](CONTRIBUTING.md) for the test and review workflow.
-
-### Numerical methods
-
-The provisional `PDE1DSolver` and `PDE2DADISolver` evolve values backward or densities
-forward. In the 2.21.0.dev18 source checkout, pass a compound-Poisson process as
-`jump=` to solve a partial integro-differential equation (PIDE) with exponential jumps.
-The two-name example uses shared and name-specific
-arrivals to price first-default protection. [Solver guide](docs/pde_solvers.md) ·
-[Two-name survival](docs/pde_solvers.md#two-name-survival-with-continuous-barriers) ·
-[Exponential-jump API](docs/api.md#compound-poisson-exponential-jumps)
-
-For European calls and puts under the money-market measure, use the opt-in
-`LogSvPdePricer`. [LogSV PDE pricing](docs/software_design.md#logsv-vanilla-pde-valuation)
-
-For coupled Monte Carlo paths under Heston, Gaussian volatility, ExpOU,
-linear and quadratic LogSV, GARCH diffusion and 3/2, use the provisional
-[`OneFactorPathModel`](src/stochvolmodels/models/README.md). It streams
-antithetic pairs and refines the time grid with common draws.
-[`OneFactorSVPricer`](src/stochvolmodels/pricers/one_factor_sv.py) exposes
-`simulate_terminal_values` and `simulate_vol_paths` for all seven models.
-For discounted European prices and antithetic standard errors, see
-[one-factor Monte Carlo](src/stochvolmodels/pricers/README.md#one-factor-monte-carlo)
-and `model_mc_price_chain`.
-
-### Methods
-
-| Model | Dynamics | Implementation | Article · example |
-|---|---|---|---|
-| Karasinski-Sepp log-normal SV with quadratic drift | $dS_t = r(t) S_t dt + \sigma_t S_t dW^{(0)}_t$, $d\sigma_t = (\kappa_1 + \kappa_2 \sigma_t)(\theta - \sigma_t) dt + \beta \sigma_t dW^{(0)}_t + \varepsilon \sigma_t dW^{(1)}_t$, $dI_t = \sigma^2_t dt$, with uncorrelated $W^{(0)}, W^{(1)}$, volatility beta $\beta \in \mathbb{R}$, volatility of residual volatility $\varepsilon > 0$ and $\vartheta^2 = \beta^2 + \varepsilon^2$ | `LogSVPricer`, `LogSvParams` in `src/stochvolmodels/pricers/logsv_pricer.py` | [LogSV model](docs/logsv_model.md) · [`examples/docs/logsv_model.py`](examples/docs/logsv_model.py) |
-| Heston SV | $dS_t = r(t) S_t dt + \sqrt{V_t} S_t dW^{(S)}_t$, $dV_t = \kappa(\theta - V_t) dt + \vartheta \sqrt{V_t} dW^{(V)}_t$, with correlation $\rho$ between $W^{(S)}$ and $W^{(V)}$ | `HestonPricer`, `HestonParams` in `src/stochvolmodels/pricers/heston_pricer.py` | [Heston model](docs/heston_model.md) · [`examples/docs/heston_model.py`](examples/docs/heston_model.py) |
-| Approximate LogSV smile fitter | three-parameter smile illustration for one slice; not a substitute for calibrating the full term-structure model | `fit_logsv_ivols`, `calc_logsv_ivols` in `stochvolmodels.fitters` | [LogSV smile fitter](docs/logsv_smile_fitter.md) · [`run_logsv_smile_fitter.py`](examples/fitters/run_logsv_smile_fitter.py) |
+<!-- models-and-methods:begin -->
+| Model | Transform or analytic pricing | Monte Carlo | PDE | Calibration | Stability tier | Since | Article | Runnable example | Paper |
+|---|---|---|---|---|---|---|---|---|---|
+| Karasinski–Sepp LogSV (quadratic drift) | [`LogSVPricer`](docs/logsv_model.md#implementation-in-stochvolmodels) | [`model_mc_price_chain`](docs/logsv_model.md#implementation-in-stochvolmodels) | [`LogSvPdePricer`](docs/software_design.md#logsv-vanilla-pde-valuation) | [`calibrate_model_params_to_chain`](docs/calibration.md#implementation-in-stochvolmodels) | Stable, provisional PDE | 2.20.0 or earlier | [LogSV](docs/logsv_model.md) | [Vanillas](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/logsv_model.py) | [IJTAF 2023](docs/logsv_model.md#references) |
+| Heston | [`HestonPricer`](docs/heston_model.md#implementation-in-stochvolmodels) | [`model_mc_price_chain`](docs/heston_model.md#calibration-and-simulation) | — | [`calibrate_model_params_to_chain`](docs/heston_model.md#calibration-and-simulation) | Stable | 2.20.0 or earlier | [Heston](docs/heston_model.md) | [Smile](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/heston_model.py) | [Heston 1993](docs/heston_model.md#references) |
+| One-factor SV (linear LogSV, Gaussian volatility, ExpOU, GARCH diffusion and 3/2) | [`OneFactorSVPricer`](docs/software_design.md#one-factor-transform-pricing) | [`model_mc_price_chain`](docs/one_factor_sv.md#compare-the-three-month-at-the-money-call) | — | [`fit_chain`](docs/software_design.md#one-factor-calibration) | Provisional | 2.21.0 | [One-factor SV](docs/one_factor_sv.md) | [Seven models](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/one_factor_sv.py) | [2026 manuscript](docs/app_robust_volatility_models.md#references) |
+| Approximate LogSV smile | [`calc_logsv_ivols`](docs/logsv_smile_fitter.md#implementation-in-stochvolmodels) | — | — | [`fit_logsv_ivols`](docs/logsv_smile_fitter.md#implementation-in-stochvolmodels) | Provisional | 2.20.0 or earlier | [Smile fitter](docs/logsv_smile_fitter.md) | [One slice](https://github.com/ArturSepp/StochVolModels/blob/main/examples/fitters/run_logsv_smile_fitter.py) | — |
+| Hawkes jump-diffusion | [`HawkesJDPricer`](docs/hawkes_jump_diffusion.md#implementation-in-stochvolmodels) | [`model_mc_price_chain`](docs/hawkes_jump_diffusion.md#simulation-and-calibration) | — | [`calibrate_model_params_to_chain`](docs/hawkes_jump_diffusion.md#simulation-and-calibration) | Advanced | 2.20.0 or earlier | [Clustered jumps](docs/hawkes_jump_diffusion.md) | [Jump risk](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/hawkes_jump_diffusion.py) | [2025 preprint](docs/hawkes_jump_diffusion.md#references) |
+| Regime-switching LogSV | [`RegimeSwitchLogSVPricer`](docs/api.md#provisional-and-experimental-surfaces) | [`model_mc_price_chain`](docs/api.md#provisional-and-experimental-surfaces) | — | — | Provisional | 2.20.0 or earlier | [Regimes](docs/software_design.md#models-without-an-article) | [Conditional calls](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pricers/run_regime_switch_logsv_pricer.py) | — |
+| Rough LogSV (PDE at H = 1/2) | — | [`RoughLogSVPricer.model_mc_price_chain`](docs/rough_logsv.md#pricing-interface) | [`price_chain_result`](docs/rough_logsv.md#pricing-interface) | — | Experimental | 2.20.0 or earlier | [Rough LogSV](docs/rough_logsv.md) | [Constant volatility](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pricers/run_rough_logsv_pricer.py) | [2026 preprint](docs/rough_logsv.md#references) |
+| TGARCH | — | [`TgarchModel.simulate_paths`](docs/software_design.md#models-without-an-article) | — | — | Provisional | 2.20.0 or earlier | [Recursion](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/models/tgarch/README.md) | [Path tests](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/tests/test_tgarch_paths.py) | — |
+| Gaussian-mixture terminal law | [`GmmPricer`](docs/terminal_distribution_models.md#implementation-in-stochvolmodels) | — | — | [`calibrate_model_params_to_chain`](docs/terminal_distribution_models.md#calibration) | Stable | 2.20.0 or earlier | [Mixture](docs/terminal_distribution_models.md#mixture-of-normal-log-returns) | [Smiles](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/terminal_distribution_models.py) | [Mixture literature](docs/terminal_distribution_models.md#references) |
+| Student-t terminal law | [`TdistPricer`](docs/terminal_distribution_models.md#implementation-in-stochvolmodels) | — | — | [`calibrate_model_params_to_chain`](docs/terminal_distribution_models.md#calibration) | Stable | 2.20.0 or earlier | [Simple returns](docs/terminal_distribution_models.md#student-t-simple-return) | [Smiles](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/terminal_distribution_models.py) | [Student-t literature](docs/terminal_distribution_models.md#references) |
+| Inverse-gamma normal terminal law | [`InverseGammaNormalPricer`](docs/api.md#provisional-and-experimental-surfaces) | — | — | — | Provisional | 2.20.0 or earlier | [Terminal law](docs/software_design.md#models-without-an-article) | [One expiry](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pricers/run_inverse_gamma_pricer.py) | — |
+| Factor HJM rates | [`logsv_chain_de_pricer`](docs/api.md#stochastic-volatility-for-factor-hjm-rates) | [`calc_mc_vols`](docs/api.md#stochastic-volatility-for-factor-hjm-rates) | — | — | Experimental | 2.20.0 or earlier | [Factor HJM](docs/factor_hjm_stochastic_volatility.md) | [Rates](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/factor_hjm_stochastic_volatility.py) | [RDR 2025](docs/factor_hjm_stochastic_volatility.md#references) |
+| Black–Scholes–Merton | [`compute_bsm_vanilla_price`](docs/api.md#black-scholes-merton-analytics) | — | — | — | Stable | 2.20.0 or earlier | [Vanilla prices](docs/european_option_pricing.md#implementation-in-stochvolmodels) | [Black price](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/european_option_pricing.py) | — |
+| Bachelier | [`compute_normal_price`](docs/api.md#absolute-normal-bachelier-analytics) | — | — | — | Stable | 2.20.0 or earlier | [Normal prices](docs/european_option_pricing.md#implementation-in-stochvolmodels) | [Normal price](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/european_option_pricing.py) | — |
+| Deterministic local volatility | — | — | [`LocalVolPdePricer`](docs/software_design.md#deterministic-local-volatility) | [`DupireRecoverer`](docs/software_design.md#continuous-dupire-inversion) | Provisional | 2.20.0 or earlier | [Local volatility](docs/local_volatility_and_lsv.md) | [Dupire](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/local_volatility_and_lsv.py) | — |
+| Local stochastic volatility (LSV) | — | [`LSVMonteCarloPricer`](docs/software_design.md#lsv-monte-carlo) | [`LogSvPdePricer`](docs/software_design.md#jump-aware-lsv-pde-pricing) | [`LSVMarketPipeline`](docs/software_design.md#lsv-market-calibration) | Provisional | 2.20.0 or earlier | [Leverage](docs/local_volatility_and_lsv.md) | [Fit and reprice](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/local_volatility_and_lsv.py) | — |
+| Finite-difference PDE solvers | — | — | [`PDE1DSolver`](docs/api.md#finite-difference-pde-solvers) · [`PDE2DADISolver`](docs/api.md#finite-difference-pde-solvers) | — | Provisional | 2.20.0 or earlier | [Solvers](docs/pde_solvers.md) | [Grid refinement](https://github.com/ArturSepp/StochVolModels/blob/main/examples/docs/pde_solvers.py) | — |
+| Compound-Poisson exponential jumps | — | — | [`ExponentialJumpProcess`](docs/api.md#compound-poisson-exponential-jumps) | — | Provisional | 2.21.0 | [Two-name survival](docs/pde_solvers.md#two-name-survival-with-continuous-barriers) | [First default](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pde_solvers/run_two_name_survival.py) | — |
+| Density and path valuation | [`DensityPricer`](docs/api.md#density-states-and-valuation) | [`value_paths`](docs/software_design.md#analytic-and-monte-carlo-paths) | — | — | Provisional | 2.20.0 or earlier | [Payoffs](docs/api.md#provisional-and-experimental-surfaces) | [Density](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pricers/run_density_pricer.py) · [Path tests](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/tests/test_path_valuation.py) | — |
+| Correlated local volatility basket | — | [`CorrelatedLocalVolModel`](docs/software_design.md#single-payment-otc-valuation) | — | [`fit_sparse_local_vol`](docs/software_design.md#single-payment-otc-valuation) · [`fit_sparse_local_vol_surface`](docs/api.md#structured-product-quote-targets-and-model-sensitivities) | Provisional | 2.21.0 | [Basket](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/models/basket/README.md) | [Marginals](https://github.com/ArturSepp/StochVolModels/blob/main/examples/brc_local_vol.py) | — |
+| Barrier reverse convertibles | — | [`quote_brc_coupon`](docs/software_design.md#single-payment-otc-valuation) · [`value_brc`](docs/api.md#barrier-reverse-convertibles) | — | — | Provisional | 2.21.0 | [Barrier notes](docs/software_design.md#single-payment-otc-valuation) | [Coupon and mark](https://github.com/ArturSepp/StochVolModels/blob/main/examples/brc_local_vol.py) | — |
+| Accumulators and decumulators | — | — | [`quote_accumulator_strike`](docs/api.md#accumulators-and-decumulators) · [`value_accumulator`](docs/api.md#accumulators-and-decumulators) | — | Provisional | 2.21.0 | [Fixings](docs/software_design.md#scheduled-accumulators-and-decumulators) | [Strike and mark](https://github.com/ArturSepp/StochVolModels/blob/main/examples/accumulator_local_vol.py) | — |
+| Memory autocalls | [`price_autocall`](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/pricers/README.md#autocall-quadrature) | — | — | — | Provisional | 2.21.0 | [Quadrature](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/pricers/README.md#autocall-quadrature) | [Pricing tests](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/tests/test_autocall.py) | — |
+| Historical volatility estimation and forecasting | — | — | — | [`fit_volatility_forecaster`](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/estimation/forecasting/README.md#forecast-without-looking-ahead) | Provisional | 2.20.0 or earlier | [OHLC estimators](docs/api.md#ohlc-volatility-estimation) · [Forecasts](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/estimation/forecasting/README.md) | [Price bars](https://github.com/ArturSepp/StochVolModels/blob/main/examples/estimation/run_ohlc.py) · [Walk forward](https://github.com/ArturSepp/StochVolModels/blob/main/examples/estimation/run_volatility_forecast.py) | — |
+<!-- models-and-methods:end -->
 
 ### Analytics at a glance
 
@@ -293,62 +304,26 @@ A **model** specifies parameters and the supported dynamics, transform or termin
 
 The package root lists its stable names in `stochvolmodels.__all__`. Model capabilities, path valuation and PDE interfaces are provisional direct imports. Rough LogSV and factor HJM are experimental. The [stability guide](docs/software_design.md#stability-tiers-and-exports) describes historical aliases and each tier's import contract.
 
-## Five-minute quickstart
+The [package guide](src/stochvolmodels/README.md) traces market inputs through models,
+numerical methods, payoffs and tests. The [seven-model comparison](papers/robust_volatility_models_2026/README.md#seven-supported-models)
+uses the one-factor pricer available from 2.21.0 to price the same synthetic option
+with Chebyshev and Monte Carlo methods.
 
-To fit a five-strike six-month smile for each underlying and price a worst-of barrier
-reverse convertible, run the [offline BRC example](examples/brc_local_vol.py). The
-[OTC pricing guide](docs/software_design.md#single-payment-otc-valuation) describes its market inputs,
-monitoring conventions, coupon units and batch interface.
+### Implement a model or pricer
 
-To quote a zero-premium accumulator or decumulator on the same type of marginal
-and mark its accrued cash after knock-out, run the [accumulator example](examples/accumulator_local_vol.py).
-
-This first result runs from the installed package and needs no credentials, local YAML, `qis`,
-OptionChainAnalytics, or data download:
-
-```python
-import stochvolmodels as svm
-
-params = svm.LogSvParams(
-    sigma0=1.0,
-    theta=1.0,
-    kappa1=5.0,
-    kappa2=5.0,
-    beta=0.2,
-    volvol=2.0,
-)
-price, implied_vol = svm.LogSVPricer().price_vanilla(
-    params=params,
-    ttm=0.25,
-    forward=1.0,
-    strike=1.0,
-    optiontype="C",
-)
-print(f"price={price:.6f}, implied_vol={implied_vol:.6f}")
-```
-
-Expected output in `2.6.1` (with the corrected coefficients), after the
-initial Numba compilation:
-
-```text
-price=0.197698, implied_vol=1.001478
-```
-
-The fuller [repository quickstart](examples/getting_started/quickstart.py) prices a two-maturity
-synthetic chain and prints two five-strike slices with deterministic reference values including
-`vanilla_price=0.197698` and `six_month_atm_price=0.275623`. Repository examples are not
-included in the wheel, so clone the repository before running them:
-
-```console
-python examples/getting_started/quickstart.py
-```
-
-The pinned `2.6.0` release retains the earlier results: `vanilla_price=0.197331`,
-`vanilla_ivol=0.999577`, `six_month_atm_price=0.275202` and
-`six_month_atm_ivol=0.995757`. Use its version-matched tagged quickstart, as described
-in the [installation guide](docs/getting_started.md), when reproducing that release.
-
-The first call normally takes seconds because Numba compiles the numerical kernels.
+- For a new vanilla engine, subclass [`ModelPricer`](src/stochvolmodels/pricers/model_pricer.py)
+  and implement `price_chain`. Return one vector of discounted prices per expiry,
+  in strike order. The base class supplies single-option pricing, slice pricing
+  and implied-volatility inversion. Implement simulation and calibration only
+  for the capabilities the model supports. Start with the
+  [constant-volatility example](examples/pricers/run_add_model.py).
+- For a new diffusion in the shared one-factor engine, follow the
+  [model registration checklist](src/stochvolmodels/models/README.md#add-a-one-factor-family).
+  Import `ModelParams` from `stochvolmodels.models.base`. Keep dynamics in the model
+  family and numerical method selection in the pricer.
+- For an established reference, see `LogSVPricer` and `HestonPricer`. Check
+  [software design](docs/software_design.md) for API stability and
+  [contributing](CONTRIBUTING.md) for the test and review workflow.
 
 ## Examples
 
@@ -449,6 +424,16 @@ fitted_vols = calc_logsv_ivols(log_strikes, **fit)
 The same chain can be passed to `LogSVPricer.calibrate_model_params_to_chain()` for a full
 analytic model calibration.
 
+### Structured products (from 2.21.0)
+
+To fit a five-strike six-month smile for each underlying and price a worst-of barrier
+reverse convertible, run the [offline BRC example](examples/brc_local_vol.py). The
+[OTC pricing guide](docs/software_design.md#single-payment-otc-valuation) describes its market inputs,
+monitoring conventions, coupon units and batch interface.
+
+To quote a zero-premium accumulator or decumulator on the same type of marginal
+and mark its accrued cash after knock-out, run the [accumulator example](examples/accumulator_local_vol.py).
+
 ### Runnable examples
 
 | Data route | Local data needed | SVM entry point | Example |
@@ -462,8 +447,8 @@ analytic model calibration.
 
 The CBOE, ThetaData and Tardis loaders require your own local caches. These caches are
 separate from the bundled examples. OCA handles provider access, normalisation and caching.
-SVM receives the strikes, option types, forwards, discounts and
-either explicit mid IVs or bid and ask IVs for calibration. The cached routes need
+For calibration, SVM receives strikes, option types, forwards, discounts and bid and ask
+IVs. The loaders also accept explicit mid IVs from 2.21.0. The cached routes need
 `pip install "stochvolmodels[research]"` and `RESOURCE_PATH` in the local settings file; the
 [examples guide](examples/README.md) describes each loader and the cache layout, and
 [`papers/jump_risk_premia_clustered_jumps_sifin_2027/README.md`](papers/jump_risk_premia_clustered_jumps_sifin_2027/README.md)
@@ -540,7 +525,7 @@ Keep the key used in your manuscript.
   author    = {Sepp, Artur},
   title     = {{StochVolModels}: Fourier-transform pricing, Monte Carlo validation, and calibration of European options under stochastic-volatility models in {Python}},
   year      = {2026},
-  version   = {2.21.0.dev18},
+  version   = {2.21.0},
   publisher = {Python Package Index},
   url       = {https://pypi.org/project/stochvolmodels/}
 }

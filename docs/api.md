@@ -19,6 +19,7 @@ reachable at the package root outside `__all__` and are documented here for rese
 historical root names remain lazy and import-compatible but are not the recommended starting point.
 The tiers are defined on the
 [conventions page](option_chains_and_conventions.md#stability-tiers).
+To choose an entry point by model or task, see [Models and methods](models_and_methods.md).
 
 Each section below is named after the page that explains its names. A page that is not written
 yet is named in italics. The API contract test resolves every stable name and fails if `__all__` or
