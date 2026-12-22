@@ -59,6 +59,9 @@ jobs:
           uv sync --locked --group test
           uv run --no-sync pytest -m "not slow"
       - name: Build the tagged documentation with warnings as errors
+        env:
+          UV_PYTHON: "3.13"
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/release-docs-env
         run: |
           uv sync --locked --extra docs
           uv run --no-sync python -m sphinx -E -W --keep-going -b html docs "$RUNNER_TEMP/release-docs"
