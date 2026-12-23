@@ -70,7 +70,7 @@
       "status": "submitted to Frontiers of Mathematical Finance",
       "status_as_of": "2026-12-22",
       "year": 2026,
-      "identifier": "https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf",
+      "identifier": "https://arxiv.org/abs/2612.36323",
       "earlier_version": "https://doi.org/10.2139/ssrn.4647027",
       "repository_directory": "papers/robust_volatility_models_2026",
       "software_surface": "model comparison and calibration",

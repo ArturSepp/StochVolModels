@@ -5,7 +5,7 @@
 Research in [StochVolModels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
-The paper gives a criterion for when a stochastic volatility model retains its
+The [paper on arXiv](https://arxiv.org/abs/2612.36323) gives a criterion for when a stochastic volatility model retains its
 form under changes of measure and derives the stock martingale condition for
 quadratic-drift lognormal volatility. The empirical study compares volatility
 indices across assets,
