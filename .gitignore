@@ -153,3 +153,6 @@ dmypy.json
 
 # Local JCR credit-value-adjustment replication.
 /papers/credit_value_adjustment_jcr_2009/
+
+# Local structured-product research, including all data and results.
+/papers/sp_indices_backtest_2026/
