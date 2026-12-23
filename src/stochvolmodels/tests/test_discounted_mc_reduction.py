@@ -3,6 +3,21 @@
 import numpy as np
 import pytest
 from stochvolmodels.valuation import reduce_discounted_mc
+from stochvolmodels.valuation.mc_estimators import mean_and_standard_error
+
+
+def test_mean_and_standard_error_for_independent_groups() -> None:
+    """Estimate uncertainty from group means and retain small signed contributions."""
+    # Three independent group means have sample variance four.
+    mean, error = mean_and_standard_error(np.array([3.0, 5.0, 7.0]))
+    assert mean == 5.0
+    assert error == pytest.approx(2.0 / np.sqrt(3.0))
+
+    mean, error = mean_and_standard_error(np.array([1e16, 3.0, -1e16]))
+    assert mean == 1.0
+    assert error == pytest.approx(1e16 / np.sqrt(3.0))
+    with pytest.raises(ValueError, match="at least two independent groups"):
+        mean_and_standard_error(np.array([42.0]))
 
 
 def test_merge_and_pair():

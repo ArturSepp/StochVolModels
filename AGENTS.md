@@ -151,7 +151,8 @@ src/stochvolmodels/
   fitters/           smile, Dupire, leverage and LSV market calibration; development diagnostics
   models/            parameters, transforms, simulation, moments, LSV propagation and
                      coefficient adapters; rough_logsv/ owns rough numerical code
-  products/          payoff and monitoring conventions; valuation.py values paths and densities
+  products/          payoff and monitoring conventions
+  valuation/         path valuation, Monte Carlo estimators and terminal density integration
   pde_solvers/       public generic grids, theta/ADI solvers, jump operators and diagnostics
   utils/             numerical utilities (Fourier transforms, quadrature, plotting)
   tests/             test modules (test_*.py) — inside the package

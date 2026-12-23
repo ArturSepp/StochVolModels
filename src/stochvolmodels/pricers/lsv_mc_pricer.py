@@ -31,7 +31,7 @@ from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig, LSVMonteCa
 from stochvolmodels.pricers.model_pricer import ModelPricer
 from stochvolmodels.products.payoffs import _vanilla_payoff
 from stochvolmodels.utils.config import OptionType, VariableType
-from stochvolmodels.valuation import _mean_and_standard_error
+from stochvolmodels.valuation.mc_estimators import mean_and_standard_error
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +62,7 @@ def _estimate(samples: np.ndarray, antithetic: bool) -> tuple[float, float]:
     if antithetic:
         half = len(samples) // 2
         samples = 0.5 * samples[:half] + 0.5 * samples[half:]
-    return _mean_and_standard_error(samples)
+    return mean_and_standard_error(samples)
 
 
 @dataclass(kw_only=True)

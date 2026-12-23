@@ -287,7 +287,7 @@ from 2.21.0. The first pricing column includes direct quadrature.
 
 A **model** specifies parameters and the supported dynamics, transform or terminal law. A **payoff** describes a contract's observations, cash flow and settlement units. A **pricer** combines a model, contract and valuation method to produce a premium or the instrument's documented quote. For example, the factor HJM adapters return annual normal implied volatility for swaptions and futures options. The examples multiply the absolute rate quote by 10,000 to display bp per square-root year.
 
-`OptionChain` holds market observations by expiry. A path-dependent contract implements `products.Payoff`, and `valuation.py` discounts path cash flows or integrates a terminal density. `ModelPricer.price_chain` is the common pricing entry point. Fitters consume market quotes, historical estimators consume observed time series, and PDE solvers propagate supplied coefficients and boundary conditions. [Package ownership and module maps](src/stochvolmodels/README.md)
+`OptionChain` holds market observations by expiry. A path-dependent contract implements `products.Payoff`, and `stochvolmodels.valuation` discounts path cash flows or integrates a terminal density. `ModelPricer.price_chain` is the common pricing entry point. Fitters consume market quotes, historical estimators consume observed time series, and PDE solvers propagate supplied coefficients and boundary conditions. [Package ownership and module maps](src/stochvolmodels/README.md)
 
 | Analytical question | Runnable checkout example | Guide |
 |---|---|---|

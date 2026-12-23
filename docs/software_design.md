@@ -105,6 +105,7 @@ flowchart TB
     P --> M
     P --> N
     P --> R
+    P --> V
     P --> D
     M --> N
     M --> D
@@ -116,9 +117,10 @@ flowchart TB
 
 Models own parameter definitions and model-specific transforms, simulation and propagation.
 Generic solvers evolve arrays without knowing a financial model, market quotes or payoffs.
-Products define contracts; pricers adapt a model to option-chain prices and implied volatilities.
-The existing `valuation.py` integrates payoffs from paths or density states. Fitters recover
-surfaces and parameters and use pricers for independent repricing and acceptance checks.
+Products define contracts. Pricers adapt a model to option-chain prices and implied volatilities.
+The `valuation` package discounts path payoffs, estimates Monte Carlo uncertainty and
+integrates terminal densities. Fitters recover surfaces and parameters and use pricers for
+independent repricing and acceptance checks.
 
 Canonical model implementations do not import pricers. Heston kernels remain lazy in its
 capability adapter. Rough parameters and numerical controls are lazy exports from
@@ -145,7 +147,8 @@ to family modules, preserving their signatures and state updates. Import PDE coe
 | Numerical solvers | `pde_solvers/` | Generic grids, theta/ADI evolution, jump operators, boundaries and diagnostics |
 | Models | `models/base.py`, `models/__init__.py`, `models/one_factor.py`, `heston/`, `logsv/`, `rough_logsv/`, `regime_logsv/`, `tgarch/`, `hawkes_jd/`, `tdist/`, `gmm/` | Parameters, model-specific transforms, terminal laws, moments and simulation |
 | Coefficient adapters | `models/lsv/local_vol.py`, `models/logsv/coefficients.py`, `models/lsv/` | Local volatility, leverage, PDE coefficients and propagation under a supplied model |
-| Products and valuation | `products/`, `valuation.py` | Contract payoffs, path estimators and density integration |
+| Products | `products/` | Contract terms, monitoring conventions and payoffs |
+| Valuation | `valuation/` | Path estimators, Monte Carlo sampling errors and density integration |
 | Pricers | `pricers/model_pricer.py` and concrete pricer modules | Option-chain pricing, implied volatilities and existing calibration/plot entry points |
 | Fitters | `fitters/logsv_backbone.py`, `lsv_projection.py`, `dupire.py`, `lsv_fixed_point.py`, `lsv_parametric.py`, `lsv_market_pipeline.py` and smile fitters | Conditional-moment projection, surface inversion, calibration and acceptance |
 | Data | `data/option_chain.py`, `model_paths.py`, `density.py` | Quote, path and density payloads; density states may depend on generic grids |

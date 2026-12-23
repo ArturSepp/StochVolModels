@@ -1,46 +1,39 @@
-"""Path and density valuation with explicit measure and quadrature conventions.
+"""Discount pathwise payoffs under an explicitly declared pricing measure.
 
-Path estimators retain their discounting and likelihood-weight conventions.
-Density valuation integrates European calls and puts from immutable grid states
-and reports mass, forward-moment and put-call parity diagnostics.
+Ordinary Monte Carlo, raw likelihood ratios and self-normalized likelihood ratios
+share the same contract validation and independent-group convention. Each result
+records sampling uncertainty, effective sample sizes and any recentering shift.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-# Preserve accurate scalar sums when positive and negative path values cancel.
-from math import fsum  # noqa: TID251 -- NumPy/SciPy reductions do not guarantee fsum accuracy.
 from numbers import Real
-from typing import TYPE_CHECKING
 
 import numpy as np
-from numpy.typing import ArrayLike, NDArray
 
 from stochvolmodels.data.model_paths import ModelPaths
-from stochvolmodels.utils.config import CoordinateSystem
-from stochvolmodels.utils._arrays import readonly_float_array as _readonly_array
 from stochvolmodels.products import Payoff
 from stochvolmodels.products.payoffs import EuropeanOptionPayoff
-
-if TYPE_CHECKING:
-    from stochvolmodels.data.density import DensityState1D
+from stochvolmodels.valuation.mc_estimators import (
+    FloatArray,
+    _Grouping,
+    _group_means,
+    _resolve_grouping,
+    _stable_mean,
+    _validate_label,
+    mean_and_standard_error,
+)
 
 __all__ = (
-    "DensityPricer",
-    "DensityPricingResult",
     "LegacyAdditiveForwardRecenter",
     "PathEstimator",
     "PathValuationResult",
     "RecenterMean",
     "value_paths",
     "value_paths_self_normalized",
-    "reduce_discounted_mc",
-    "DiscountedMcEstimate",
 )
-
-FloatArray = NDArray[np.float64]
-IntArray = NDArray[np.integer]
 
 _LOG_MAX_FLOAT = float(np.log(np.finfo(np.float64).max))
 _LOG_MIN_SUBNORMAL = float(np.log(np.nextafter(0.0, 1.0)))
@@ -128,16 +121,6 @@ class PathValuationResult:
 
 
 @dataclass(frozen=True, slots=True)
-class _Grouping:
-    """Resolved equal-size independent-group structure."""
-
-    inverse: IntArray
-    n_groups: int
-    group_size: int
-    explicit: bool
-
-
-@dataclass(frozen=True, slots=True)
 class _Weights:
     """Shifted likelihood weights and raw-scale diagnostics.
 
@@ -158,15 +141,6 @@ class _ScaledSignedValues:
 
     scaled: FloatArray
     log_scale: float
-
-
-def _validate_label(value: object, name: str) -> str:
-    """Return a non-empty, trimmed label."""
-    if not isinstance(value, str):
-        raise TypeError(f"{name} must be a string")
-    if not value or value != value.strip():
-        raise ValueError(f"{name} must be non-empty and trimmed")
-    return value
 
 
 def _validate_payoff_contract(paths: ModelPaths, payoff: Payoff) -> str:
@@ -194,46 +168,6 @@ def _validate_payoff_contract(paths: ModelPaths, payoff: Payoff) -> str:
     if payoff_unit != settlement_unit:
         raise ValueError("payoff and settlement units must agree")
     return settlement_unit
-
-
-def _resolve_grouping(
-    independent_group_ids: np.ndarray | None,
-    *,
-    n_paths: int,
-) -> _Grouping:
-    """Validate and encode caller-declared equal-size independent groups."""
-    if independent_group_ids is None:
-        if n_paths < 2:
-            raise ValueError("path valuation requires at least two independent paths")
-        return _Grouping(
-            inverse=np.arange(n_paths, dtype=np.int64),
-            n_groups=n_paths,
-            group_size=1,
-            explicit=False,
-        )
-
-    if not isinstance(independent_group_ids, np.ndarray):
-        raise TypeError("independent_group_ids must be a NumPy array")
-    if independent_group_ids.ndim != 1 or independent_group_ids.shape != (n_paths,):
-        raise ValueError("independent_group_ids must have shape (n_paths,)")
-    if independent_group_ids.dtype.kind not in "iu":
-        raise TypeError("independent_group_ids must have an integer dtype")
-
-    _, inverse, counts = np.unique(
-        independent_group_ids,
-        return_inverse=True,
-        return_counts=True,
-    )
-    if counts.size < 2:
-        raise ValueError("independent_group_ids must define at least two groups")
-    if np.any(counts != counts[0]):
-        raise ValueError("independent groups must all have the same positive size")
-    return _Grouping(
-        inverse=np.asarray(inverse, dtype=np.int64),
-        n_groups=int(counts.size),
-        group_size=int(counts[0]),
-        explicit=True,
-    )
 
 
 def _stable_ess(nonnegative_values: FloatArray, name: str) -> float:
@@ -290,21 +224,6 @@ def _resolve_weights(paths: ModelPaths) -> _Weights:
         log_mean=log_mean,
         path_ess=path_ess,
     )
-
-
-def _stable_mean(values: FloatArray, name: str) -> float:
-    """Return an overflow-resistant arithmetic mean of finite values."""
-    if values.ndim != 1 or values.size == 0:
-        raise ValueError(f"{name} must be a non-empty vector")
-    if not np.all(np.isfinite(values)):
-        raise ValueError(f"{name} must contain only finite values")
-    try:
-        result = fsum(float(value) / values.size for value in values)
-    except OverflowError as exc:
-        raise FloatingPointError(f"{name} mean is not representable") from exc
-    if not np.isfinite(result):
-        raise FloatingPointError(f"{name} mean is not representable")
-    return result
 
 
 def _scaled_signed_weighted_values(
@@ -474,141 +393,6 @@ def _evaluate_payoff(
     return result, recenter_shift
 
 
-def _group_means(values: FloatArray, grouping: _Grouping) -> FloatArray:
-    """Return equal-size group means while reducing avoidable sum overflow."""
-    order = np.argsort(grouping.inverse, kind="stable")
-    arranged = values[order].reshape(grouping.n_groups, grouping.group_size)
-    with np.errstate(over="ignore", invalid="ignore"):
-        means = np.sum(arranged / grouping.group_size, axis=1)
-    means = np.asarray(means, dtype=np.float64)
-    if not np.all(np.isfinite(means)):
-        raise FloatingPointError("independent-group contributions must be finite")
-    return means
-
-
-def _mean_and_standard_error(values: FloatArray) -> tuple[float, float]:
-    """Return a stable mean and sample-standard-deviation standard error."""
-    n_values = values.size
-    if n_values < 2:  # pragma: no cover - grouping validation guards this
-        raise ValueError("at least two independent groups are required")
-    mean = _stable_mean(values, "estimator contributions")
-
-    scale = max(float(np.max(np.abs(values))), abs(mean))
-    if scale == 0.0:
-        return mean, 0.0
-    normalized_mean = mean / scale
-    squared_deviations = fsum(
-        (float(value) / scale - normalized_mean) ** 2 for value in values
-    )
-    standard_error = scale * float(np.sqrt(squared_deviations / (n_values - 1) / n_values))
-    if not np.isfinite(standard_error):
-        raise FloatingPointError("estimator standard error is not representable")
-    return mean, standard_error
-
-
-@dataclass(frozen=True, slots=True, eq=False)
-class DiscountedMcEstimate:
-    """Ordinary-MC estimate in input units with independent-group sampling moments."""
-
-    value: float
-    m2: float
-    group_ids: np.ndarray
-    group_size: int
-    stream_id: str
-    group_values: np.ndarray | None
-
-    @property
-    def n_groups(self) -> int:
-        """Return the number of independent sampling groups."""
-        return len(self.group_ids)
-
-    @property
-    def standard_error(self) -> float:
-        """Return the group-based standard error, or NaN for fewer than two groups."""
-        n = self.n_groups
-        return float(np.sqrt(self.m2 / (n * (n - 1)))) if n > 1 else np.nan
-
-    def merge(self, other: DiscountedMcEstimate) -> DiscountedMcEstimate:
-        """Merge disjoint complete equal-size groups from the same logical stream."""
-        if self.stream_id != other.stream_id or self.group_size != other.group_size:
-            raise ValueError("incompatible sampling streams or group sizes")
-        if np.intersect1d(self.group_ids, other.group_ids).size:
-            raise ValueError("overlapping independent groups")
-        ids = np.concatenate((self.group_ids, other.group_ids))
-        ids.setflags(write=False)
-        values = None
-        if self.group_values is not None and other.group_values is not None:
-            values = np.concatenate((self.group_values, other.group_values))
-            values.setflags(write=False)
-        n, k = self.n_groups, other.n_groups
-        delta = other.value - self.value
-        m2 = self.m2 + other.m2 + delta**2 * n * k / (n + k)
-        return DiscountedMcEstimate(
-            self.value + delta * k / (n + k), m2, ids, self.group_size, self.stream_id, values
-        )
-
-    def paired_difference(self, other: DiscountedMcEstimate) -> DiscountedMcEstimate:
-        """Subtract aligned group means before estimating sampling uncertainty."""
-        if (
-            self.stream_id != other.stream_id
-            or self.group_size != other.group_size
-            or self.group_values is None
-            or other.group_values is None
-        ):
-            raise ValueError("paired estimates need contributions from a common stream")
-        a, b = np.argsort(self.group_ids), np.argsort(other.group_ids)
-        if not np.array_equal(self.group_ids[a], other.group_ids[b]):
-            raise ValueError("paired group IDs differ")
-        values = self.group_values[a] - other.group_values[b]
-        return _discounted_summary(values, self.group_ids[a], self.group_size, self.stream_id, True)
-
-
-def _discounted_summary(means, ids, group_size, stream_id, keep_groups):
-    value = _stable_mean(means, "discounted group contributions")
-    m2 = float(np.sum(np.square(means - value)))
-    if not np.isfinite(m2):
-        raise FloatingPointError("group second moment overflows")
-    ids.setflags(write=False)
-    means.setflags(write=False)
-    return DiscountedMcEstimate(
-        value, m2, ids, group_size, stream_id, means if keep_groups else None
-    )
-
-
-def reduce_discounted_mc(
-    amounts, independent_group_ids, *, stream_id: str, group_size: int, keep_groups: bool = False
-) -> DiscountedMcEstimate:
-    """Reduce already-discounted ordinary-MC amounts from complete independent groups.
-
-    A single-group chunk has undefined standalone error and can be merged. Callers
-    must use absolute IDs within each stream when partitioning a simulation.
-    """
-    data = np.asarray(amounts, dtype=float)
-    ids = np.asarray(independent_group_ids)
-    _validate_label(stream_id, "stream_id")
-    if (
-        data.ndim != 1
-        or not len(data)
-        or not np.all(np.isfinite(data))
-        or ids.shape != data.shape
-        or ids.dtype.kind not in "iu"
-    ):
-        raise ValueError("expected finite path amounts and aligned integer group IDs")
-    labels, counts = np.unique(ids, return_counts=True)
-    if (
-        isinstance(group_size, bool)
-        or not isinstance(group_size, (int, np.integer))
-        or group_size < 1
-        or not np.all(counts == group_size)
-    ):
-        raise ValueError("incomplete independent groups")
-    if len(labels) == 1:
-        means = np.array([_stable_mean(data, "discounted group")])
-    else:
-        means = _group_means(data, _resolve_grouping(ids, n_paths=len(data)))
-    return _discounted_summary(means, labels, group_size, stream_id, keep_groups)
-
-
 def _standard_error_basis(grouping: _Grouping, *, legacy: bool) -> str:
     """Describe the declared independent sampling units."""
     if legacy:
@@ -664,7 +448,7 @@ def _value_paths(
     n_paths = paths.assets.shape[0]
     if estimator is PathEstimator.MONTE_CARLO:
         group_contributions = _group_means(discounted_payoff, grouping)
-        value, standard_error = _mean_and_standard_error(group_contributions)
+        value, standard_error = mean_and_standard_error(group_contributions)
         path_ess = float(n_paths)
         group_ess = float(grouping.n_groups)
         mean_ratio = None
@@ -686,7 +470,7 @@ def _value_paths(
         group_numerators = _group_means(weighted_payoff.scaled, grouping)
 
         if estimator is PathEstimator.RAW_LIKELIHOOD_RATIO:
-            scaled_value, scaled_standard_error = _mean_and_standard_error(group_numerators)
+            scaled_value, scaled_standard_error = mean_and_standard_error(group_numerators)
             value = _restore_log_scale(
                 scaled_value,
                 weighted_payoff.log_scale,
@@ -704,8 +488,8 @@ def _value_paths(
                     "self-normalized valuation requires at least two positive independent "
                     "groups under the likelihood weights"
                 )
-            mean_numerator, _ = _mean_and_standard_error(group_numerators)
-            mean_denominator, _ = _mean_and_standard_error(group_weights)
+            mean_numerator, _ = mean_and_standard_error(group_numerators)
+            mean_denominator, _ = mean_and_standard_error(group_weights)
             value, scaled_ratio, relative_log_scale = _ratio_from_scaled_means(
                 numerator=mean_numerator,
                 numerator_log_scale=weighted_payoff.log_scale,
@@ -719,7 +503,7 @@ def _value_paths(
                 raise FloatingPointError(
                     "self-normalized estimator residuals are not representable"
                 )
-            _, residual_standard_error = _mean_and_standard_error(residuals)
+            _, residual_standard_error = mean_and_standard_error(residuals)
             scaled_standard_error = residual_standard_error / mean_denominator
             standard_error = _restore_log_scale(
                 scaled_standard_error,
@@ -832,149 +616,3 @@ def value_paths_self_normalized(
         independent_group_ids=independent_group_ids,
         self_normalized=True,
     )
-
-
-@dataclass(frozen=True, slots=True)
-class DensityPricingResult:
-    """Calls, puts, and density-consistent parity diagnostics for one strike slice."""
-
-    strikes: FloatArray
-    calls: FloatArray
-    puts: FloatArray
-    parity_residuals: FloatArray
-    mass: float
-    forward_moment: float
-    discount_factor: float
-
-    def __post_init__(self) -> None:
-        """Validate and normalize a newly constructed ``DensityPricingResult`` instance."""
-        strikes = _readonly_array(self.strikes, name="strikes", ndim=1)
-        calls = _readonly_array(self.calls, name="calls", ndim=1)
-        puts = _readonly_array(self.puts, name="puts", ndim=1)
-        residuals = _readonly_array(
-            self.parity_residuals, name="parity_residuals", ndim=1
-        )
-        if not (strikes.shape == calls.shape == puts.shape == residuals.shape):
-            raise ValueError("pricing result arrays must have the same shape")
-        object.__setattr__(self, "strikes", strikes)
-        object.__setattr__(self, "calls", calls)
-        object.__setattr__(self, "puts", puts)
-        object.__setattr__(self, "parity_residuals", residuals)
-        object.__setattr__(self, "mass", float(self.mass))
-        object.__setattr__(self, "forward_moment", float(self.forward_moment))
-        object.__setattr__(self, "discount_factor", float(self.discount_factor))
-
-
-@dataclass(frozen=True, slots=True)
-class DensityPricer:
-    """European-vanilla pricing adapter for a one-dimensional terminal density."""
-
-    state: DensityState1D
-    forward: float
-    discount_factor: float = 1.0
-
-    def __post_init__(self) -> None:
-        """Validate and normalize a newly constructed ``DensityPricer`` instance."""
-        # Path-only valuation must not load the PDE solver stack.
-        from stochvolmodels.data.density import DensityState1D
-
-        if not isinstance(self.state, DensityState1D):
-            raise TypeError("state must be a DensityState1D")
-        forward = float(self.forward)
-        discount = float(self.discount_factor)
-        if not np.isfinite(forward) or forward <= 0.0:
-            raise ValueError("forward must be finite and positive")
-        if not np.isfinite(discount) or discount <= 0.0:
-            raise ValueError("discount_factor must be finite and positive")
-        object.__setattr__(self, "forward", forward)
-        object.__setattr__(self, "discount_factor", discount)
-
-    @property
-    def underlying_nodes(self) -> FloatArray:
-        """Terminal underlying represented at each density node."""
-        if self.state.coordinate is CoordinateSystem.LOG_FORWARD:
-            return np.asarray(
-                self.forward * np.exp(self.state.grid.nodes), dtype=np.float64
-            )
-        return self.state.grid.nodes
-
-    def price_slice(self, strikes: ArrayLike) -> DensityPricingResult:
-        """Price calls and puts at arbitrary positive strikes."""
-        strike_array = _validated_strikes(strikes)
-        underlying = self.underlying_nodes
-        weighted_density = self.state.grid.quadrature_weights * self.state.values
-        calls = self.discount_factor * (
-            np.maximum(underlying[:, None] - strike_array[None, :], 0.0).T
-            @ weighted_density
-        )
-        puts = self.discount_factor * (
-            np.maximum(strike_array[None, :] - underlying[:, None], 0.0).T
-            @ weighted_density
-        )
-        mass = self.state.mass
-        forward_moment = self.state.grid.integrate(underlying * self.state.values)
-        parity_target = self.discount_factor * (
-            forward_moment - strike_array * mass
-        )
-        residuals = calls - puts - parity_target
-        return DensityPricingResult(
-            strikes=strike_array,
-            calls=calls,
-            puts=puts,
-            parity_residuals=residuals,
-            mass=mass,
-            forward_moment=forward_moment,
-            discount_factor=self.discount_factor,
-        )
-
-    def price_vanillas(
-        self, strikes: ArrayLike, option_types: ArrayLike
-    ) -> FloatArray:
-        """Price aligned call/put strikes using `C` and `P` option codes."""
-        result = self.price_slice(strikes)
-        types = np.asarray(option_types)
-        if types.shape != result.strikes.shape:
-            raise ValueError("option_types must have the same shape as strikes")
-        if np.any((types != "C") & (types != "P")):
-            raise ValueError("option_types entries must be 'C' or 'P'")
-        return np.where(types == "C", result.calls, result.puts)
-
-    def implied_volatilities(
-        self,
-        strikes: ArrayLike,
-        option_types: ArrayLike,
-        *,
-        ttm: float,
-    ) -> FloatArray:
-        """Convert density prices to current SVM Black implied volatilities."""
-        from vanilla_option_pricers import infer_bsm_implied_vol
-
-        maturity = float(ttm)
-        if not np.isfinite(maturity) or maturity <= 0.0:
-            raise ValueError("ttm must be finite and positive")
-        strike_array = _validated_strikes(strikes)
-        types = np.asarray(option_types)
-        prices = self.price_vanillas(strike_array, types)
-        implied = np.empty(strike_array.size, dtype=np.float64)
-        for index, (strike, option_type, price) in enumerate(
-            zip(strike_array, types, prices)
-        ):
-            implied[index] = infer_bsm_implied_vol(
-                forward=self.forward,
-                ttm=maturity,
-                strike=float(strike),
-                given_price=float(price),
-                discfactor=self.discount_factor,
-                optiontype=str(option_type),
-            )
-        return implied
-
-
-def _validated_strikes(values: ArrayLike) -> FloatArray:
-    """Return a finite positive one-dimensional strike array."""
-    strikes = np.array(values, dtype=np.float64, copy=True, order="C")
-    if strikes.ndim != 1:
-        raise ValueError("strikes must be one-dimensional")
-    if not np.all(np.isfinite(strikes)) or np.any(strikes <= 0.0):
-        raise ValueError("strikes must be finite and strictly positive")
-    return strikes

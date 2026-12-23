@@ -216,7 +216,10 @@ REQUIRED_RUNTIME_FILES = PDE_FILES | {
     "stochvolmodels/pricers/regime_switch_logsv_pricer.py",
     "stochvolmodels/products/__init__.py",
     "stochvolmodels/products/payoffs.py",
-    "stochvolmodels/valuation.py",
+    "stochvolmodels/valuation/__init__.py",
+    "stochvolmodels/valuation/density_valuation.py",
+    "stochvolmodels/valuation/mc_estimators.py",
+    "stochvolmodels/valuation/path_valuation.py",
 }
 
 

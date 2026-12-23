@@ -94,7 +94,7 @@ from working papers. A literature link gives background on a model.
 
 The [package guide](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/README.md)
 maps `src/stochvolmodels/`, including data, estimation, fitters, models, PDE solvers,
-pricers, products, `valuation.py`, utilities and the shipped regression tests.
+pricers, products, `valuation/`, utilities and the shipped regression tests.
 [Repository examples](https://github.com/ArturSepp/StochVolModels/tree/main/examples)
 include the getting-started scripts, documentation examples and component runners.
 [Paper replications](reproducing_the_papers.md) live in `papers/`. Documentation sources

@@ -4,6 +4,11 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+- Split `stochvolmodels.valuation` into path valuation, Monte Carlo estimators and
+  density valuation. Existing imports remain available. The LSV pricer now uses
+  `stochvolmodels.valuation.mc_estimators.mean_and_standard_error` for independent draws
+  and antithetic pair means.
+
 - Require QIS 6.4.1 or later in the `research` extra for risk tables with single-precision prices.
 
 ## [2.21.0] - 2026-12-22

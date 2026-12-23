@@ -12,7 +12,7 @@ Define cash flows from simulated observations, including European options and in
 
 A payoff maps path observations to cash flows. `EuropeanOptionPayoff` reads
 a terminal asset value. `IntegratedVarianceOptionPayoff` also needs the variance
-state and an explicit quotation convention. [Valuation](../valuation.py)
+state and an explicit quotation convention. [Valuation](../valuation/README.md)
 applies the measure and discounting. Avoid discounting a payoff twice.
 
 For a barrier reverse convertible, distinguish a previous touch from future

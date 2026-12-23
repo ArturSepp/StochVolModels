@@ -167,8 +167,8 @@ add blanket file or directory exclusions. The current exceptions are:
 - `math.erf` in `utils/mc_payoffs.py`: the scalar normal-CDF helper is compiled by Numba.
   Ordinary Python and array code uses `scipy.special.erf`; calling it from this compiled
   kernel would require optional integration that the package does not declare.
-- `math.fsum` in `valuation.py`: ordinary NumPy/SciPy reductions do not guarantee the same
-  accuracy for sums with severe cancellation.
+- `valuation/mc_estimators.py` uses `math.fsum` to retain accuracy when positive and
+  negative path values nearly cancel.
 
 Keep exceptions narrow and verify them through the compiled kernel or an independent
 numerical reference. Adding optional compilation support is a dependency change, not an
