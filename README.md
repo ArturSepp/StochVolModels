@@ -5,6 +5,8 @@
 Implemented in [stochvolmodels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
+[Publications and BibTeX](https://artursepp.github.io/ArturSepp/publications/?utm_source=github&utm_medium=readme&utm_campaign=StochVolModels&utm_content=publications) · [Research, talks and slides](https://artursepp.com/research/?utm_source=github&utm_medium=readme&utm_campaign=StochVolModels&utm_content=research)
+
 **Calibrate the Karasinski–Sepp log-normal stochastic volatility model with quadratic drift
 (LogSV) to an option chain and simulate paths from the fitted model in Python.**
 
@@ -517,7 +519,7 @@ Machine-readable metadata is available in [`CITATION.cff`](CITATION.cff). If you
 package in your research, please cite the software and the relevant papers.
 For the 2026 robust volatility revision, `sepprakhmonov2026robust`,
 `sepprakhmonov2023b` and `sepp2023robust` refer to the same
-[working paper](https://artursepp.github.io/ArturSepp/publications/#sepprakhmonov2023b).
+[working paper](https://artursepp.github.io/ArturSepp/publications/?utm_source=github&utm_medium=readme&utm_campaign=StochVolModels&utm_content=sepprakhmonov2023b#sepprakhmonov2023b).
 Keep the key used in your manuscript.
 
 ```bibtex
