@@ -1,5 +1,6 @@
 """Verify the exact affine pricing boundary for the July TLT filtered-state fit."""
 
+from enum import Enum
 import json
 
 import numpy as np
@@ -15,7 +16,13 @@ from .physical import OUT
 from .pricing import SEARCH_MEDIUM, evaluate_iv, quotes, quote_metrics, restricted
 
 
-def main() -> None:
+class Locals(Enum):
+    BOUNDARY_CHECK = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.BOUNDARY_CHECK:
+        raise ValueError(f'Unknown local case: {local}')
     h = json.loads((OUT / "tlt_physical.json").read_text())
     info = json.loads((OUT / "tlt_filtered.json").read_text())
     df, chain, w, _ = quotes("tlt")
@@ -67,5 +74,5 @@ def main() -> None:
     print(record, flush=True)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.BOUNDARY_CHECK)

@@ -5,6 +5,7 @@ integrate only over the surviving half-line. This calculation uses neither the
 SVM finite-difference solver nor its log-forward barrier cell projection.
 """
 
+from enum import Enum
 import numpy as np
 from scipy.optimize import brentq
 
@@ -49,8 +50,14 @@ def fair_strikes(nodes: int, *, buyer: bool, carry: float) -> tuple[float, float
     return root(daily), root(monthly)
 
 
-def main() -> None:
+class Locals(Enum):
+    ACCUMULATOR_REFERENCE = 1
+
+
+def run_local(local: Locals) -> None:
     """Print the twelve reference strikes and check their spatial refinement in spot bp."""
+    if local is not Locals.ACCUMULATOR_REFERENCE:
+        raise ValueError(f'Unknown local case: {local}')
     for buyer in (True, False):
         for carry in (0.0, 0.03, -0.02):
             coarse = fair_strikes(3201, buyer=buyer, carry=carry)
@@ -64,5 +71,5 @@ def main() -> None:
             )
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.ACCUMULATOR_REFERENCE)

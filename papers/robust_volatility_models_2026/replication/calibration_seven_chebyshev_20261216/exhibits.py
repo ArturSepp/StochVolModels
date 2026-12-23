@@ -337,7 +337,7 @@ class Locals(Enum):
     SUMMARY = auto()
 
 
-def run_local(local=Locals.SUMMARY):
+def run_local(local: Locals = Locals.SUMMARY):
     if local != Locals.SUMMARY:
         raise ValueError(local)
     res, par, mat, checks = collect()
@@ -384,5 +384,5 @@ def run_local(local=Locals.SUMMARY):
     print(checks.max_independent_pp.max(), "max independent gap in pp")
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.SUMMARY)

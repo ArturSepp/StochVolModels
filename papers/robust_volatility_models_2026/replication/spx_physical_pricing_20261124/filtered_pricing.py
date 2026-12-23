@@ -1,5 +1,6 @@
 """Fit the dated risk premium with the closing state fixed by the historical filter."""
 
+from enum import Enum
 import json
 
 import numpy as np
@@ -9,7 +10,13 @@ from .physical import DATE, OUT, filter_path, source_data, vix_map
 from .pricing import COARSE, FINE, MEDIUM, evaluate_iv, market, q_params, quote_metrics
 
 
-def main():
+class Locals(Enum):
+    FILTERED_PRICING = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.FILTERED_PRICING:
+        raise ValueError(f'Unknown local case: {local}')
     fit = json.loads((OUT / "physical.json").read_text())
     p = fit["parameters"]
     x = min((row for row in fit["optimizer_runs"] if row["success"]), key=lambda q: q["mean_nll"])
@@ -77,5 +84,5 @@ def main():
     print("Final filtered-state premium", record["delta"], record["rmse_pp"], flush=True)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.FILTERED_PRICING)

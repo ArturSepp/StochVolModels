@@ -1,5 +1,6 @@
 """Quote and mark USD accruals on a synthetic EUR equity from an installed core wheel."""
 
+from enum import Enum
 import numpy as np
 
 from stochvolmodels.data.option_chain import OptionChain
@@ -13,8 +14,14 @@ from stochvolmodels.products.accumulator import (
 )
 
 
-def main() -> None:
+class Locals(Enum):
+    ACCUMULATOR_LOCAL_VOL = 1
+
+
+def run_local(local: Locals) -> None:
     """Fit a six-month smile, quote both directions and settle earned cash on a touch."""
+    if local is not Locals.ACCUMULATOR_LOCAL_VOL:
+        raise ValueError(f'Unknown local case: {local}')
     spot, carry, tenor = 100.0, 0.015, 180 / 365
     strikes = spot * np.array([0.8, 0.9, 1.0, 1.1, 1.2])
     quotes = OptionChain(
@@ -85,5 +92,5 @@ def main() -> None:
         )
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.ACCUMULATOR_LOCAL_VOL)

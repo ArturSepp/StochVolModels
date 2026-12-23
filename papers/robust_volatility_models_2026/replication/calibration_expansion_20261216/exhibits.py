@@ -1,6 +1,7 @@
 """Rebuild the fixed-speed pilot tables and smile panels from saved fits only."""
 from __future__ import annotations
 
+from enum import Enum
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -240,7 +241,13 @@ def smiles(q: pd.DataFrame, label: str, date: str, stem: str) -> None:
     plt.close(fig)
 
 
-def main() -> None:
+class Locals(Enum):
+    EXHIBITS = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.EXHIBITS:
+        raise ValueError(f'Unknown local case: {local}')
     checks = read(HERE / "checks.json")
     pooled, maturities, params, starts, gaps, exceptions = [], [], [], [], [], []
     for case in CASES.values():
@@ -272,5 +279,5 @@ def main() -> None:
     pd.concat(exceptions).to_csv(HERE / "pde_exceptions.csv", index=False)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.EXHIBITS)

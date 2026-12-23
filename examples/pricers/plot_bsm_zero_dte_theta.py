@@ -1,5 +1,6 @@
 """Illustrate zero-DTE option decay under flat and time-varying volatility skews."""
 
+from enum import Enum
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -116,7 +117,13 @@ def plot_zero_dte_theta() -> tuple[plt.Figure, plt.Figure]:
     return premium_figure, theta_figure
 
 
-if __name__ == "__main__":
+class Locals(Enum):
+    PLOT_BSM_ZERO_DTE_THETA = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.PLOT_BSM_ZERO_DTE_THETA:
+        raise ValueError(f'Unknown local case: {local}')
     figures = plot_zero_dte_theta()
     if plt.get_backend().lower() == "agg":
         for figure in figures:
@@ -125,3 +132,7 @@ if __name__ == "__main__":
         print("Rendered premium and one-minute decay figures.")
     else:
         plt.show()
+
+
+if __name__ == '__main__':
+    run_local(local=Locals.PLOT_BSM_ZERO_DTE_THETA)

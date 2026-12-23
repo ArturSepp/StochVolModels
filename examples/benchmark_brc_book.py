@@ -1,5 +1,7 @@
 """Time one synthetic snapshot and its 1, 12 or 48 live BRC marks in a fresh process."""
 
+from enum import Enum
+import sys
 import argparse
 from dataclasses import replace
 from time import perf_counter
@@ -71,7 +73,23 @@ def benchmark(count):
     )
 
 
-if __name__ == "__main__":
+class Locals(Enum):
+    SINGLE = 1
+    DOZEN = 12
+    FULL_BOOK = 48
+
+
+def _cli_case():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("notes", choices=(1, 12, 48), type=int)
-    benchmark(parser.parse_args().notes)
+    parser.add_argument("notes", choices=[case.value for case in Locals], type=int)
+    return Locals(parser.parse_args().notes)
+
+
+def run_local(local: Locals):
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        local = _cli_case()
+    return benchmark(local.value)
+
+
+if __name__ == '__main__':
+    run_local(local=Locals.SINGLE)

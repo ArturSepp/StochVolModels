@@ -1,6 +1,7 @@
 """Compare the fixed-bound TLT expansion solutions, PDE restarts and Heston."""
 from __future__ import annotations
 
+from enum import Enum
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -170,7 +171,13 @@ def plot_smiles(case: pilot.Case, q: pd.DataFrame) -> None:
     finish_figure(fig, axes, f"{case.stem}_smiles.png", 6)
 
 
-def main() -> None:
+class Locals(Enum):
+    EXHIBITS = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.EXHIBITS:
+        raise ValueError(f'Unknown local case: {local}')
     pooled, slices, params, runs, diagnostics = [], [], [], [], []
     for label in LABELS:
         s, heston, old, direct = inputs(label)
@@ -241,5 +248,5 @@ def main() -> None:
         pd.DataFrame(records).to_csv(HERE / f"{name}.csv", index=False)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.EXHIBITS)

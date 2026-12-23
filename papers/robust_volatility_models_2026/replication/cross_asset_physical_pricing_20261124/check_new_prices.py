@@ -1,5 +1,6 @@
 """Cross-check three short-dated prices in each new unrestricted OCA calibration."""
 
+from enum import Enum
 import json
 import sys
 
@@ -64,7 +65,13 @@ def compare_short(case, fit, df):
     return rec
 
 
-def main() -> None:
+class Locals(Enum):
+    CHECK_NEW_PRICES = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.CHECK_NEW_PRICES:
+        raise ValueError(f'Unknown local case: {local}')
     rows = []
     for case in ("uso", "btc", "eth"):
         fit = json.loads((OUT / f"{case}_unrestricted.json").read_text())
@@ -77,5 +84,5 @@ def main() -> None:
     )
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.CHECK_NEW_PRICES)

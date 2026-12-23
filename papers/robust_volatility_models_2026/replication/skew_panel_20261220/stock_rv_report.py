@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
@@ -529,7 +530,13 @@ def write_note(pairs, exp, quality):
     (OUT / "comparison.md").write_text("\n".join(lines), encoding="utf-8")
 
 
-def main():
+class Locals(Enum):
+    STOCK_RV_REPORT = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.STOCK_RV_REPORT:
+        raise ValueError(f'Unknown local case: {local}')
     quality = pd.DataFrame([audit(s) for s in DATES])
     restricted = pd.DataFrame([zero_curvature(s) for s in DATES])
     quality = quality.merge(restricted, on="symbol", validate="one_to_one")
@@ -557,5 +564,5 @@ def main():
     )
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.STOCK_RV_REPORT)

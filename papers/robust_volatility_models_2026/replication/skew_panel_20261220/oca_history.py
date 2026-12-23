@@ -7,6 +7,7 @@ a volatility index or a return series from another stock.
 
 from __future__ import annotations
 
+from enum import Enum
 import json
 from concurrent.futures import ThreadPoolExecutor
 
@@ -213,7 +214,13 @@ def later_dates() -> None:
     pd.DataFrame(rows).to_csv(DEST / "outside_cutoff.csv", index=False)
 
 
-def main() -> None:
+class Locals(Enum):
+    OCA_HISTORY = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.OCA_HISTORY:
+        raise ValueError(f'Unknown local case: {local}')
     DEST.mkdir(exist_ok=True)
     with ThreadPoolExecutor(max_workers=3) as pool:
         check = pool.submit(spx_history)
@@ -222,5 +229,5 @@ def main() -> None:
     later_dates()
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.OCA_HISTORY)

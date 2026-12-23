@@ -10,6 +10,8 @@ For the fixed-model startup/ADI scheme matrix, run ``python -m validation.pde_st
 
 from __future__ import annotations
 
+from enum import Enum
+import sys
 import argparse
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -692,8 +694,7 @@ def _metadata(args) -> dict:
                               for p in sorted(paths)}}
 
 
-def main(argv=None) -> int:
-    """Checkpoint selected cases; numerical rejection is not execution failure."""
+def _cli_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cases", nargs="+", choices=CASE_NAMES, default=list(CASE_NAMES))
     parser.add_argument("--repeats", type=int, default=2)
@@ -706,20 +707,50 @@ def main(argv=None) -> int:
     parser.add_argument("--reference-max-nodes", type=int, default=10_000)
     parser.add_argument("--reference-max-expm-nodes", type=int, default=256)
     parser.add_argument("--reference-residual-tolerance", type=float, default=1e-11)
-    args = parser.parse_args(argv)
+    return parser
+
+
+class Locals(Enum):
+    QUALIFY = 1
+
+
+def run_cli(argv=None) -> int:
+    return run_local(local=Locals.QUALIFY, options=_cli_parser().parse_args(argv))
+
+
+def run_local(local: Locals, *, options=None) -> int:
+    """Checkpoint selected cases; numerical rejection is not execution failure."""
+    if local is not Locals.QUALIFY:
+        raise ValueError(local)
+    if options is None and __name__ == '__main__' and len(sys.argv) > 1:
+        options = _cli_parser().parse_args()
+    if options is None:
+        options = argparse.Namespace(
+            cases=list(CASE_NAMES), repeats=2, accuracy_bp=1., boundary_limit=.01,
+            output=None, require_qualified=False, unsplit_reference=None,
+            reference_max_nodes=10_000, reference_max_expm_nodes=256,
+            reference_residual_tolerance=1e-11,
+        )
+    status = _qualify(options)
+    if __name__ == '__main__' and status:
+        raise SystemExit(status)
+    return status
+
+
+def _qualify(args) -> int:
     if (args.repeats < 1 or not np.isfinite(args.accuracy_bp) or args.accuracy_bp < 0
             or not np.isfinite(args.boundary_limit) or args.boundary_limit < 0):
-        parser.error("repeats must be positive and tolerances finite and nonnegative")
+        _cli_parser().error("repeats must be positive and tolerances finite and nonnegative")
     try:
         config = UnsplitConfig(tuple(args.unsplit_reference or ("be", "cn")),
                                args.reference_max_nodes, args.reference_max_expm_nodes,
                                args.reference_residual_tolerance)
     except ValueError as exc:
-        parser.error(str(exc))
+        _cli_parser().error(str(exc))
     output = (Path(args.output) if args.output else ROOT / "agents/pde_qualification" /
               datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
     if (output / "qualification.json").exists():
-        parser.error("output already contains qualification evidence; use a fresh directory")
+        _cli_parser().error("output already contains qualification evidence; use a fresh directory")
     report = {"metadata": _metadata(args), "cases": []}
 
     def progress(name, run):
@@ -747,5 +778,5 @@ def main(argv=None) -> int:
     return 2 if args.require_qualified and not all(c["qualified"] for c in report["cases"]) else 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__ == '__main__':
+    run_local(local=Locals.QUALIFY)

@@ -36,7 +36,7 @@ class Locals(Enum):
     TRACE = 1
 
 
-def run_local(local=Locals.TRACE):
+def run_local(local: Locals = Locals.TRACE):
     """Save the frequency trace and build a two-panel figure."""
     if local != Locals.TRACE:
         raise ValueError(local)
@@ -75,6 +75,6 @@ def run_local(local=Locals.TRACE):
     print(df.groupby("market").abs_transform_gap.max())
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.TRACE)
 

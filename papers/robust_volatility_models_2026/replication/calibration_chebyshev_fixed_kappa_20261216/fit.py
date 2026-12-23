@@ -217,7 +217,7 @@ class Locals(Enum):
     CALIBRATION = 1
 
 
-def run_local(local=Locals.CALIBRATION):
+def run_local(local: Locals = Locals.CALIBRATION):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", choices=LABELS)
     parser.add_argument("--validation-only", action="store_true")
@@ -230,6 +230,6 @@ def run_local(local=Locals.CALIBRATION):
                 job.result()
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.CALIBRATION)
 

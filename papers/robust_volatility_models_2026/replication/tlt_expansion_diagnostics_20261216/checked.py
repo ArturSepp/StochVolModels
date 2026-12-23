@@ -92,7 +92,7 @@ class Locals(Enum):
     ALL = 1
 
 
-def run_local(local=Locals.ALL):
+def run_local(local: Locals = Locals.ALL):
     """Check all original, perturbed and intermediate parameter sets."""
     if local is not Locals.ALL:
         raise ValueError(local)
@@ -126,6 +126,6 @@ def run_local(local=Locals.ALL):
         pd.concat(quotes, ignore_index=True).to_csv(HERE / "checked_quotes.csv", index=False)
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.ALL)
 

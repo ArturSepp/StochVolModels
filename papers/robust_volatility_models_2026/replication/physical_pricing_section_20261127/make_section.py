@@ -26,6 +26,7 @@ number in them is read from the stored outputs.
 Not here: the SPXW smile figure (../calibration_section_20261030/make_calibration_section.py),
 the cross-asset smile figure (frozen in the cross-asset bundle) and the quarterly panel.
 """
+from enum import Enum
 # packages
 import json
 import os
@@ -141,7 +142,13 @@ def spx_short_expiry(market: dict) -> Dict[str, float]:
                 put_model=100 * put.premium_only_iv, put_market=100 * put.market_iv)
 
 
-def main() -> None:
+class Locals(Enum):
+    MAKE_SECTION = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.MAKE_SECTION:
+        raise ValueError(f'Unknown local case: {local}')
     markets = [load_spx(), *[load_cross(case) for case in CROSS_CASES]]
     for market in markets:
         check_restriction(market)
@@ -337,4 +344,4 @@ estimates the initial state, drift and diffusion from the same four expiries.}}
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.MAKE_SECTION)

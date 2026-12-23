@@ -358,7 +358,7 @@ class Locals(Enum):
     REPORT = auto()
 
 
-def run_local(local=Locals.REPORT):
+def run_local(local: Locals = Locals.REPORT):
     if local != Locals.REPORT:
         raise ValueError(local)
     report(*collect())
@@ -368,5 +368,5 @@ def run_local(local=Locals.REPORT):
                                                  base.pilot.digest(f) for f in files}))
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.REPORT)

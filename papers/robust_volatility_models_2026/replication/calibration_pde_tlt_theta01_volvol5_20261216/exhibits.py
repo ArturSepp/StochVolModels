@@ -1,6 +1,7 @@
 """Compare the new TLT and TLT+ fits against both previous boxes and Heston."""
 from __future__ import annotations
 
+from enum import Enum
 from dataclasses import asdict
 
 import matplotlib.pyplot as plt
@@ -279,7 +280,13 @@ def plot_maturities(table: pd.DataFrame) -> None:
     finish_figure(fig, axes, "maturity_rmse.png", 4)
 
 
-def main() -> None:
+class Locals(Enum):
+    EXHIBITS = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.EXHIBITS:
+        raise ValueError(f'Unknown local case: {local}')
     pooled, maturities, parameters, starts, changes = [], [], [], [], []
     for label in LABELS:
         case = pilot.CASES[label]
@@ -341,5 +348,5 @@ def main() -> None:
     plot_maturities(pd.DataFrame(maturities))
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.EXHIBITS)

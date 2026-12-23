@@ -1,5 +1,6 @@
 """Fit the one-dimensional SPX volatility risk premium on the archived SPXW quotes."""
 
+from enum import Enum
 import json
 from functools import lru_cache
 
@@ -83,7 +84,13 @@ def quote_metrics(df, weights, mid, iv):
     )
 
 
-def main():
+class Locals(Enum):
+    PRICING = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.PRICING:
+        raise ValueError(f'Unknown local case: {local}')
     physical = json.loads((OUT / "physical.json").read_text())
     p = physical["parameters"]
     vix = physical["valuation_vix"]
@@ -200,5 +207,5 @@ def main():
     (OUT / "pricing.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.PRICING)

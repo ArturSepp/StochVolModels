@@ -1,4 +1,5 @@
 """Profile the two drift coefficients and admit both proper stationary boundary laws."""
+from enum import Enum
 import hashlib
 import json
 from functools import lru_cache
@@ -108,7 +109,13 @@ def profile_sample(vol, increments, shares):
                 continuous_check=interior, best=best)
 
 
-def main():
+class Locals(Enum):
+    PROFILE_VIX = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.PROFILE_VIX:
+        raise ValueError(f'Unknown local case: {local}')
     boxed = json.loads((OUT / "vix_fit.json").read_text())
     sample = boxed["sample"]
     source = BLOOMBERG / "inputs" / sample["file"]
@@ -134,5 +141,5 @@ def main():
     (OUT/"vix_profile.json").write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.PROFILE_VIX)

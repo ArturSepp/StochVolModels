@@ -60,7 +60,7 @@ class Locals(Enum):
     STRESS = 1
 
 
-def run_local(local=Locals.STRESS):
+def run_local(local: Locals = Locals.STRESS):
     """Revalue the neighbourhood without calibrating against it."""
     if local is Locals.STRESS:
         cases = [(label, name) for label in LABELS for name in changes(vector(load(label)[1]))]
@@ -68,6 +68,6 @@ def run_local(local=Locals.STRESS):
             list(pool.map(one, cases))
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.STRESS)
 

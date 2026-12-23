@@ -162,5 +162,5 @@ def run_local(local: Locals = Locals.DEPENDENCE) -> None:
     monthly()
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.DEPENDENCE)

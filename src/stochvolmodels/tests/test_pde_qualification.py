@@ -155,11 +155,11 @@ def test_cli_checkpoint_exit_codes_and_no_overwrite(runner, monkeypatch, tmp_pat
     args = ["--cases", "high_vol_of_vol", "--output", str(tmp_path)]
     if require:
         args.append("--require-qualified")
-    assert runner.main(args) == exit_code
+    assert runner.run_cli(args) == exit_code
     saved = json.loads((tmp_path / "qualification.json").read_text())
     assert saved["cases"][0]["status"] == status
     with pytest.raises(SystemExit) as exc:
-        runner.main(args)
+        runner.run_cli(args)
     assert exc.value.code == 2
     assert json.loads((tmp_path / "qualification.json").read_text()) == saved
 
@@ -176,8 +176,9 @@ def test_unsplit_cli_prices_time_refinement_and_serialized_diagnostics(runner, t
     import json
 
     monkeypatch.setattr(runner, "load_case", lambda name: replace(tiny_case, name=name))
-    assert runner.main(["--cases", "high_vol_of_vol", "--repeats", "1", "--output", str(tmp_path),
-                        "--unsplit-reference", "be", "cn", "expm"]) == 0
+    args = ["--cases", "high_vol_of_vol", "--repeats", "1", "--output", str(tmp_path),
+            "--unsplit-reference", "be", "cn", "expm"]
+    assert runner.run_cli(args) == 0
     case = json.loads((tmp_path / "qualification.json").read_text())["cases"][0]
     reference = case["unsplit_reference"]
     assert reference["complete"] and len(reference["runs"]) == 7

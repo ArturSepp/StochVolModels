@@ -59,5 +59,5 @@ def run_local(local: Locals = Locals.SMILES) -> None:
                 print(f"{name:18s} {term:4s} {k:7.2f} {price:14.6f} {vol:13.4%}")
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.SMILES)

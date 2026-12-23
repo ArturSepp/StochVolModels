@@ -96,7 +96,7 @@ def _case_row(chain, index, params, pde_prices, *, power, fine_steps, max_steps)
     }
 
 
-def run_local(local: Locals, *, pilot_path: Path, power=15, fine_steps=1024,
+def _validate_fit(local: Locals, *, pilot_path: Path, power=15, fine_steps=1024,
               max_steps=2048, checkpoint=None) -> dict:
     """Validate every actual quote and retain finite-grid and sampling diagnostics."""
     if local is not Locals.FINAL_FIT:
@@ -199,7 +199,7 @@ def run_local(local: Locals, *, pilot_path: Path, power=15, fine_steps=1024,
     return result
 
 
-def main() -> None:
+def _cli_options():
     """Save the independent calibration check beside the supplied PDE pilot by default."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pilot', type=Path, required=True)
@@ -207,19 +207,31 @@ def main() -> None:
     parser.add_argument('--power', type=int, default=15)
     parser.add_argument('--fine-steps', type=int, default=1024)
     parser.add_argument('--max-steps', type=int, default=2048)
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def run_local(local: Locals, *, pilot_path: Path | None = None, power=15, fine_steps=1024,
+              max_steps=2048, checkpoint=None) -> dict:
+    if __name__ != '__main__':
+        if pilot_path is None:
+            raise ValueError("Supply a PDE calibration pilot")
+        return _validate_fit(local, pilot_path=pilot_path, power=power, fine_steps=fine_steps,
+                             max_steps=max_steps, checkpoint=checkpoint)
+    args = _cli_options()
     target = (args.output or args.pilot.parent/'calibration_mc_validation.json').resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
 
-    def checkpoint(result):
+    def write_checkpoint(result):
         target.write_text(json.dumps(result, indent=2, allow_nan=False)+'\n', encoding='utf-8')
 
-    result = run_local(Locals.FINAL_FIT, pilot_path=args.pilot, power=args.power,
-                       fine_steps=args.fine_steps, max_steps=args.max_steps, checkpoint=checkpoint)
-    checkpoint(result)
+    result = _validate_fit(local, pilot_path=args.pilot, power=args.power,
+                           fine_steps=args.fine_steps, max_steps=args.max_steps,
+                           checkpoint=write_checkpoint)
+    write_checkpoint(result)
     print(json.dumps(result['summary']), flush=True)
     print(f'Saved {target}', flush=True)
+    return result
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.FINAL_FIT)

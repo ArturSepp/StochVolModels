@@ -448,5 +448,5 @@ def run_local(local: Locals = Locals.SYNTHETIC):
     print(report.table("summary").to_string(index=False), output)
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.SYNTHETIC)

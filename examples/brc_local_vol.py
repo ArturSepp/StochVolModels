@@ -4,6 +4,7 @@ Run this file against the installed core wheel. Prices are per 100 USD face.
 The curves and quanto inputs below are illustrative.
 """
 
+from enum import Enum
 from dataclasses import replace
 
 import numpy as np
@@ -63,8 +64,14 @@ def synthetic_market():
     )
 
 
-def main():
+class Locals(Enum):
+    BRC_LOCAL_VOL = 1
+
+
+def run_local(local: Locals):
     """Quote issue coupons and revalue the issued coupons on a single path stream."""
+    if local is not Locals.BRC_LOCAL_VOL:
+        raise ValueError(f'Unknown local case: {local}')
     model = synthetic_market()
     assets, spots = model.asset_ids, model.spots
     cfg = BrcConfig(mc=LSVMonteCarloConfig(paths=8192, steps_per_year=252, seed=481))
@@ -108,5 +115,5 @@ def main():
     print("All six fixed-coupon marks reconcile to USD 100 at issuance.")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.BRC_LOCAL_VOL)

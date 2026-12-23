@@ -11,6 +11,7 @@ paths and SHA-256 hashes). The figure replaces beta_main.png and dvol_levels_bet
 as the single beta exhibit of the main text. Nothing is estimated here, and the
 legacy ATM series are not drawn.
 """
+from enum import Enum
 # packages
 import hashlib
 import json
@@ -51,7 +52,13 @@ def read_beta(path: Path) -> pd.DataFrame:
     return frame.dropna()
 
 
-def main() -> None:
+class Locals(Enum):
+    MAKE_BETA_PANEL = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.MAKE_BETA_PANEL:
+        raise ValueError(f'Unknown local case: {local}')
     FIG.mkdir(exist_ok=True)
     fig = plt.figure(figsize=(10.5, 6.6), constrained_layout=True)
     grid = fig.add_gridspec(2, 6)
@@ -78,4 +85,4 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.MAKE_BETA_PANEL)

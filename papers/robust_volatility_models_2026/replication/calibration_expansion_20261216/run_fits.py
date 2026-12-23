@@ -5,6 +5,7 @@ to this directory. See README.md for inputs and reproduction commands.
 """
 from __future__ import annotations
 
+from enum import Enum
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
@@ -713,7 +714,7 @@ def fit_cases(labels: list[str], models: list[str], workers: int) -> None:
                 finish(label, model, runs, workers)
 
 
-def main() -> None:
+def _cli_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", choices=list(CASES))
     parser.add_argument("--model", choices=list(FIELDS))
@@ -727,9 +728,29 @@ def main() -> None:
         choices=("all", "checks", "k3", "fit"),
         default="all",
     )
-    args = parser.parse_args()
+    return parser
+
+
+class Locals(Enum):
+    FITS = 1
+
+
+def run_local(local: Locals, *, options=None):
+    if local is not Locals.FITS:
+        raise ValueError(f'Unknown local case: {local}')
+    if options is not None:
+        args = options
+    elif __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_parser().parse_args()
+    else:
+        args = argparse.Namespace(
+            snapshot=None,
+            model=None,
+            workers=1,
+            stage='all',
+        )
     if args.workers < 1:
-        parser.error("workers must be positive")
+        _cli_parser().error("workers must be positive")
     checks = controls() if args.stage in ("all", "checks") else validated_checks()
     if args.stage in ("all", "checks", "k3"):
         check_archives(checks, args.workers)
@@ -743,5 +764,5 @@ def main() -> None:
         )
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.FITS)

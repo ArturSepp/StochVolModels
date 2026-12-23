@@ -3,6 +3,7 @@
 Run as a module from the repository root with the research dependencies.
 The nested stationary-density and finite-path ACF criteria follow the SSRN study.
 """
+from enum import Enum
 import hashlib
 import json
 from functools import lru_cache
@@ -76,7 +77,13 @@ def model_acf(parameters, increments, steps_per_year=STEPS_PER_YEAR):
     return sums / n_paths
 
 
-def main():
+class Locals(Enum):
+    FIT_VIX = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.FIT_VIX:
+        raise ValueError(f'Unknown local case: {local}')
     from .stationary_fit import fit_distribution_log_sv_fixed_kappa
 
     metadata = json.loads((BLOOMBERG / "input_manifest.json").read_text())["series"]["VIX"]
@@ -133,5 +140,5 @@ def main():
     (OUT / "vix_fit.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.FIT_VIX)

@@ -271,6 +271,10 @@ def run_local(
     show: bool = True,
 ) -> tuple[pd.DataFrame, plt.Figure]:
     """Run the VIX constant-maturity ATM extraction and plot example."""
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _parse_args()
+        cache_root, output_dir = args.cache_root, args.output_dir
+        target_days, show = args.target_days, not args.no_show
     if local != Locals.PLOT_VIX_1M_ATM_VOL:
         raise NotImplementedError(local)
 
@@ -332,17 +336,5 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> None:
-    """Parse command-line arguments and run the example."""
-    args = _parse_args()
-    run_local(
-        local=Locals.PLOT_VIX_1M_ATM_VOL,
-        cache_root=args.cache_root,
-        output_dir=args.output_dir,
-        target_days=args.target_days,
-        show=not args.no_show,
-    )
-
-
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.PLOT_VIX_1M_ATM_VOL)

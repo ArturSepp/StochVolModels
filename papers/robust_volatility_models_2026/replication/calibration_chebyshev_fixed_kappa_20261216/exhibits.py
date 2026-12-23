@@ -127,7 +127,7 @@ class Locals(Enum):
     SUMMARY = 1
 
 
-def run_local(local=Locals.SUMMARY):
+def run_local(local: Locals = Locals.SUMMARY):
     """Compare the two pricing algorithms at identical and separately fitted parameters."""
     if local is not Locals.SUMMARY:
         raise ValueError(local)
@@ -196,6 +196,6 @@ def run_local(local=Locals.SUMMARY):
     print(pd.DataFrame(tables).to_string(index=False))
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.SUMMARY)
 

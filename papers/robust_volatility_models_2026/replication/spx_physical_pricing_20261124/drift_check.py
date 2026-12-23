@@ -1,5 +1,6 @@
 """Release the pricing drift alone while preserving the estimated physical diffusion."""
 
+from enum import Enum
 import json
 
 import numpy as np
@@ -10,7 +11,13 @@ from .physical import OUT
 from .pricing import COARSE, MEDIUM, FINE, market, evaluate_iv, quote_metrics
 
 
-def main():
+class Locals(Enum):
+    DRIFT_CHECK = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.DRIFT_CHECK:
+        raise ValueError(f'Unknown local case: {local}')
     hist = json.loads((OUT / "physical.json").read_text())
     p = hist["parameters"]
     df, chain, weights, ref = market()
@@ -87,5 +94,5 @@ def main():
     print("Final fixed-loading RMSE", record["rmse_pp"], flush=True)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.DRIFT_CHECK)

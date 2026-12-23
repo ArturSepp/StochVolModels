@@ -408,5 +408,5 @@ def run_local(local: Locals = Locals.SYNTHETIC):
     print(report.table("facets").to_string(index=False), output / "report.json")
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.SYNTHETIC)

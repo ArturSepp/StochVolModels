@@ -5,6 +5,8 @@ No code or results are written to the reference studies.
 """
 from __future__ import annotations
 
+from enum import Enum
+import sys
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict
@@ -245,7 +247,7 @@ def run(labels: list[str], workers: int) -> None:
             job.result()
 
 
-def main() -> None:
+def _cli_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", choices=list(pilot.CASES))
     parser.add_argument(
@@ -253,14 +255,32 @@ def main() -> None:
         type=int,
         default=1,
     )
-    args = parser.parse_args()
+    return parser
+
+
+class Locals(Enum):
+    FITS = 1
+
+
+def run_local(local: Locals, *, options=None):
+    if local is not Locals.FITS:
+        raise ValueError(f'Unknown local case: {local}')
+    if options is not None:
+        args = options
+    elif __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_parser().parse_args()
+    else:
+        args = argparse.Namespace(
+            snapshot=None,
+            workers=1,
+        )
     if args.workers < 1:
-        parser.error("workers must be positive")
+        _cli_parser().error("workers must be positive")
     run(
         labels=[args.snapshot] if args.snapshot else list(pilot.CASES),
         workers=args.workers,
     )
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.FITS)

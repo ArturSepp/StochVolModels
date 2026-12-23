@@ -11,6 +11,8 @@ provider-backed observation without changing the fitting code.
 
 from __future__ import annotations
 
+from enum import Enum
+import sys
 import argparse
 from pathlib import Path
 
@@ -65,26 +67,39 @@ def fit_and_plot_smile(maturity: str) -> tuple[dict[str, float], float, plt.Figu
     return fit_params, rmse, figure
 
 
-def main() -> None:
-    """Parse CLI arguments and run the bundled-chain smile illustration."""
+class Locals(Enum):
+    LOGSV_SMILE_FITTER = 1
+
+
+def _cli_options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--maturity", choices=("1w", "1m"), default="1m")
     parser.add_argument("--output-dir", type=Path)
-    args = parser.parse_args()
+    return parser.parse_args()
 
-    fit_params, rmse, figure = fit_and_plot_smile(maturity=args.maturity)
+
+def run_local(local: Locals, *, maturity="1m", output_dir=None):
+    """Run the selected example with the supplied settings."""
+    if local is not Locals.LOGSV_SMILE_FITTER:
+        raise ValueError(f'Unknown local case: {local}')
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        maturity = args.maturity
+        output_dir = args.output_dir
+
+    fit_params, rmse, figure = fit_and_plot_smile(maturity=maturity)
     print(f"fitted_logsv={fit_params}")
     print(f"implied_vol_rmse={rmse:.8f}")
 
-    if args.output_dir is None:
+    if output_dir is None:
         plt.show()
     else:
-        args.output_dir.mkdir(parents=True, exist_ok=True)
-        output_path = args.output_dir / f"oca_generated_logsv_smile_{args.maturity}.png"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        output_path = output_dir / f"oca_generated_logsv_smile_{maturity}.png"
         figure.savefig(output_path, dpi=160)
         plt.close(figure)
         print(f"plot={output_path.resolve()}")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.LOGSV_SMILE_FITTER)

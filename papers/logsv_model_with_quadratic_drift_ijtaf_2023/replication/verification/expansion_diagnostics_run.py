@@ -8,6 +8,7 @@ it does not fit or tune parameters to reference prices, and does not update fixt
 import argparse
 from dataclasses import asdict
 from enum import Enum
+import sys
 import hashlib
 import json
 from pathlib import Path
@@ -147,26 +148,32 @@ class Locals(Enum):
 
 def run_local(local: Locals, output=None):
     """Execute the selected experimental group."""
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        local = Locals.ALGEBRA if args.algebra_only else Locals.BENCHMARK
+        output = args.output
     if local is Locals.ALGEBRA:
-        return algebra_checks()
+        result = algebra_checks()
+        if __name__ == '__main__':
+            print(json.dumps(result))
+        return result
+    if local is not Locals.BENCHMARK or output is None:
+        raise ValueError("Supply an output path for the benchmark")
+    output = output.expanduser().resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
     return benchmark(output)
 
 
-def main():
+def _cli_options():
     """Run from a checkout and write only the explicitly requested report."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--algebra-only", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.algebra_only:
-        print(json.dumps(run_local(Locals.ALGEBRA)))
-        return
-    if args.output is None:
+    if not args.algebra_only and args.output is None:
         parser.error("--output is required for the benchmark")
-    target = args.output.expanduser().resolve()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    run_local(Locals.BENCHMARK, target)
+    return args
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.BENCHMARK)

@@ -18,6 +18,7 @@ import argparse
 import os
 from datetime import date
 from enum import Enum
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -168,14 +169,29 @@ def _save_or_show(figures: dict[str, plt.Figure], output_dir: Path | None) -> No
 def run_local(
     local: Locals,
     *,
-    cache_root: Path,
-    ticker: str,
-    start_date: date,
-    end_date: date,
-    valuation_date: date,
-    output_dir: Path | None,
+    cache_root: Path | None = None,
+    ticker: str = 'SPY',
+    start_date: date = date(2026, 7, 1),
+    end_date: date = date(2026, 7, 31),
+    valuation_date: date = date(2026, 7, 17),
+    output_dir: Path | None = None,
 ) -> None:
     """Run one or all SPY monthly analytics cases."""
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _parse_args()
+        local, ticker, cache_root = Locals(args.case), args.ticker, args.cache_root
+        start_date, end_date = args.start_date, args.end_date
+        valuation_date, output_dir = args.valuation_date, args.output_dir
+    cache_root = (
+        cache_root.expanduser().resolve()
+        if cache_root is not None
+        else Path(THETADATA_LOCAL_PATH) / ticker.lower()
+    )
+    if not cache_root.joinpath('manifest.json').is_file():
+        raise FileNotFoundError(
+            f'no OCA ThetaData cache at {cache_root}; run '
+            '`OptionChainAnalytics/examples/build_thetadata_eod_cache.py` first'
+        )
     options_data = load_thetadata_options_data(
         cache_root=cache_root,
         start=pd.Timestamp(start_date),
@@ -232,28 +248,5 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> None:
-    args = _parse_args()
-    cache_root = (
-        args.cache_root.expanduser().resolve()
-        if args.cache_root is not None
-        else Path(THETADATA_LOCAL_PATH) / args.ticker.lower()
-    )
-    if not cache_root.joinpath('manifest.json').is_file():
-        raise FileNotFoundError(
-            f'no OCA ThetaData cache at {cache_root}; run '
-            '`OptionChainAnalytics/examples/build_thetadata_eod_cache.py` first'
-        )
-    run_local(
-        Locals(args.case),
-        cache_root=cache_root,
-        ticker=args.ticker,
-        start_date=args.start_date,
-        end_date=args.end_date,
-        valuation_date=args.valuation_date,
-        output_dir=args.output_dir,
-    )
-
-
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.RUN_ALL)

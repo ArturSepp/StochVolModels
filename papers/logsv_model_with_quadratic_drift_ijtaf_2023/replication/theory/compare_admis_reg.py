@@ -125,5 +125,4 @@ def run_local(local: Locals) -> None:
 
 
 if __name__ == '__main__':
-    local = Locals.LOGNORMAL_SV_COMBINED
-    run_local(local=local)
+    run_local(local=Locals.LOGNORMAL_SV_COMBINED)

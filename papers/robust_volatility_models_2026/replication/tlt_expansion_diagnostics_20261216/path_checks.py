@@ -43,7 +43,7 @@ class Locals(Enum):
     PATH = 1
 
 
-def run_local(local=Locals.PATH):
+def run_local(local: Locals = Locals.PATH):
     """Generate a separate check set before assessing the degree rule."""
     if local is Locals.PATH:
         jobs = [(label, pc) for label in LABELS for pc in (25, 50, 75)]
@@ -51,6 +51,6 @@ def run_local(local=Locals.PATH):
             list(pool.map(one, jobs))
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.PATH)
 

@@ -1,5 +1,7 @@
 """Recompute the frozen adverse BTC refinement and two-year conditional-variance decisions."""
 
+from enum import Enum
+import sys
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import json
@@ -197,13 +199,31 @@ def replay(spec, workers):
                                          mc=perf_counter()-mc_start, total=perf_counter()-start)))
 
 
-def main():
+def _cli_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="write the complete per-quote and per-bin JSON report")
     parser.add_argument("--workers", type=int, default=8, help="concurrent Monte Carlo chunks (default 8)")
-    args = parser.parse_args()
+    return parser
+
+
+class Locals(Enum):
+    PDE_PORTABLE = 1
+
+
+def run_local(local: Locals, *, options=None):
+    if local is not Locals.PDE_PORTABLE:
+        raise ValueError(f'Unknown local case: {local}')
+    if options is not None:
+        args = options
+    elif __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_parser().parse_args()
+    else:
+        args = argparse.Namespace(
+            output=None,
+            workers=8,
+        )
     if args.workers <= 0:
-        parser.error("--workers must be positive")
+        _cli_parser().error("--workers must be positive")
     report = replay(json.loads(FIXTURE.read_bytes()), args.workers)
     if args.output:
         args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n", encoding="utf-8")
@@ -211,8 +231,11 @@ def main():
         rows = report[group]
         print(f"{group}: {sum(r['reproduced'] for r in rows)}/{len(rows)} decisions reproduced")
     print(f"All density and vanilla controls passed: {report['verified']}. Total {report['seconds']['total']:.1f}s")
-    return 0 if report["verified"] else 1
+    status = 0 if report["verified"] else 1
+    if __name__ == "__main__" and status:
+        raise SystemExit(status)
+    return status
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__ == '__main__':
+    run_local(local=Locals.PDE_PORTABLE)

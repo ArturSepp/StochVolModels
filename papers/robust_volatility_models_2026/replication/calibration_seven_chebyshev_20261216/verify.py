@@ -124,7 +124,7 @@ class Locals(Enum):
     ALL = auto()
 
 
-def run_local(local=Locals.ALL):
+def run_local(local: Locals = Locals.ALL):
     if local != Locals.ALL:
         raise ValueError(local)
     order = ("Linear", "ExpOU", "Quadratic", "GARCH", "Heston", "Gaussian", "ThreeHalves")
@@ -136,5 +136,5 @@ def run_local(local=Locals.ALL):
             job.result()
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.ALL)

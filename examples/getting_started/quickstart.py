@@ -1,5 +1,6 @@
 """Deterministic offline first result for the stable LogSV API."""
 
+from enum import Enum
 from time import perf_counter
 
 import numpy as np
@@ -8,8 +9,14 @@ from scipy.special import ndtr
 import stochvolmodels as svm
 
 
-def main() -> None:
+class Locals(Enum):
+    QUICKSTART = 1
+
+
+def run_local(local: Locals) -> None:
     """Price one vanilla and a small synthetic chain, then print compact evidence."""
+    if local is not Locals.QUICKSTART:
+        raise ValueError(f'Unknown local case: {local}')
     started = perf_counter()
     params = svm.LogSvParams(
         sigma0=1.0,
@@ -70,5 +77,5 @@ def main() -> None:
     print(f"elapsed_seconds={perf_counter() - started:.2f}")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.QUICKSTART)

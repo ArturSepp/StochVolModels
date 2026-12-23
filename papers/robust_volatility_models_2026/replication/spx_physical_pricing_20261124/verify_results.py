@@ -1,5 +1,6 @@
 """Check the restricted fits against the archived SPX quotes and plot the smiles."""
 
+from enum import Enum
 import json
 
 import matplotlib
@@ -13,7 +14,13 @@ from .physical import CUTOFF, DATE, OUT, source_data
 from .pricing import market, quote_metrics
 
 
-def main():
+class Locals(Enum):
+    VERIFY_RESULTS = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.VERIFY_RESULTS:
+        raise ValueError(f'Unknown local case: {local}')
     df, _, weights, ref = market()
     hist = json.loads((OUT / "physical.json").read_text())
     opts = json.loads((OUT / "pricing.json").read_text())
@@ -106,5 +113,5 @@ def plot_smiles(df, mid, quotes, filtered_iv):
     plt.close(fig)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.VERIFY_RESULTS)

@@ -4,6 +4,8 @@ Run as a module from the repository root. All reference bundles are read-only.
 """
 from __future__ import annotations
 
+from enum import Enum
+import sys
 import argparse
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from functools import lru_cache
@@ -258,7 +260,7 @@ def expansion_runs(labels: list[str], workers: int) -> None:
                     job.result()
 
 
-def main() -> None:
+def _cli_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", choices=LABELS)
     parser.add_argument(
@@ -266,9 +268,27 @@ def main() -> None:
         type=int,
         default=10,
     )
-    args = parser.parse_args()
+    return parser
+
+
+class Locals(Enum):
+    EXPANSION = 1
+
+
+def run_local(local: Locals, *, options=None):
+    if local is not Locals.EXPANSION:
+        raise ValueError(f'Unknown local case: {local}')
+    if options is not None:
+        args = options
+    elif __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_parser().parse_args()
+    else:
+        args = argparse.Namespace(
+            snapshot=None,
+            workers=10,
+        )
     if args.workers < 1:
-        parser.error("Expected positive worker count")
+        _cli_parser().error("Expected positive worker count")
     labels = [args.snapshot] if args.snapshot else list(LABELS)
     checks = pilot.validated_checks()
     for label in labels:
@@ -281,5 +301,5 @@ def main() -> None:
     expansion_runs(labels, args.workers)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.EXPANSION)

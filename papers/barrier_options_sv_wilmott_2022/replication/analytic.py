@@ -92,5 +92,4 @@ def run_local(local: Locals):
 
 if __name__ == '__main__':
 
-    local = Locals.ANALYTIC
-    run_local(local=local)
+    run_local(local=Locals.ANALYTIC)

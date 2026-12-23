@@ -1,5 +1,6 @@
 """Check the VIX map against exact moments and profile the physical linear drift."""
 
+from enum import Enum
 import json
 
 import numpy as np
@@ -9,7 +10,13 @@ from scipy.optimize import minimize
 from .physical import BOUNDS, CUTOFF, OUT, TAU, filter_path, parameters, source_data, vix_map
 
 
-def main():
+class Locals(Enum):
+    HISTORICAL_CHECKS = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.HISTORICAL_CHECKS:
+        raise ValueError(f'Unknown local case: {local}')
     result = json.loads((OUT / "physical.json").read_text())
     best = min((r for r in result["optimizer_runs"] if r["success"]), key=lambda r: r["mean_nll"])
     x = np.asarray(best["x"])
@@ -86,5 +93,5 @@ def main():
     print(checks, flush=True)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.HISTORICAL_CHECKS)

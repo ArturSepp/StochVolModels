@@ -1,5 +1,7 @@
 """Check numerical resolution at the fitted vector, without reoptimising."""
 
+from enum import Enum
+import sys
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
@@ -72,19 +74,36 @@ def check_one(job: tuple[str, str]) -> Record:
     }
 
 
-def main() -> None:
+def _cli_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--workers",
         type=int,
         default=1,
     )
-    args = parser.parse_args()
+    return parser
+
+
+class Locals(Enum):
+    GRID_CHECKS = 1
+
+
+def run_local(local: Locals, *, options=None):
+    if local is not Locals.GRID_CHECKS:
+        raise ValueError(f'Unknown local case: {local}')
+    if options is not None:
+        args = options
+    elif __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_parser().parse_args()
+    else:
+        args = argparse.Namespace(
+            workers=1,
+        )
     jobs = [(label, test) for test in GRIDS for label in LABELS]
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         rows = list(pool.map(check_one, jobs))
     pd.DataFrame(rows).to_csv(HERE / "grid_checks.csv", index=False)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.GRID_CHECKS)

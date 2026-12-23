@@ -22,6 +22,7 @@ The figure replaces beta_five.png of ../empirical_bloomberg_20261030 (VIX, OVX, 
 and ETH DVOL); OVX and ETH DVOL stay in the index table of the paper. Nothing is estimated
 here, and the legacy ATM series are not drawn.
 """
+from enum import Enum
 # packages
 import hashlib
 import json
@@ -100,7 +101,13 @@ def draw(panels: List[Panel]) -> Tuple[plt.Figure, Dict[str, str]]:
     return fig, inputs
 
 
-def main() -> None:
+class Locals(Enum):
+    MAKE_BETA_FOUR = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.MAKE_BETA_FOUR:
+        raise ValueError(f'Unknown local case: {local}')
     FIG.mkdir(exist_ok=True)
     for name, panels in FIGURES.items():
         fig, inputs = draw(panels)
@@ -112,4 +119,4 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.MAKE_BETA_FOUR)

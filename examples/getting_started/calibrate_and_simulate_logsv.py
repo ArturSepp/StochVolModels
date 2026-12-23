@@ -1,13 +1,20 @@
 """Fit classical LogSV to the bundled Bitcoin IVs and simulate the fitted risk-neutral paths."""
 
+from enum import Enum
 import numpy as np
 
 import stochvolmodels as svm
 from stochvolmodels.models.logsv import LogSvModel
 
 
-def main() -> None:
+class Locals(Enum):
+    CALIBRATE_AND_SIMULATE_LOGSV = 1
+
+
+def run_local(local: Locals) -> None:
     """Calibrate once and use the fitted dynamics at the four observed expiries."""
+    if local is not Locals.CALIBRATE_AND_SIMULATE_LOGSV:
+        raise ValueError(f'Unknown local case: {local}')
     chain = svm.get_btc_test_chain_data()
     start = svm.LogSvParams(sigma0=1.2, theta=0.6, kappa1=2.21, kappa2=2.18,
                             beta=-0.5, volvol=1.0)
@@ -36,5 +43,5 @@ def main() -> None:
           f"mean terminal annualized volatility={sigma[:, -1].mean():.4f}")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.CALIBRATE_AND_SIMULATE_LOGSV)

@@ -1,4 +1,6 @@
 """Independent numerical and provenance checks of saved DVOL diagnostics."""
+from enum import Enum
+import sys
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -15,10 +17,21 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def main():
+def _cli_root():
     parser = argparse.ArgumentParser()
     parser.add_argument('--replication-root', type=Path, default=BASE.parent)
-    root = parser.parse_args().replication_root
+    return parser.parse_args().replication_root
+
+
+class Locals(Enum):
+    VERIFY_RESULTS = 1
+
+
+def run_local(local: Locals, *, root=BASE.parent):
+    if local is not Locals.VERIFY_RESULTS:
+        raise ValueError(local)
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        root = _cli_root()
     r = json.loads((BASE/'descriptive_results.json').read_text())
     manifest = json.loads((BASE/'reference_manifest.json').read_text())
     report = {'executed_utc':datetime.now(timezone.utc).isoformat(),'series':{}}
@@ -80,5 +93,5 @@ def main():
     print(json.dumps(report,indent=2))
 
 
-if __name__=='__main__':
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.VERIFY_RESULTS)

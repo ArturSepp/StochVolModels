@@ -144,7 +144,7 @@ class Locals(Enum):
     BENCHMARKS = 1
 
 
-def run_local(local=Locals.BENCHMARKS):
+def run_local(local: Locals = Locals.BENCHMARKS):
     """One process per surface, serial starts. Exclude worker setup and warm-up calls."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", choices=LABELS)
@@ -160,5 +160,5 @@ def run_local(local=Locals.BENCHMARKS):
             list(pool.map(benchmark, labels, [args.resume]*len(labels)))
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.BENCHMARKS)

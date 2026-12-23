@@ -10,6 +10,7 @@ No market-data downloads or private datasets are used.
 import argparse
 from dataclasses import asdict
 from enum import Enum
+import sys
 import hashlib
 import json
 from pathlib import Path
@@ -232,9 +233,10 @@ class Locals(Enum):
     STATIONARY = 'stationary'
     PRICING = 'pricing'
     DENSITY = 'density'
+    REPORT = 'report'
 
 
-def run_local(local: Locals):
+def _check_group(local: Locals):
     """Execute one group; numerical-reference failures raise an exception."""
     if local is Locals.DENSITY:
         from .density_pricer_check import density_pricer_checks
@@ -245,7 +247,7 @@ def run_local(local: Locals):
             Locals.PRICING: pricing_checks}[local]()
 
 
-def main():
+def _cli_options():
     """Write reproducible numerical evidence to a requested output file."""
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
@@ -253,28 +255,37 @@ def main():
                        help='Run only the opt-in real-space vanilla price comparison.')
     group.add_argument('--quick', action='store_true', help='Skip the slower PDE/MC price checks.')
     parser.add_argument('--output', type=Path, default=None)
-    args = parser.parse_args()
-    filename = 'logsv_density_verification.json' if args.density else 'logsv_paper_verification.json'
-    target = args.output or Path(local_path.get_output_path())/filename
+    return parser.parse_args()
+
+
+def run_local(local: Locals, *, density=False, quick=False, output=None):
+    """Run one check or write the verification report."""
+    if local is not Locals.REPORT:
+        return _check_group(local)
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        density, quick, output = args.density, args.quick, args.output
+    filename = 'logsv_density_verification.json' if density else 'logsv_paper_verification.json'
+    target = output or Path(local_path.get_output_path())/filename
     target = target.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
-    if args.density:
+    if density:
         groups = [Locals.DENSITY]
         result = dict(scope='Undiscounted MMA density vs IJTAF transform, spectral and MC',
                       checks={})
     else:
-        groups = [local for local in Locals if local is not Locals.DENSITY
-                  and not (args.quick and local is Locals.PRICING)]
+        groups = [local for local in Locals if local not in (Locals.DENSITY, Locals.REPORT)
+                  and not (quick and local is Locals.PRICING)]
         result = dict(scope='MMA flat-backbone reference pricing; both-measure coefficient algebra',
                       source_sha256=hashlib.sha256(Path(afe.__file__).read_bytes()).hexdigest(),
                       simulation=dict(scrambles=4, power=15, fine_steps=512, coarse_steps=256,
                                       seeds=[291026,291027,291028,291029]), checks={})
     for local in groups:
-        result['checks'][local.value] = run_local(local)
+        result['checks'][local.value] = _check_group(local)
         target.write_text(json.dumps(result, indent=2, allow_nan=False), encoding='utf-8')
         print(f'{local.value}: passed', flush=True)
     print(f'Verification saved: {target}', flush=True)
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.REPORT)

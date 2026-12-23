@@ -304,6 +304,4 @@ def run_local(local: Locals):
 
 if __name__ == '__main__':
 
-    local = Locals.PLOT_HESTON_DECOMPOSITION
-
-    run_local(local=local)
+    run_local(local=Locals.PLOT_HESTON_DECOMPOSITION)

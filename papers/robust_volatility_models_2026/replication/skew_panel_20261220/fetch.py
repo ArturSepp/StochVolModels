@@ -7,6 +7,7 @@ The raw Parquet files, absence markers and request ledger remain local.
 
 from __future__ import annotations
 
+from enum import Enum
 import argparse
 import getpass
 import logging
@@ -87,13 +88,31 @@ def fetch(client, symbol: str, day: str) -> str:
     raise RuntimeError("unreachable")
 
 
-def main() -> None:
+def _cli_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--prompt", action="store_true")
-    args = parser.parse_args()
+    return parser
+
+
+class Locals(Enum):
+    FETCH = 1
+
+
+def run_local(local: Locals, *, options=None):
+    if local is not Locals.FETCH:
+        raise ValueError(f'Unknown local case: {local}')
+    if options is not None:
+        args = options
+    elif __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_parser().parse_args()
+    else:
+        args = argparse.Namespace(
+            workers=2,
+            prompt=False,
+        )
     if args.workers < 1:
-        parser.error("Specify at least one worker")
+        _cli_parser().error("Specify at least one worker")
     logging.disable(logging.CRITICAL)
     from thetadata import ThetaClient
 
@@ -136,5 +155,5 @@ def main() -> None:
         raise SystemExit("Some dates failed. Check inputs/requests.csv and retry.")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.FETCH)

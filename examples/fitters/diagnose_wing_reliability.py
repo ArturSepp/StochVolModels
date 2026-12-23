@@ -309,5 +309,5 @@ def run_local(local: Locals = Locals.SYNTHETIC):
     print(result["status"], output/"report.json")
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.SYNTHETIC)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from enum import Enum
+import sys
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from time import perf_counter
@@ -151,13 +153,32 @@ def fit(job):
     )
 
 
-def main():
+def _cli_parser():
     cli = argparse.ArgumentParser(description=__doc__)
     group = cli.add_mutually_exclusive_group()
     group.add_argument("--rv", action="store_true")
     group.add_argument("--theta", action="store_true")
     cli.add_argument("--symbol", choices=list(hist.DATES))
-    args = cli.parse_args()
+    return cli
+
+
+class Locals(Enum):
+    STOCK_CALIBRATION = 1
+
+
+def run_local(local: Locals, *, options=None):
+    if local is not Locals.STOCK_CALIBRATION:
+        raise ValueError(f'Unknown local case: {local}')
+    if options is not None:
+        args = options
+    elif __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_parser().parse_args()
+    else:
+        args = argparse.Namespace(
+            rv=False,
+            theta=False,
+            symbol=None,
+        )
     names = [args.symbol] if args.symbol else list(hist.DATES)
     folder = hist.OUT / ("thetadata_5m" if args.theta else "risklab" if args.rv else "returns_atm")
     if args.theta:
@@ -179,5 +200,5 @@ def main():
         list(pool.map(fit, [(folder, s, m) for s in names for m in MODES]))
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.STOCK_CALIBRATION)

@@ -9,6 +9,7 @@ and pairwise overlap, the legend inside its panel and over no drawn data, and th
 95% band in pixels.
 Exit status 1 if any check fails. Run after make_beta_four.py; nothing is written.
 """
+from enum import Enum
 # packages
 import itertools
 import json
@@ -126,11 +127,17 @@ def k3() -> bool:
     return ok
 
 
-def main() -> None:
+class Locals(Enum):
+    CHECK_BETA_FOUR = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.CHECK_BETA_FOUR:
+        raise ValueError(f'Unknown local case: {local}')
     results = {'K1': k1(), 'K2': k2_and_caption(), 'K3': k3()}
     print('\n', results)
     sys.exit(0 if all(results.values()) else 1)
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.CHECK_BETA_FOUR)

@@ -419,6 +419,4 @@ def run_local(local: Locals):
 
 if __name__ == '__main__':
 
-    local = Locals.PLOT_HESTON_BARRIER
-
-    run_local(local=local)
+    run_local(local=Locals.PLOT_HESTON_BARRIER)

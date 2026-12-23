@@ -228,7 +228,7 @@ def _pilot_check(pilot_path):
     return result
 
 
-def run_local(local: Locals, *, output: Path, pilot_path: Path | None = None):
+def _run_comparison(local: Locals, *, output: Path, pilot_path: Path | None = None):
     """Write source/input hashes and checkpoint every completed comparison."""
     output = output.resolve()
     if pilot_path is not None and output == pilot_path.resolve():
@@ -285,7 +285,20 @@ def run_local(local: Locals, *, output: Path, pilot_path: Path | None = None):
     return result
 
 
-def main():
+def run_local(local: Locals, *, output: Path | None = None, pilot_path: Path | None = None):
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        local = Locals.QUICK if args.quick else Locals.FULL
+        output, pilot_path = args.output, args.pilot
+    if output is None:
+        raise ValueError("Supply an output path for the comparison")
+    result = _run_comparison(local, output=output, pilot_path=pilot_path)
+    if __name__ == '__main__':
+        print(f"PASS {result['mode']}: {output}", flush=True)
+    return result
+
+
+def _cli_options():
     """Command-line replay with explicit artifact paths."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
@@ -294,11 +307,8 @@ def main():
     args = parser.parse_args()
     if args.quick and args.pilot is not None:
         parser.error("--quick and --pilot cannot be combined")
-    result = run_local(
-        Locals.QUICK if args.quick else Locals.FULL, output=args.output, pilot_path=args.pilot
-    )
-    print(f"PASS {result['mode']}: {args.output}", flush=True)
+    return args
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.FULL)

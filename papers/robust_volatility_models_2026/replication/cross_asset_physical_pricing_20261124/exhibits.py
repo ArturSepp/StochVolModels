@@ -1,5 +1,6 @@
 """Verify the OCA comparisons and generate the cross-asset manuscript exhibit."""
 
+from enum import Enum
 import json
 
 import matplotlib
@@ -32,7 +33,13 @@ def row(cells: list) -> str:
     return " & ".join(map(str, cells)) + r" \\"
 
 
-def main() -> None:
+class Locals(Enum):
+    EXHIBITS = 1
+
+
+def run_local(local: Locals) -> None:
+    if local is not Locals.EXHIBITS:
+        raise ValueError(f'Unknown local case: {local}')
     history_rows, pricing_rows, details, summary = [], [], [], []
     checks = {row["case"]: row for row in read("history_checks.json")}
     fig, axes = plt.subplots(2, 3, figsize=(10.5, 6.2), layout="constrained")
@@ -348,5 +355,5 @@ estimates the initial state, drift and diffusion from the same four expiries.}}
     print(f"Verified {len(details)} fits on {sum(v['filtered']['n'] for v in summary)} quotes")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.EXHIBITS)

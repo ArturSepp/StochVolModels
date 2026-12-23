@@ -19,6 +19,7 @@ import warnings
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -40,6 +41,7 @@ class Locals(Enum):
     BTC_LONGEST_EXPIRY = 'btc_longest_expiry'
     BTC_ONE_YEAR = 'btc_one_year'
     SPX_DIFFICULT = 'spx_difficult'
+    REPORT = 'report'
 
 
 @dataclass(frozen=True)
@@ -136,7 +138,7 @@ def compare_time_grids(case: ReferenceCase, *, fine_steps: int, power: int) -> d
     }
 
 
-def run_local(local: Locals, *, power: int = 15, fine_steps: int = 1024,
+def _run_case(local: Locals, *, power: int = 15, fine_steps: int = 1024,
               max_steps: int = 2048) -> dict:
     """Run one case, refining when paired time-grid changes exceed the declared trigger."""
     for count in (fine_steps, max_steps):
@@ -167,16 +169,29 @@ def run_local(local: Locals, *, power: int = 15, fine_steps: int = 1024,
     return result
 
 
-def main() -> None:
+def _cli_options():
     """Write reproducible evidence after each case; unresolved convergence remains explicit."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--power', type=int, default=15)
     parser.add_argument('--fine-steps', type=int, default=1024)
     parser.add_argument('--max-steps', type=int, default=2048)
-    parser.add_argument('--case', choices=[item.value for item in Locals], action='append')
-    args = parser.parse_args()
-    target = (args.output or Path(local_path.get_output_path())/'logsv_long_maturity_mc.json')
+    cases = [item.value for item in Locals if item is not Locals.REPORT]
+    parser.add_argument('--case', choices=cases, action='append')
+    return parser.parse_args()
+
+
+def run_local(local: Locals, *, power: int = 15, fine_steps: int = 1024,
+              max_steps: int = 2048, output=None, cases=None) -> dict:
+    """Compute a single case or save the selected reference cases as a report."""
+    if local is not Locals.REPORT:
+        return _run_case(local, power=power, fine_steps=fine_steps, max_steps=max_steps)
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        args = _cli_options()
+        output, power = args.output, args.power
+        fine_steps, max_steps = args.fine_steps, args.max_steps
+        cases = [Locals(value) for value in args.case] if args.case else None
+    target = (output or Path(local_path.get_output_path())/'logsv_long_maturity_mc.json')
     target = target.expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
     sources = [Path(__file__), Path(monte_carlo.__file__), Path(split_simulation.__file__),
@@ -189,15 +204,15 @@ def main() -> None:
         'limitations': 'Four scrambles give a noisy SE estimate; grid differences are diagnostics, '
                        'not rigorous discretization-error bounds. No forward renormalization.',
         'refinement_rule': '|mean fine-minus-coarse| > max(fine SE, 2 paired-change SE, 5e-7)',
-        'power': args.power, 'seeds': list(SEEDS),
+        'power': power, 'seeds': list(SEEDS),
         'source_sha256': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
         'cases': [],
     }
-    selected = [Locals(value) for value in args.case] if args.case else list(Locals)
+    selected = cases or [item for item in Locals if item is not Locals.REPORT]
     for local in selected:
         print(f'START {local.value}', flush=True)
-        row = run_local(local, power=args.power, fine_steps=args.fine_steps,
-                        max_steps=args.max_steps)
+        row = _run_case(local, power=power, fine_steps=fine_steps,
+                        max_steps=max_steps)
         result['cases'].append(row)
         target.write_text(json.dumps(result, indent=2, allow_nan=False)+'\n', encoding='utf-8')
         last = row['levels'][-1]
@@ -207,7 +222,8 @@ def main() -> None:
                           'max_time_change_bp': max(abs(x) for x in last['fine_minus_coarse_bp'])}),
               flush=True)
     print(f'Saved {target}', flush=True)
+    return result
 
 
 if __name__ == '__main__':
-    main()
+    run_local(local=Locals.REPORT)

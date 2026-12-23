@@ -1,5 +1,6 @@
 """Tabulate within-date sign reversals and paired pricing errors for the quarterly OCA panel."""
 
+from enum import Enum
 import matplotlib
 
 matplotlib.use("Agg")
@@ -74,7 +75,13 @@ def summarise(g):
     )
 
 
-def main():
+class Locals(Enum):
+    PANEL_EXHIBIT = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.PANEL_EXHIBIT:
+        raise ValueError(f'Unknown local case: {local}')
     parts, audits = [], []
     for asset in SOURCES:
         actual = results(asset)
@@ -212,5 +219,5 @@ The empty cell denotes the missing ETH surface.}}
     print(summary.to_string(), flush=True)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.PANEL_EXHIBIT)

@@ -6,6 +6,7 @@ See https://thetadata.net/docs/operations/stock_history_ohlc.html for bar semant
 
 from __future__ import annotations
 
+from enum import Enum
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import getpass
@@ -67,12 +68,23 @@ def download(client, symbol, start, end, path):
             time.sleep(2**attempt)
 
 
-def main():
-    from thetadata import ThetaClient
-
+def _cli_prompt():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prompt", action="store_true")
-    args = parser.parse_args()
+    return parser.parse_args().prompt
+
+
+class Locals(Enum):
+    STOCK_BARS = 1
+
+
+def run_local(local: Locals, *, prompt=False):
+    if local is not Locals.STOCK_BARS:
+        raise ValueError(local)
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        prompt = _cli_prompt()
+    from thetadata import ThetaClient
+
     jobs = []
     for symbol in DATES:
         (ROOT / symbol).mkdir(exist_ok=True, parents=True)
@@ -81,11 +93,11 @@ def main():
         print("All stock months are cached.")
         return
     logging.disable(logging.CRITICAL)
-    if args.prompt and not sys.stdin.isatty():
+    if prompt and not sys.stdin.isatty():
         raise SystemExit("Use a terminal for the hidden prompt.")
     try:
         client = ThetaClient(
-            api_key=getpass.getpass("ThetaData key (hidden) ").strip() if args.prompt else None,
+            api_key=getpass.getpass("ThetaData key (hidden) ").strip() if prompt else None,
             dataframe_type="pandas",
         )
     except Exception as e:
@@ -109,5 +121,5 @@ def main():
         raise SystemExit("Incomplete months. Retry to fill only missing data.")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.STOCK_BARS)

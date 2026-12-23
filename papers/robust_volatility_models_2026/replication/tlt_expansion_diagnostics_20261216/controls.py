@@ -103,7 +103,7 @@ class Locals(Enum):
     CONTROLS = 1
 
 
-def run_local(local=Locals.CONTROLS):
+def run_local(local: Locals = Locals.CONTROLS):
     """Save the inversion controls and local log-volatility results."""
     rows = []
     if local is Locals.CONTROLS:
@@ -116,6 +116,6 @@ def run_local(local=Locals.CONTROLS):
         print(table.to_string(index=False))
 
 
-if __name__ == "__main__":
-    run_local()
+if __name__ == '__main__':
+    run_local(local=Locals.CONTROLS)
 

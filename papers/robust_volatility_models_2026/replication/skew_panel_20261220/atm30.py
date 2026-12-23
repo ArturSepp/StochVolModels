@@ -5,6 +5,8 @@ All inputs/outputs are local. No download or authentication is done here.
 
 from __future__ import annotations
 
+from enum import Enum
+import sys
 import argparse
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
@@ -165,15 +167,26 @@ def archived(symbol):
     print("Archive complete", symbol, flush=True)
 
 
-def main():
+def _check_options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--archive", action="store_true", help="Read the seven archived stock chains (default)."
     )
     parser.parse_args()
+
+
+class Locals(Enum):
+    ARCHIVE = 1
+
+
+def run_local(local: Locals):
+    if local is not Locals.ARCHIVE:
+        raise ValueError(local)
+    if __name__ == '__main__' and len(sys.argv) > 1:
+        _check_options()
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(archived, SYMS))
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == '__main__':
+    run_local(local=Locals.ARCHIVE)
