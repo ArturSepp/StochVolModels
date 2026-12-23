@@ -230,7 +230,7 @@ Further working papers that use the package are listed in
 
 Cite the [software version](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff)
 you used and the papers behind your calculations. The
-[README citation section](https://github.com/ArturSepp/StochVolModels#citation)
+[README citation section](https://github.com/ArturSepp/StochVolModels#user-content-citation)
 provides BibTeX entries for the software and papers.
 
 ## Project resources
