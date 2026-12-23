@@ -26,7 +26,7 @@ parameters fitted to four volatility indices. This case study evaluates what tho
 without market data.
 
 ```{note}
-The [2026 manuscript](https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf) compares seven models.
+The [2026 arXiv preprint](https://arxiv.org/abs/2612.36323) compares seven models.
 The four principles discussed here come from the earlier abstract and the published article
 that cites it. The calculations use parameters from the [original SSRN figure script](https://github.com/ArturSepp/StochVolModels/blob/588193611f4fbf5595d60b198e34cb5c24826f8a/papers/volatility_models/article_figures.py).
 ```
@@ -168,7 +168,7 @@ All cases take seconds. The recorded parameters are those of `MODEL_PARAMS_TABLE
 
 ## References
 
-- Sepp, A. and Rakhmonov, P. (2026). [*What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and a Common Pricing Method*](https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf).
+- Sepp, A. and Rakhmonov, P. (2026). [*What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and a Common Pricing Method*](https://arxiv.org/abs/2612.36323).
   Revised 22 December 2026. Submitted to *Frontiers of Mathematical Finance*. [Earlier SSRN version](https://doi.org/10.2139/ssrn.4647027).
 - Sepp, A. and Rakhmonov, P. (2023). Log-normal stochastic volatility model with quadratic drift.
   *International Journal of Theoretical and Applied Finance* 26(8), 2450003.

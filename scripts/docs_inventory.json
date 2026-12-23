@@ -512,7 +512,7 @@
       "status": "Submitted to Frontiers of Mathematical Finance. Revision of SSRN 4647027. The 38-surface study requires separate market inputs.",
       "entry_point": "papers/robust_volatility_models_2026/replication/stage_manuscript.py",
       "replication": "Local exhibit staging. Empirical workflows depend on licensed and private inputs.",
-      "url": "https://github.com/ArturSepp/StochVolModels/blob/main/papers/robust_volatility_models_2026/paper/robust_volatility_models.pdf",
+      "url": "https://arxiv.org/abs/2612.36323",
       "earlier_version": {
         "title": "What is a robust stochastic volatility model",
         "authors": "Sepp, A. and Rakhmonov, P.",
