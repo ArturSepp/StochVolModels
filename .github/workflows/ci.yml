@@ -1,18 +1,56 @@
 # SHARED CI CORE v1.0 — T2 — synced 2026-08-22
 name: CI
-run-name: ${{ (github.event_name == 'schedule' || inputs.live_dependencies) && 'Dependency compatibility (live resolution)' || 'CI' }}
+run-name: >-
+  CI · ${{ github.event_name == 'schedule'
+    && (github.event.schedule == '37 3 * * 1-6' && 'daily locked + live + floors' || 'full backstop · locked + live + floors')
+    || format('locked={0} live={1} floors={2}', inputs.locked_verification, inputs.live_dependencies, inputs.lowest_direct) }}
 
 permissions:
   contents: read
 
 on:
   workflow_call:
+    inputs:
+      locked_verification:
+        description: Run the locked platform matrix and clean wheel
+        type: boolean
+        default: true
+      live_dependencies:
+        description: Also resolve current versions on Linux 3.11, 3.13 and 3.14
+        type: boolean
+        default: false
+      lowest_direct:
+        description: Run both Python 3.11 dependency floors
+        type: boolean
+        default: false
+      macos_quickstart:
+        description: Run the core quickstart alongside the macOS source tests
+        type: boolean
+        default: false
+    outputs:
+      job_results:
+        description: Report the full CI profile only when the macOS quickstart is included
+        value: ${{ inputs.macos_quickstart && toJSON(jobs) || '' }}
   schedule:
-    - cron: "37 3 * * *"
+    # Use the Sunday slot for the full backstop instead of launching a second run.
+    - cron: "37 3 * * 1-6"
+    - cron: "37 3 * * 0"
   workflow_dispatch:
     inputs:
+      locked_verification:
+        description: Run the locked platform matrix and clean wheel
+        type: boolean
+        default: true
+      lowest_direct:
+        description: Run both Python 3.11 dependency floors
+        type: boolean
+        default: true
+      split_windows_regressions:
+        description: Pilot two Windows regression groups with the same locked tests
+        type: boolean
+        default: false
       live_dependencies:
-        description: Resolve current dependencies as in scheduled CI
+        description: Resolve current versions on Linux 3.11, 3.13 and 3.14
         type: boolean
         default: false
 
@@ -29,13 +67,16 @@ env:
 
 jobs:
   linux-source:
+    name: Linux source (${{ matrix.python-version }}, ${{ matrix.profile }})
+    needs: stack-policy
+    # A failed import check must not suppress the independently selected tests.
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.locked_verification || inputs.live_dependencies) }}
     runs-on: ubuntu-latest
     # Python 3.12 also measures coverage and verifies the portable PDE fixtures.
     timeout-minutes: ${{ matrix.python-version == '3.12' && 45 || 30 }}
     strategy:
       fail-fast: false
-      matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+      matrix: ${{ fromJSON(needs.stack-policy.outputs.sources) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,27 +98,39 @@ jobs:
             sleep "$delay"
           done
 
-      - name: Resolve current compatibility environment
+      - name: Isolate live resolution
+        if: matrix.profile == 'live'
+        run: echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TEMP/svm-live" >> "$GITHUB_ENV"
+
+      - name: Sync the selected Linux test environment
         if: matrix.python-version != '3.12'
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if uv sync --group test ${{ (github.event_name == 'schedule' || inputs.live_dependencies) && env.LIVE_UPGRADE_ARGS || '--locked' }}; then exit 0; fi
+            if [ "${{ matrix.profile }}" = live ]; then
+              if python -I .github/scripts/ci_profiles.py resolve ${{ env.LIVE_UPGRADE_ARGS }}; then exit 0; fi
+            elif uv sync --group test --locked; then
+              exit 0
+            fi
             if [ "$attempt" -eq 3 ]; then echo "::error::uv sync failed after 3 attempts"; exit 1; fi
             delay=$((attempt * 30 - 15))
             echo "::warning::uv sync attempt $attempt failed; retrying in ${delay}s"
             sleep "$delay"
           done
 
+      - name: Record Linux source dependencies
+        run: uv run --no-sync python -I .github/scripts/ci_profiles.py record "${{ matrix.profile }}-${{ matrix.python-version == '3.12' && 'test-research' || 'test' }}"
+
       - name: Run fast source tests
         if: matrix.python-version != '3.12'
-        run: uv run --no-sync pytest -m "not slow" -v
+        run: uv run --no-sync pytest -m "not slow" -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
 
       - name: Run authoritative source tests with coverage
         if: matrix.python-version == '3.12'
         run: >-
           uv run --no-sync pytest -m "not slow"
           --cov=stochvolmodels --cov-report=term-missing --cov-report=json:coverage.json
+          --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
 
       - name: Verify portable PDE fixtures and Black prices
         if: matrix.python-version == '3.12'
@@ -97,7 +150,16 @@ jobs:
           name: stochvolmodels-coverage
           path: coverage.json
 
+      - name: Retain pytest timings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings-linux-source-${{ matrix.profile }}-${{ matrix.python-version }}-${{ github.run_attempt }}
+          path: pytest-timings.xml
+          if-no-files-found: error
+          retention-days: 7
+
   linux-pde-reference:
+    if: github.event_name == 'schedule' || inputs.locked_verification
     name: Historical LSV comparisons
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -108,10 +170,13 @@ jobs:
           python-version: "3.12"
       - name: Sync locked test and research dependencies
         run: uv sync --locked --group test --extra research
+      - name: Record historical comparison dependencies
+        run: uv run --no-sync python -I .github/scripts/ci_profiles.py record locked-test-research
       - name: Compare the public engine with the historical LSV implementation
         run: uv run --no-sync pytest -m pde_reference
 
   windows-source:
+    if: github.event_name == 'schedule' || inputs.locked_verification
     runs-on: windows-latest
     timeout-minutes: 45
 
@@ -126,15 +191,29 @@ jobs:
       - name: Sync locked test environment
         run: uv sync --group test --locked
 
+      - name: Record Windows source dependencies
+        run: uv run --no-sync python -I .github/scripts/ci_profiles.py record locked-test
+
       - name: Run fast source tests
-        run: uv run --no-sync pytest -m "not slow" -v
+        run: uv run --no-sync pytest -m "not slow" -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
+
+      - name: Retain pytest timings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings-windows-source-${{ github.run_attempt }}
+          path: pytest-timings.xml
+          if-no-files-found: error
+          retention-days: 7
 
   windows-numerical:
+    if: github.event_name == 'schedule' || inputs.locked_verification
     uses: ./.github/workflows/windows-numerical.yml
     with:
       revision: ${{ github.sha }}
+      split_regressions: ${{ github.event_name == 'workflow_dispatch' && inputs.split_windows_regressions }}
 
   linux-slow-doc-examples:
+    if: github.event_name == 'schedule' || inputs.locked_verification
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -163,29 +242,105 @@ jobs:
       - name: Sync locked test environment
         run: uv sync --group test --locked
 
+      - name: Record slow example dependencies
+        run: uv run --no-sync python -I .github/scripts/ci_profiles.py record locked-test
+
       - name: Run slow documentation example
-        run: uv run --no-sync pytest -m slow -v "src/stochvolmodels/tests/test_docs_examples.py::test_documentation_script_case[${{ matrix.case }}]"
+        run: >-
+          uv run --no-sync pytest -m slow -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
+          "src/stochvolmodels/tests/test_docs_examples.py::test_documentation_script_case[${{ matrix.case }}]"
+
+      # Check the complete assignment once, outside the timed example and calibration jobs.
+      - name: Verify regression and documentation assignments
+        if: strategy.job-index == 0
+        run: uv run --no-sync pytest -q .github/scripts/test_ci_partition.py
+
+      - name: Retain pytest timings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings-linux-doc-${{ matrix.case }}-${{ github.run_attempt }}
+          path: pytest-timings.xml
+          if-no-files-found: error
+          retention-days: 7
 
   macos-source-smoke:
+    if: github.event_name == 'schedule' || inputs.locked_verification
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ inputs.macos_quickstart && 35 || 30 }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv and Python 3.12
+        id: setup
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
 
+      - name: Sync core environment
+        if: inputs.macos_quickstart
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
+        run: |
+          uv sync --locked
+          uv run --no-sync python -I .github/scripts/ci_profiles.py record locked-core
+          uv run --no-sync python - <<'PY'
+          import platform
+          import sys
+          from importlib.util import find_spec
+
+          print(sys.version, platform.machine(), sys.prefix)
+          for module in ("mpmath", "option_chain_analytics", "qis", "pytest"):
+              assert find_spec(module) is None, f"Unexpected core dependency: {module}"
+          PY
+
+      - name: Validate Colab mirror
+        if: inputs.macos_quickstart
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
+        run: uv run --no-sync python scripts/check_quickstart_notebook.py
+
+      - name: Run canonical offline example
+        if: inputs.macos_quickstart
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
+        run: uv run --no-sync python examples/getting_started/quickstart.py
+
+      # An unsuccessful quickstart must not suppress the independent source tests.
       - name: Sync locked test environment
-        run: uv sync --group test --locked
+        id: sync_tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-tests
+        run: |
+          uv sync --group test --locked
+          uv run --no-sync python -I .github/scripts/ci_profiles.py record locked-test
+          uv run --no-sync python - <<'PY'
+          import platform
+          import sys
+
+          print(sys.version, platform.machine(), sys.prefix)
+          assert sys.version_info[:2] == (3, 12) and platform.machine() == "arm64"
+          PY
 
       - name: Run fast source tests
-        run: uv run --no-sync pytest -m "not slow" -v
+        if: ${{ !cancelled() && steps.sync_tests.outcome == 'success' }}
+        env:
+          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-tests
+        # Offset the project's quiet default to log individual test IDs.
+        run: uv run --no-sync pytest -m "not slow" -vv --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
+
+      - name: Retain pytest timings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings-macos-source-${{ github.run_attempt }}
+          path: pytest-timings.xml
+          if-no-files-found: error
+          retention-days: 7
 
   wheel:
-    name: built wheel (core install)
+    if: github.event_name == 'schedule' || inputs.locked_verification
+    name: built wheel (fresh pip core install)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -207,6 +362,8 @@ jobs:
           "$(uv python find 3.12)" -m venv "$RUNNER_TEMP/wheelcheck-venv"
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -m pip install dist/*.whl
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -m pip check
+      - name: Record fresh pip core dependencies
+        run: '"$RUNNER_TEMP/wheelcheck-venv/bin/python" -I .github/scripts/ci_profiles.py record fresh-pip-core'
       - name: Verify core metadata and pricing outside the checkout
         run: |
           mkdir -p "$RUNNER_TEMP/wheelcheck"
@@ -226,6 +383,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/wheelcheck"
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -m pip install pytest pytest-regressions
+          "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I "$GITHUB_WORKSPACE/.github/scripts/ci_profiles.py" record fresh-pip-tests
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I -m pytest --pyargs stochvolmodels \
             -m "not slow" -q -rs --junitxml=wheel-fast.xml
       - name: Group wheel skips and flag missing core checks
@@ -240,6 +398,8 @@ jobs:
 
   stack-policy:
     name: stack import boundaries
+    outputs:
+      sources: ${{ steps.profiles.outputs.sources }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -248,6 +408,11 @@ jobs:
         with:
           python-version: "3.12"
           enable-cache: false
+      - name: Validate profiles and select Linux source jobs
+        id: profiles
+        env:
+          PROFILE_INPUTS: ${{ toJSON(inputs) }}
+        run: python -I .github/scripts/ci_profiles.py plan
       - name: Exercise policy regressions
         run: python .github/scripts/check_stack_imports.py --self-test
       - name: Check stack imports and optional adapter isolation
@@ -255,7 +420,7 @@ jobs:
 
   lowest-dependencies:
     # Floor resolution is compatibility maintenance, not a verdict on an unrelated edit.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || inputs.lowest_direct
     name: lowest direct dependencies (Python 3.11, ${{ matrix.extras || 'core' }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -271,10 +436,13 @@ jobs:
       - name: Keep the test environment outside the checkout
         run: echo "UV_PROJECT_ENVIRONMENT=$RUNNER_TEMP/lowest-dependencies" >> "$GITHUB_ENV"
       - name: Resolve a fresh lowest-direct test environment
-        # Upgrade ignores lockfile preference; this job never commits its experimental lock.
-        run: uv sync --python 3.11 --resolution lowest-direct ${{ env.LIVE_UPGRADE_ARGS }} --group test ${{ matrix.extras }}
+        run: >-
+          python -I .github/scripts/ci_profiles.py resolve --python 3.11 --resolution lowest-direct
+          ${{ env.LIVE_UPGRADE_ARGS }} ${{ matrix.extras }}
       - name: Record installed versions
-        run: uv pip freeze --python "$UV_PROJECT_ENVIRONMENT/bin/python"
+        run: |
+          uv pip freeze --python "$UV_PROJECT_ENVIRONMENT/bin/python"
+          "$UV_PROJECT_ENVIRONMENT/bin/python" -I .github/scripts/ci_profiles.py record "lowest-direct-${{ matrix.extras && 'research' || 'core' }}"
       - name: Check optional dependencies stay outside package-root import
         run: uv run --no-sync python .github/scripts/check_stack_imports.py --check-root
       - name: Test declared dependency floors without live provider credentials

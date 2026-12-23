@@ -1,0 +1,33 @@
+name: Observe Required checks
+run-name: Observe Required checks run ${{ github.event.workflow_run.id }}
+on:
+  workflow_run:
+    workflows: ["Required checks"]
+    types: [completed]
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  pull-requests: read
+concurrency:
+  group: observe-required-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.event.workflow_run.path == '.github/workflows/required.yml' &&
+      (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.run_attempt > 1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # For workflow_run, github.sha is the trusted default-branch commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/scripts/ci_retry_policy.py
+      - name: Diagnose runner shortages without submitting retries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B .github/scripts/ci_retry_policy.py

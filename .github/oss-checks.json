@@ -75,48 +75,84 @@
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
         "Install uv and Python ${{ matrix.python-version }}",
         "Sync locked primary environment",
-        "Resolve current compatibility environment",
+        "Isolate live resolution",
+        "Sync the selected Linux test environment",
+        "Record Linux source dependencies",
         "Run fast source tests",
         "Run authoritative source tests with coverage",
+        "Verify portable PDE fixtures and Black prices",
         "Enforce stable coverage scope",
-        "Upload coverage diagnostics"
+        "Upload coverage diagnostics",
+        "Retain pytest timings"
       ],
       "windows-source": [
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
         "Install uv and Python 3.12",
         "Sync locked test environment",
-        "Run fast source tests"
+        "Record Windows source dependencies",
+        "Run fast source tests",
+        "Retain pytest timings"
+      ],
+      "linux-slow-doc-examples": [
+        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Install uv and Python 3.12",
+        "Sync locked test environment",
+        "Record slow example dependencies",
+        "Run slow documentation example",
+        "Verify regression and documentation assignments",
+        "Retain pytest timings"
       ],
       "macos-source-smoke": [
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
         "Install uv and Python 3.12",
+        "Sync core environment",
+        "Validate Colab mirror",
+        "Run canonical offline example",
         "Sync locked test environment",
-        "Run fast source tests"
+        "Run fast source tests",
+        "Retain pytest timings"
       ],
       "wheel": [
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
         "Install uv and Python 3.12",
         "Build the wheel from the source distribution",
-        "Assert wheel contents",
+        "Assert source and wheel contents",
         "Install the core wheel with plain pip",
+        "Record fresh pip core dependencies",
         "Verify core metadata and pricing outside the checkout",
         "Run PDE examples against the installed core wheel",
-        "Run installed-package fast tests"
+        "Run installed-package fast tests",
+        "Group wheel skips and flag missing core checks",
+        "Validate installed accumulator PDE and Monte Carlo references"
       ],
       "stack-policy": [
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        "astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d",
+        "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951",
+        "Validate profiles and select Linux source jobs",
         "Exercise policy regressions",
         "Check stack imports and optional adapter isolation"
       ],
       "lowest-dependencies": [
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        "astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d",
+        "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951",
         "Keep the test environment outside the checkout",
         "Resolve a fresh lowest-direct test environment",
         "Record installed versions",
         "Check optional dependencies stay outside package-root import",
         "Test declared dependency floors without live provider credentials"
+      ],
+      "linux-pde-reference": [
+        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951",
+        "Sync locked test and research dependencies",
+        "Record historical comparison dependencies",
+        "Compare the public engine with the historical LSV implementation"
+      ]
+    },
+    "ci-retry-observer": {
+      "observe": [
+        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "Diagnose runner shortages without submitting retries"
       ]
     },
     "windows-numerical": {
@@ -125,7 +161,8 @@
         "Install uv and Python 3.12",
         "Sync locked test environment",
         "Run numerical regressions",
-        "Run the full Bitcoin calibration case"
+        "Run the full Bitcoin calibration case",
+        "Retain pytest timings"
       ]
     },
     "docs": {

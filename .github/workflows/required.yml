@@ -1,8 +1,16 @@
 name: Required checks
+run-name: >-
+  Required checks · ${{ github.event_name == 'pull_request' && 'locked + clean wheel'
+    || (inputs.full_profile && 'locked + clean wheel + live + floors' || 'locked + clean wheel + floors') }}
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      full_profile:
+        description: Include live Linux resolution alongside the locked matrix and both floors
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -18,7 +26,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      dependencies: ${{ steps.check.outputs.dependencies }}
+      proposed: ${{ steps.route.outputs.proposed }}
+      dependencies: >-
+        ${{ (steps.check.outputs.dependencies == 'true' || steps.route.outputs.dependencies == 'true')
+            && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -35,6 +46,16 @@ jobs:
           echo "OSS_ACTIONLINT=$RUNNER_TEMP/actionlint" >> "$GITHUB_ENV"
       - name: Prepare the locked package interpreter for package-owned source checks
         run: uv sync --locked --group test
+      # Observation only. The proposal must never suppress a required component.
+      - name: Record the proposed checks for the complete change set
+        id: route
+        run: python .github/scripts/ci_routes.py observe
+      - name: Exercise route and gate contracts
+        run: uv run --no-sync pytest -q .github/scripts/test_ci_routes.py
+      - name: Exercise the retry policy offline
+        run: uv run --no-sync pytest -q .github/scripts/test_ci_retry_policy.py
+      - name: Exercise CI profiles and release prerequisites
+        run: uv run --no-sync pytest -q .github/scripts/test_ci_profiles.py
       - name: Check selected source and metadata
         id: check
         env:
@@ -46,6 +67,11 @@ jobs:
           uv run --no-project --with-requirements .github/oss-checks-requirements.txt python .github/oss_checks.py preflight --working-tree --revision HEAD --base "$BASE" --python "$GITHUB_WORKSPACE/.venv/bin/python" --output-dir "$RUNNER_TEMP/oss-checks"
   ci:
     uses: ./.github/workflows/ci.yml
+    with:
+      locked_verification: true
+      live_dependencies: ${{ github.event_name == 'workflow_dispatch' && inputs.full_profile }}
+      lowest_direct: ${{ github.event_name == 'workflow_dispatch' }}
+      macos_quickstart: true
   docs:
     uses: ./.github/workflows/docs.yml
   static:
@@ -89,7 +115,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
       - name: Fail closed unless every applicable component passed
         env:
           OSS_NEEDS: ${{ toJSON(needs) }}
-        run: python .github/oss_checks.py gate
+        run: |
+          python .github/oss_checks.py gate
+          python .github/scripts/ci_routes.py verify

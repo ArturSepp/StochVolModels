@@ -6,6 +6,10 @@ on:
       revision:
         type: string
         required: true
+      split_regressions:
+        description: Pilot disjoint subsets of the original Windows selection
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +30,9 @@ jobs:
       fail-fast: false
       matrix:
         case: [regressions, legacy, controlled, gradient, params5-controlled, params5-gradient]
+        # A manual release may target an older tag without the partition plugin.
+        # In that case run the original regression selection once on the tagged source.
+        include: ${{ fromJSON(inputs.split_regressions && inputs.revision == github.sha && '[{"case":"regressions-pde"}]' || '[]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,15 +45,25 @@ jobs:
       - name: Sync locked test environment
         run: uv sync --locked --group test
       - name: Run numerical regressions
-        if: matrix.case == 'regressions'
+        if: startsWith(matrix.case, 'regressions')
+        env:
+          PYTHONPATH: ${{ inputs.split_regressions && inputs.revision == github.sha && '.github/scripts' || '' }}
+          PYTEST_ADDOPTS: ${{ inputs.split_regressions && inputs.revision == github.sha && format('-p ci_partition --svm-group={0}', matrix.case) || '' }}
         run: >-
-          uv run --no-sync pytest -m slow -v
+          uv run --no-sync pytest -m slow -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
           --ignore=src/stochvolmodels/tests/test_docs_examples.py
           -k "not test_bitcoin_calibration_cost_comparison"
       - name: Run the full Bitcoin calibration case
-        if: matrix.case != 'regressions'
+        if: ${{ !startsWith(matrix.case, 'regressions') }}
         env:
           SVM_CALIBRATION_CASE: ${{ matrix.case }}
         run: >-
-          uv run --no-sync pytest -m slow -v
+          uv run --no-sync pytest -m slow -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
           "src/stochvolmodels/tests/test_fourier_calibration.py::test_bitcoin_calibration_cost_comparison[$env:SVM_CALIBRATION_CASE]"
+      - name: Retain pytest timings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings-windows-${{ matrix.case }}-${{ github.run_attempt }}
+          path: pytest-timings.xml
+          if-no-files-found: error
+          retention-days: 7
