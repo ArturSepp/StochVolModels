@@ -116,8 +116,12 @@ def test_matrix_and_revision_fallback() -> None:
     assert manual["split_windows_regressions"]["default"] == "false"
     assert reusable["split_regressions"]["default"] == "false"
     with_args = jobs("ci")["windows-numerical"]["with"]
-    assert "github.event_name == 'workflow_dispatch'" in with_args["split_regressions"]
-    assert "inputs.split_windows_regressions" in with_args["split_regressions"]
+    # A manual Required checks call inherits workflow_dispatch but not the
+    # standalone CI pilot input. Never forward an empty string to the Boolean input.
+    assert with_args["split_regressions"] == (
+        "${{ github.event_name == 'workflow_dispatch' && "
+        "inputs.split_windows_regressions || false }}"
+    )
     assert "split_regressions" not in jobs("release")["windows-numerical"]["with"]
     assert predicate in matrix["include"]
     same, different = map(json.loads, re.findall(r"'([^']+)'", matrix["include"]))

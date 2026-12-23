@@ -210,7 +210,8 @@ jobs:
     uses: ./.github/workflows/windows-numerical.yml
     with:
       revision: ${{ github.sha }}
-      split_regressions: ${{ github.event_name == 'workflow_dispatch' && inputs.split_windows_regressions }}
+      # The reusable caller has no pilot input, even when its event is workflow_dispatch.
+      split_regressions: ${{ github.event_name == 'workflow_dispatch' && inputs.split_windows_regressions || false }}
 
   linux-slow-doc-examples:
     if: github.event_name == 'schedule' || inputs.locked_verification

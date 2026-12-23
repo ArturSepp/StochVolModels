@@ -156,7 +156,6 @@ def current(client: GitHub, event: dict, report: Report) -> dict:
         "id",
         "workflow_id",
         "path",
-        "name",
         "event",
         "head_branch",
         "head_sha",
@@ -168,9 +167,16 @@ def current(client: GitHub, event: dict, report: Report) -> dict:
         all(run[k] == event[k] for k in fields) and run["status"] == "completed",
         "Stale notification or a newer attempt is pending.",
     )
+    # GitHub can put the profile-specific run-name in the run's name field.
+    # Authenticate the workflow by its registration, independently of the title.
+    workflow = client.get("actions/workflows/required.yml")
+    names = (GATE, run.get("display_title", GATE))
     require(
-        run["path"] == ".github/workflows/required.yml"
-        and run["name"] == GATE
+        workflow["path"] == run["path"] == ".github/workflows/required.yml"
+        and workflow["name"] == GATE
+        and number(workflow["id"]) == run["workflow_id"]
+        and run["name"] in names
+        and event["name"] in names
         and run["repository"]["full_name"] == run["head_repository"]["full_name"] == REPO,
         "Unrecognized workflow or repository.",
     )

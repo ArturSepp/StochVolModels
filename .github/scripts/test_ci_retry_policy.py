@@ -72,6 +72,11 @@ class FakeGitHub(GitHub):
             created_at="2026-12-23T09:44:34Z",
             pull_requests=[],
         )
+        self.workflow = {
+            "id": 363189457,
+            "name": "Required checks",
+            "path": ".github/workflows/required.yml",
+        }
         self.pull = dict(
             number=70,
             state="open",
@@ -154,6 +159,8 @@ class FakeGitHub(GitHub):
             raise PermissionError("sensitive response")
         if path == f"actions/runs/{self.run['id']}":
             return json.dumps(self.run)
+        if path == "actions/workflows/required.yml":
+            return json.dumps(self.workflow)
         if path == "branches/main":
             return json.dumps({"commit": {"sha": self.head}})
         if path == f"actions/jobs/{self.gate['id']}/logs":
@@ -196,6 +203,35 @@ class FakeGitHub(GitHub):
 @pytest.fixture
 def api(tmp_path: Path) -> FakeGitHub:
     return FakeGitHub(tmp_path / "observer.json")
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Required checks · locked + clean wheel",
+        "Required checks · locked + clean wheel + floors",
+        "Required checks · locked + clean wheel + live + floors",
+    ],
+)
+def test_profile_title_does_not_hide_required_checks(api: FakeGitHub, title: str) -> None:
+    if title.endswith("wheel"):
+        api.as_pr()
+    api.run.update(name=title, display_title=title)
+    assert api.result().proposal
+    # The webhook and the run API can use different representations of the name.
+    event = dict(api.run, name="Required checks")
+    assert observe(api, event, api.waits.append).proposal
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"id": 1}, {"path": ".github/workflows/release.yml"}, {"name": "Publish package"}],
+)
+def test_profile_title_cannot_replace_workflow_identity(api: FakeGitHub, change: dict) -> None:
+    title = "Required checks · locked + clean wheel + live + floors"
+    api.run.update(name=title, display_title=title)
+    api.workflow.update(change)
+    assert not api.result().proposal and not api.waits
 
 
 def test_four_attempts(tmp_path: Path) -> None:
@@ -420,13 +456,22 @@ def test_concurrent_notifications_and_restart(api: FakeGitHub) -> None:
     assert not api.result().proposal
 
 
-@pytest.mark.parametrize("endpoint", ["check-runs", "logs", "actions/workflows", "branches/main"])
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "check-runs",
+        "logs",
+        "actions/workflows/ci-retry-observer.yml",
+        "actions/workflows/required.yml",
+        "branches/main",
+    ],
+)
 def test_denied_read(api: FakeGitHub, endpoint: str) -> None:
     api.unavailable = endpoint
     result = api.result()
     assert result.error and not result.proposal
     assert "sensitive" not in result.summary()
-    if endpoint != "branches/main":
+    if endpoint not in {"branches/main", "actions/workflows/required.yml"}:
         assert "/job/158476153057" in result.summary()
 
 
