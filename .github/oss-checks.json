@@ -139,7 +139,8 @@
         "Resolve a fresh lowest-direct test environment",
         "Record installed versions",
         "Check optional dependencies stay outside package-root import",
-        "Test declared dependency floors without live provider credentials"
+        "Test declared dependency floors without live provider credentials",
+        "Retain floor timings"
       ],
       "linux-pde-reference": [
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",

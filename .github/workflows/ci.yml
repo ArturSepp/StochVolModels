@@ -45,6 +45,14 @@ on:
         description: Run both Python 3.11 dependency floors
         type: boolean
         default: true
+      split_research_floor:
+        description: Pilot concurrent example and source tests on the Python 3.11 research floor
+        type: boolean
+        default: false
+      split_source_tests:
+        description: Pilot concurrent non-slow example and source tests on locked Linux 3.12 and Windows
+        type: boolean
+        default: false
       split_windows_regressions:
         description: Pilot two Windows regression groups with the same locked tests
         type: boolean
@@ -127,10 +135,18 @@ jobs:
 
       - name: Run authoritative source tests with coverage
         if: matrix.python-version == '3.12'
-        run: >-
-          uv run --no-sync pytest -m "not slow"
-          --cov=stochvolmodels --cov-report=term-missing --cov-report=json:coverage.json
-          --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
+        env:
+          PYTHONPATH: .github/scripts
+          SVM_SOURCE_IDS: pytest-ids.json
+          SPLIT_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.split_source_tests || false }}
+        run: |
+          if [[ "$SPLIT_SOURCE" == "true" ]]; then
+            uv run --no-sync python .github/scripts/ci_source.py
+          else
+            uv run --no-sync pytest -m "not slow" -p ci_source \
+              --cov=stochvolmodels --cov-report=term-missing --cov-report=json:coverage.json \
+              --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
+          fi
 
       - name: Verify portable PDE fixtures and Black prices
         if: matrix.python-version == '3.12'
@@ -151,10 +167,16 @@ jobs:
           path: coverage.json
 
       - name: Retain pytest timings
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: timings-linux-source-${{ matrix.profile }}-${{ matrix.python-version }}-${{ github.run_attempt }}
-          path: pytest-timings.xml
+          path: |
+            pytest-timings.xml
+            pytest-ids.json
+            pytest-report.json
+            source-timings/*.xml
+            source-timings/*.json
           if-no-files-found: error
           retention-days: 7
 
@@ -195,13 +217,28 @@ jobs:
         run: uv run --no-sync python -I .github/scripts/ci_profiles.py record locked-test
 
       - name: Run fast source tests
-        run: uv run --no-sync pytest -m "not slow" -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
+        env:
+          PYTHONPATH: .github/scripts
+          SVM_SOURCE_IDS: pytest-ids.json
+          SPLIT_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.split_source_tests || false }}
+        run: |
+          if ($env:SPLIT_SOURCE -eq 'true') {
+            uv run --no-sync python .github/scripts/ci_source.py
+          } else {
+            uv run --no-sync pytest -m "not slow" -p ci_source -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
+          }
 
       - name: Retain pytest timings
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: timings-windows-source-${{ github.run_attempt }}
-          path: pytest-timings.xml
+          path: |
+            pytest-timings.xml
+            pytest-ids.json
+            pytest-report.json
+            source-timings/*.xml
+            source-timings/*.json
           if-no-files-found: error
           retention-days: 7
 
@@ -210,6 +247,7 @@ jobs:
     uses: ./.github/workflows/windows-numerical.yml
     with:
       revision: ${{ github.sha }}
+      record_evidence: true
       # The reusable caller has no pilot input, even when its event is workflow_dispatch.
       split_regressions: ${{ github.event_name == 'workflow_dispatch' && inputs.split_windows_regressions || false }}
 
@@ -247,8 +285,11 @@ jobs:
         run: uv run --no-sync python -I .github/scripts/ci_profiles.py record locked-test
 
       - name: Run slow documentation example
+        env:
+          PYTHONPATH: .github/scripts
+          SVM_SOURCE_IDS: pytest-ids.json
         run: >-
-          uv run --no-sync pytest -m slow -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
+          uv run --no-sync pytest -m slow -p ci_source -v --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
           "src/stochvolmodels/tests/test_docs_examples.py::test_documentation_script_case[${{ matrix.case }}]"
 
       # Check the complete assignment once, outside the timed example and calibration jobs.
@@ -257,10 +298,14 @@ jobs:
         run: uv run --no-sync pytest -q .github/scripts/test_ci_partition.py
 
       - name: Retain pytest timings
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: timings-linux-doc-${{ matrix.case }}-${{ github.run_attempt }}
-          path: pytest-timings.xml
+          path: |
+            pytest-timings.xml
+            pytest-ids.json
+            pytest-report.json
           if-no-files-found: error
           retention-days: 7
 
@@ -445,6 +490,16 @@ jobs:
           uv pip freeze --python "$UV_PROJECT_ENVIRONMENT/bin/python"
           "$UV_PROJECT_ENVIRONMENT/bin/python" -I .github/scripts/ci_profiles.py record "lowest-direct-${{ matrix.extras && 'research' || 'core' }}"
       - name: Check optional dependencies stay outside package-root import
-        run: uv run --no-sync python .github/scripts/check_stack_imports.py --check-root
+        run: '"$UV_PROJECT_ENVIRONMENT/bin/python" -I .github/scripts/ci_profiles.py --check-root'
       - name: Test declared dependency floors without live provider credentials
-        run: uv run --no-sync pytest -m "not slow"
+        env:
+          SPLIT_RESEARCH_FLOOR: ${{ github.event_name == 'workflow_dispatch' && matrix.extras == '--extra research' && inputs.split_research_floor || false }}
+        run: '"$UV_PROJECT_ENVIRONMENT/bin/python" .github/scripts/ci_profiles.py floor'
+      - name: Retain floor timings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings-lowest-direct-${{ matrix.extras && 'research' || 'core' }}-${{ github.run_attempt }}
+          path: floor-timings/
+          if-no-files-found: error
+          retention-days: 7

@@ -14,10 +14,12 @@ import re
 import shlex
 import subprocess
 import sys
+from xml.etree import ElementTree as ET
 
 import pytest
 
 from ci_partition import GROUPS, owner
+import ci_source as source
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,7 +71,8 @@ def test_actual_partitions_and_slow_assignments() -> None:
     steps = jobs("windows-numerical")["numerical"]["steps"]
     step = next(s for s in steps if s.get("name") == "Run numerical regressions")
     # Keep all selection arguments from the actual job. Omit reporting options.
-    args = shlex.split(step["run"].split(" pytest ")[1])
+    command = step["run"].replace("${{ env.EVIDENCE_ARGS }}", "")
+    args = shlex.split(command.split(" pytest ")[1])
     selection = [arg for arg in args if not arg.startswith(("-v", "--junitxml=", "--durations="))]
     parts = [collect(selection, group) for group in GROUPS]
     check_cover(baseline, parts)
@@ -131,7 +134,10 @@ def test_matrix_and_revision_fallback() -> None:
     regression = steps["Run numerical regressions"]
     assert regression["if"] == "startsWith(matrix.case, 'regressions')"
     options = regression["env"]["PYTEST_ADDOPTS"]
-    assert predicate in regression["env"]["PYTHONPATH"]
+    assert job["env"]["PYTHONPATH"] == (
+        "${{ inputs.revision == github.sha && (inputs.split_regressions || inputs.record_evidence) "
+        "&& '.github/scripts' || '' }}"
+    )
     assert predicate in options and "'-p ci_partition --svm-group={0}', matrix.case" in options
     assert "|| ''" in options
     bitcoin = steps["Run the full Bitcoin calibration case"]
@@ -139,7 +145,7 @@ def test_matrix_and_revision_fallback() -> None:
     assert f"{BITCOIN}[$env:SVM_CALIBRATION_CASE]" in bitcoin["run"]
 
 
-@pytest.mark.parametrize("failed", GROUPS)
+@pytest.mark.parametrize("failed", (*GROUPS, *MODES))
 def test_failed_partition_blocks_required_checks_and_publication(failed: str) -> None:
     """Propagate the matrix failure through both reusable workflow callers."""
     ci, release, required = jobs("ci"), jobs("release"), jobs("required")
@@ -161,6 +167,7 @@ def test_failed_partition_blocks_required_checks_and_publication(failed: str) ->
     assert not all(upstream[dep] == "success" for dep in publish["needs"])
     assert "needs.windows-numerical.result == 'success'" in release["release-page"]["if"]
 
+    assert "windows-numerical" in release["release-page"]["needs"]
     assert required["ci"]["uses"] == "./.github/workflows/ci.yml"
     needs = {dep: {"result": "success"} for dep in required["required"]["needs"]}
     needs["preflight"]["outputs"] = {"dependencies": "true"}
@@ -174,3 +181,231 @@ def test_failed_partition_blocks_required_checks_and_publication(failed: str) ->
         capture_output=True,
     )
     assert gate.returncode != 0 and "ci: failure" in gate.stderr + gate.stdout
+
+
+def test_timing_artifacts_cover_the_selected_revision() -> None:
+    """Both control and pilot retain evidence. Historical releases need no new plugin."""
+    workflow_name = "windows-numerical"
+    ci = jobs("ci")
+    assert ci[workflow_name]["with"]["record_evidence"] == "true"
+    assert "record_evidence" not in jobs("release")[workflow_name]["with"]
+    shared = workflow(workflow_name)
+    assert shared["on"]["workflow_call"]["inputs"]["record_evidence"]["default"] == "false"
+    windows = shared["jobs"]["numerical"]
+    assert windows["env"]["SVM_SOURCE_IDS"] == "pytest-ids.json"
+    assert windows["env"]["EVIDENCE_ARGS"] == (
+        "${{ inputs.record_evidence && inputs.revision == github.sha && '-p ci_source' || '' }}"
+    )
+    for step in windows["steps"][-3:-1]:
+        assert "${{ env.EVIDENCE_ARGS }}" in step["run"]
+        assert "--durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml" in step["run"]
+    for job in [windows, ci["linux-slow-doc-examples"], ci["linux-source"], ci["windows-source"]]:
+        upload = next(s for s in job["steps"] if s.get("name") == "Retain pytest timings")
+        assert "!cancelled()" in upload["if"]
+        assert "github.run_attempt" in upload["with"]["name"]
+        assert upload["with"]["if-no-files-found"] == "error"
+        paths = upload["with"]["path"].splitlines()
+        assert {"pytest-ids.json", "pytest-report.json", "pytest-timings.xml"} <= set(paths)
+        if job is not windows:
+            step = next(s for s in job["steps"] if "-p ci_source" in s.get("run", ""))
+            assert step["env"]["SVM_SOURCE_IDS"] == "pytest-ids.json"
+            assert step["env"]["PYTHONPATH"] == ".github/scripts"
+
+
+def test_timing_manifest_separates_collection_skips(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Run a small real matrix, including an import skip and a skipped parameter."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("PYTHONPATH", str(ROOT / ".github/scripts"))
+    Path("test_absent.py").write_text(
+        "import pytest\npytest.skip('module absent', allow_module_level=True)\n"
+    )
+    Path("test_lsv_mc.py").write_text(
+        "def test_pde(record_property): record_property('error', 0.125)\n"
+    )
+    Path("test_new.py").write_text(
+        "import pytest\n@pytest.mark.parametrize('x',[0,1])\n"
+        "def test_new(x):\n    if not x: pytest.skip('optional')\n"
+    )
+    selections = {}
+    outcomes = {}
+    for group in ("original", *GROUPS):
+        monkeypatch.setenv("SVM_SOURCE_IDS", f"{group}-ids.json")
+        args = [] if group == "original" else ["-p", "ci_partition", f"--svm-group={group}"]
+        subprocess.run([sys.executable, "-m", "pytest", "-p", "ci_source", *args], check=True)
+        ids = json.loads(Path(f"{group}-ids.json").read_text())
+        report = json.loads(Path(f"{group}-report.json").read_text())
+        assert list(report["results"]) == ids
+        assert report["collection_skips"] == {"test_absent.py": "Skipped: module absent"}
+        selections[group] = ids
+        outcomes[group] = report["results"]
+    check_cover(selections["original"], [selections[g] for g in GROUPS])
+    assert outcomes["original"] == outcomes[GROUPS[0]] | outcomes[GROUPS[1]]
+    assert outcomes["original"]["test_lsv_mc.py::test_pde"]["properties"] == [["error", "0.125"]]
+    case = outcomes["original"]["test_new.py::test_new[0]"]
+    assert case["call"]["reason"] == "Skipped: optional"
+
+
+def test_real_source_selections() -> None:
+    """Use the real pytest filters, including new and reclassified examples."""
+    original = collect(["-m", "not slow"])
+    assert source.selection("control") == ["-m", "not slow"]
+    assert source.selection("docs") == ["-m", "not slow", DOCS]
+    assert source.selection("source") == ["-m", "not slow", f"--ignore={DOCS}"]
+    parts = {name: collect(source.selection(name)) for name in ("docs", "source")}
+    check_cover(original, list(parts.values()))
+    source.verify_ids(original, parts)
+    assert f"{DOCS}::test_every_inventoried_script_defines_cases" in parts["docs"]
+    assert all(node.partition("::")[0] == DOCS for node in parts["docs"])
+    source.check_inventory(ROOT)
+
+
+def test_source_inventory_and_marker_changes(tmp_path: Path) -> None:
+    """An omitted mapping could shrink both the control and its partitions."""
+    script = "examples/docs/new.py"
+    for name in (script, "examples/getting_started/quickstart.py"):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    inventory = tmp_path / "scripts/docs_inventory.json"
+    inventory.parent.mkdir()
+    pages = {"start": {"example": "examples/getting_started/quickstart.py"}}
+    inventory.write_text(json.dumps({"pages": pages}))
+    with pytest.raises(ValueError, match="inventory"):
+        source.check_inventory(tmp_path)
+    pages["new"] = {"example": script}
+    inventory.write_text(json.dumps({"pages": pages}))
+    source.check_inventory(tmp_path)
+
+    first, new = (f"{DOCS}::test_documentation_script_case[{c}]" for c in ("first", "new"))
+    other = f"{TESTS}/test_new.py::test_case[{DOCS}]"
+    source.verify_ids([first, other], {"docs": [first], "source": [other]})
+    source.verify_ids([first, new, other], {"docs": [first, new], "source": [other]})
+    for stale in ([first], [new, first], [first, first], [first, new, other], []):
+        with pytest.raises(ValueError):
+            source.verify_ids([first, new, other], {"docs": stale, "source": [other]})
+    with pytest.raises(ValueError):
+        source.verify_ids([first, other], {"docs": [first, new], "source": [other]})
+
+
+@pytest.mark.parametrize("failed", ["docs", "source"])
+def test_pilot_waits_for_both_children(failed: str) -> None:
+    from threading import Barrier
+
+    rendezvous = Barrier(2, timeout=10)
+    finished = []
+
+    def worker(group: str) -> None:
+        rendezvous.wait()
+        if group == failed:
+            raise subprocess.CalledProcessError(1, group)
+        finished.append(group)
+
+    with pytest.raises(subprocess.CalledProcessError):
+        source.run_groups(worker)
+    assert finished == [group for group in ("source", "docs") if group != failed]
+
+
+def test_pilot_rejects_incomplete_evidence(tmp_path: Path) -> None:
+    report = tmp_path / "pytest.xml"
+    with pytest.raises(FileNotFoundError):
+        source.check_xml(report, 1)
+    report.write_text("<testsuites>")
+    with pytest.raises(ET.ParseError):
+        source.check_xml(report, 1)
+    report.write_text('<testsuites><testsuite tests="1"><testcase/></testsuite></testsuites>')
+    source.check_xml(report, 1)
+    with pytest.raises(ValueError):
+        source.check_xml(report, 2)
+    report.write_text(
+        '<testsuites><testsuite tests="1"><testcase><failure/></testcase></testsuite></testsuites>'
+    )
+    with pytest.raises(ValueError):
+        source.check_xml(report, 1)
+
+
+def test_pilot_validates_raw_coverage(tmp_path: Path) -> None:
+    from coverage import CoverageData
+
+    path = tmp_path / "raw"
+    with pytest.raises(FileNotFoundError):
+        source.check_coverage(path, "sha:1:docs")
+    data = CoverageData(basename=str(path))
+    data.set_context("sha:1:docs")
+    data.add_lines({str(ROOT / "src/stochvolmodels/__init__.py"): {1}})
+    data.write()
+    source.check_coverage(path, "sha:1:docs")
+    for key in ("other:1:docs", "sha:2:docs", "sha:1:source"):
+        with pytest.raises(ValueError):
+            source.check_coverage(path, key)
+
+
+def test_source_pilot_is_standalone_and_opt_in() -> None:
+    ci = workflow("ci")
+    assert ci["on"]["workflow_dispatch"]["inputs"]["split_source_tests"]["default"] == "false"
+    assert "split_source_tests" not in ci["on"]["workflow_call"]["inputs"]
+    assert "split_source_tests" not in jobs("required")["ci"]["with"]
+    for name in ("linux-source", "windows-source"):
+        steps = {s.get("name"): s for s in ci["jobs"][name]["steps"]}
+        label = (
+            "Run authoritative source tests with coverage"
+            if name == "linux-source"
+            else "Run fast source tests"
+        )
+        step = steps[label]
+        assert step["env"]["SPLIT_SOURCE"] == (
+            "${{ github.event_name == 'workflow_dispatch' && inputs.split_source_tests || false }}"
+        )
+        assert "python .github/scripts/ci_source.py" in step["run"]
+        assert 'pytest -m "not slow"' in step["run"]
+        upload = steps["Retain pytest timings"]
+        assert "!cancelled()" in upload["if"]
+        assert "source-timings" in upload["with"]["path"]
+        assert upload["with"]["if-no-files-found"] == "error"
+    for name, job in ci["jobs"].items():
+        if name not in ("linux-source", "windows-source"):
+            assert "ci_source.py" not in str(job)
+
+
+def test_real_pilot_and_coverage_union(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Neither process can pass the combined coverage threshold on its own."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PYTEST_ADDOPTS", "")
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    for name in ("scripts", "examples/docs", "examples/getting_started", TESTS):
+        Path(name).mkdir(parents=True)
+    Path("pyproject.toml").write_text(
+        '[tool.pytest.ini_options]\npythonpath=["src"]\ntestpaths=["src/stochvolmodels/tests"]\n'
+        '[tool.coverage.run]\nomit=["*/tests/*"]\n[tool.coverage.report]\nfail_under=100\n'
+    )
+    example = "examples/docs/new.py"
+    Path(example).touch()
+    Path("scripts/docs_inventory.json").write_text(
+        json.dumps(
+            {
+                "pages": {
+                    "a": {"example": example},
+                    "b": {"example": "examples/getting_started/quickstart.py"},
+                }
+            }
+        )
+    )
+    Path("src/stochvolmodels/__init__.py").write_text(
+        "def pick(flag):\n    if flag:\n        return 1\n    return 2\n"
+    )
+    module = "from stochvolmodels import pick\n"
+    Path(DOCS).write_text(module + "def test_docs():\n    assert pick(True) == 1\n")
+    other = Path(TESTS) / "test_other.py"
+    other.write_text(module + "def test_source():\n    assert pick(False) == 2\n")
+    report = tmp_path / "coverage.json"
+    source.run_split(tmp_path / "good", tmp_path / "cache", report)
+    total = json.loads(report.read_text())["totals"]
+    assert total["covered_lines"] == total["num_statements"] == 4
+    with pytest.raises(FileExistsError):
+        source.run_split(tmp_path / "good", tmp_path / "cache", report)
+    other.write_text("def test_other():\n    assert False\n")
+    with pytest.raises(subprocess.CalledProcessError):
+        source.run_split(tmp_path / "failed", tmp_path / "cache", None)
+    assert (tmp_path / "failed/docs.xml").is_file()

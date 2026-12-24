@@ -88,6 +88,8 @@ def test_manual_profiles(
         live_dependencies=False,
         lowest_direct=True,
         split_windows_regressions=False,
+        split_source_tests=False,
+        split_research_floor=False,
     )
     options.update(locked_verification=locked, live_dependencies=live, lowest_direct=floors)
     profiles.plan("workflow_dispatch", {}, options)
@@ -136,8 +138,12 @@ def test_required_profiles(outputs: tuple[Path, Path], event: str, full: bool) -
     ("event", "flags"),
     [
         ("workflow_dispatch", {}),
+        ("workflow_dispatch", {"lowest_direct": True, "split_research_floor": "false"}),
+        ("workflow_dispatch", {"locked_verification": True, "split_research_floor": True}),
+        ("schedule", {"split_research_floor": True}),
         ("workflow_dispatch", {"live_dependencies": "false"}),
         ("workflow_dispatch", {"lowest_direct": True, "split_windows_regressions": True}),
+        ("workflow_dispatch", {"live_dependencies": True, "split_source_tests": True}),
         ("workflow_dispatch", {"live_dependencies": True, "macos_quickstart": True}),
         ("pull_request", {"locked_verification": True, "live_dependencies": True}),
         ("pull_request", {"locked_verification": True, "lowest_direct": True}),
@@ -212,7 +218,8 @@ def test_schedule_never_trusts_prior_evidence(
 def test_unconditional_backstop(outputs: tuple[Path, Path], cron: str) -> None:
     profiles.plan("schedule", {"schedule": cron}, {})
     assert selected(outputs[0]) == ({("locked", v) for v in LOCKED} | {("live", v) for v in LIVE})
-    assert "full backstop" in outputs[1].read_text()
+    summary = outputs[1].read_text()
+    assert "full backstop" in summary and summary.count("lowest-direct 3.11") == 2
 
 
 def test_scheduler_and_profiles_are_wired_to_the_gate() -> None:
@@ -266,7 +273,7 @@ def test_scheduler_and_profiles_are_wired_to_the_gate() -> None:
         "matrix.extras",
         "uv pip freeze",
         "--check-root",
-        'pytest -m "not slow"',
+        "ci_profiles.py floor",
     ):
         assert command in scripts
     wheel = "\n".join(s.get("run", "") for s in jobs["wheel"]["steps"])
@@ -307,13 +314,19 @@ def test_resolver_preserves_lock(
             raise subprocess.CalledProcessError(1, cmd)
 
     monkeypatch.setattr(subprocess, "run", fake_sync)
+    monkeypatch.setattr(profiles.sys, "argv", ["ci_profiles.py", "resolve", *args])
     if fail:
         with pytest.raises(subprocess.CalledProcessError):
-            profiles.resolve(args)
+            profiles.main()
     else:
-        profiles.resolve(args)
+        profiles.main()
     assert calls == [["uv", "sync", "--group", "test", *args]]
     assert lock.read_bytes() == original
+    if extra is not None:
+        resolution = json.loads((profiles.FLOOR / "resolution.json").read_text())
+        assert resolution["passed"] is not fail and resolution["seconds"] >= 0
+        with pytest.raises(FileExistsError):
+            profiles.main()
     monkeypatch.setenv("UV_PROJECT_ENVIRONMENT", str(tmp_path.parent))
     with pytest.raises(ValueError):
         profiles.resolve(args)
@@ -327,6 +340,8 @@ def test_version_report(
     outputs: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, profile: str
 ) -> None:
     root = outputs[0].parent
+    monkeypatch.chdir(root)
+    Path("floor-timings").mkdir()
     (root / "uv.lock").write_bytes(b"original")
     for name, value in dict(
         GITHUB_WORKSPACE=str(root), GITHUB_RUN_ATTEMPT="1", GITHUB_RUN_ID="123", GITHUB_SHA="a" * 40
@@ -352,6 +367,199 @@ def test_version_report(
     ]:
         assert token in report
     assert "sensitive" not in report and str(root) not in report
+
+
+@pytest.mark.parametrize("fail", [True, False])
+def test_timed_root_probe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail: bool) -> None:
+    monkeypatch.setattr(profiles, "FLOOR", tmp_path)
+    monkeypatch.setattr(profiles.sys, "argv", ["ci_profiles.py", "--check-root"])
+
+    def probe(cmd: list[str], *, check: bool) -> None:
+        assert check and cmd == [
+            profiles.sys.executable,
+            ".github/scripts/check_stack_imports.py",
+            "--check-root",
+        ]
+        if fail:
+            raise subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(subprocess, "run", probe)
+    if fail:
+        with pytest.raises(subprocess.CalledProcessError):
+            profiles.main()
+    else:
+        profiles.main()
+    assert json.loads((tmp_path / "probe.json").read_text())["passed"] is not fail
+
+
+def test_floor_pilot_is_research_only(outputs: tuple[Path, Path]) -> None:
+    options = defaults("workflow_dispatch")
+    assert options["split_research_floor"] is False
+    assert "split_research_floor" not in defaults("workflow_call")
+    options.update(locked_verification=False, split_research_floor=True)
+    profiles.plan("workflow_dispatch", {}, options)
+    assert not selected(outputs[0])
+    summary = outputs[1].read_text()
+    assert "lowest-direct 3.11 core" in summary and "lowest-direct 3.11 research (split)" in summary
+
+    steps = workflow("ci")["jobs"]["lowest-dependencies"]["steps"]
+    commands = "\n".join(s.get("run", "") for s in steps)
+    assert commands.count("ci_profiles.py resolve") == 1
+    assert "uv run" not in commands and "uv sync" not in commands
+    assert steps[-2]["env"]["SPLIT_RESEARCH_FLOOR"] == (
+        "${{ github.event_name == 'workflow_dispatch' && matrix.extras == '--extra research' "
+        "&& inputs.split_research_floor || false }}"
+    )
+    assert all('"$UV_PROJECT_ENVIRONMENT/bin/python"' in s["run"] for s in steps[-4:-1])
+    upload = steps[-1]
+    assert "!cancelled()" in upload["if"]
+    assert (
+        "matrix.extras" in upload["with"]["name"] and "github.run_attempt" in upload["with"]["name"]
+    )
+    assert upload["with"]["path"] == "floor-timings/"
+    assert upload["with"]["if-no-files-found"] == "error"
+
+
+@pytest.mark.parametrize("name", ["qis", "mpmath", "Option_Chain.Analytics"])
+def test_reject_research_in_core(name: str) -> None:
+    with pytest.raises(ValueError, match="research dependencies"):
+        profiles.check_extras("lowest-direct-core", [name + "==1"])
+    with pytest.raises(ValueError, match="research dependencies"):
+        profiles.check_extras("lowest-direct-research", [name + "==1"])
+
+
+@pytest.mark.parametrize("extra", ["core", "research"])
+def test_floor_evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, extra: str) -> None:
+    """Run real pytest children after a simulated install, including collection skips."""
+    import ci_source
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.setenv("PYTEST_ADDOPTS", "")
+    monkeypatch.setenv("GITHUB_SHA", "a" * 40)
+    monkeypatch.setenv("GITHUB_RUN_ID", "123")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary"))
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    Path("scripts").mkdir()
+    Path("scripts/docs_inventory.json").write_text(
+        json.dumps({"pages": {"quick": {"example": "examples/getting_started/quickstart.py"}}})
+    )
+    docs = Path(ci_source.DOCS)
+    docs.parent.mkdir(parents=True)
+    docs.write_text("import pytest\ndef test_example(): pytest.skip('needs optional extra')\n")
+    docs.with_name("test_skipped.py").write_text(
+        "import pytest\npytest.skip('absent', allow_module_level=True)\n"
+    )
+    docs.with_name("test_model.py").write_text(
+        "import pytest\n@pytest.mark.parametrize('n', [1, 2])\n"
+        "def test_value(n, record_property): record_property('value', n)\n"
+        "@pytest.mark.slow\ndef test_slow(): assert False\n"
+    )
+    Path("uv.lock").write_bytes(b"original")
+    profile = "lowest-direct-" + extra
+    packages = ["numpy==2"]
+    if extra == "research":
+        packages += ["qis==6", "mpmath==1", "option-chain-analytics==6"]
+    monkeypatch.setattr(profiles, "installed", lambda: packages)
+    calls = []
+    run = subprocess.run
+
+    def track(args: list[str], **kwargs: object) -> subprocess.CompletedProcess:
+        assert args[0] == profiles.sys.executable and "pytest" in args
+        assert args[args.index("-m", 2) + 1] == "not slow"
+        calls.append(args)
+        return run(args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", track)
+    for label, split in (("control", False), ("candidate", extra == "research")):
+        monkeypatch.setenv("GITHUB_RUN_ID", "123" if label == "control" else "124")
+        # Different checkout paths must not make the same skip reason look different.
+        if label == "candidate":
+            checkout = tmp_path / "second"
+            checkout.mkdir()
+            for source in [
+                docs,
+                docs.with_name("test_skipped.py"),
+                docs.with_name("test_model.py"),
+                Path("scripts/docs_inventory.json"),
+                Path("uv.lock"),
+            ]:
+                (checkout / source).parent.mkdir(parents=True, exist_ok=True)
+                (checkout / source).write_bytes(source.read_bytes())
+            monkeypatch.chdir(checkout)
+        folder = tmp_path / label
+        folder.mkdir()
+        monkeypatch.setattr(profiles, "FLOOR", folder)
+        profiles.timed("resolution", lambda: None)
+        profiles.timed("probe", lambda: None)
+        profiles.write_environment(
+            profile, packages, "uv 0.14", hashlib.sha256(b"original").hexdigest()
+        )
+        profiles.run_floor("true" if split else "false")
+        summary = json.loads((folder / "summary.json").read_text())
+        assert summary["docs_count"] == 1 and summary["selected"] == 3
+        assert 0 <= summary["docs_share"] <= 1
+        assert set(summary["groups"]) == ({"docs", "source", "control"} if split else {"all"})
+        if extra == "core":
+            with pytest.raises(ValueError):
+                profiles.run_floor("true")
+    assert len(calls) == (4 if extra == "research" else 2)
+    before, after = tmp_path / "control", tmp_path / "candidate"
+    profiles.compare_floors(before, after)
+    with pytest.raises(ValueError, match="Repeated"):
+        profiles.compare_floors(before, before)
+    group = "docs" if extra == "research" else "all"
+    report = after / "tests" / f"{group}-report.json"
+    data = json.loads(report.read_text())
+    assert "needs optional extra" in str(data["results"])
+    if extra == "research":
+        # The two processes compile common Numba functions independently.
+        source = after / "tests/source-report.json"
+        original = {
+            file: file.read_bytes() for file in (before / "tests/all-report.json", report, source)
+        }
+        for file, raw in original.items():
+            body = json.loads(raw)
+            node = next(iter(body["results"]))
+            body["warnings"].append([node, "NumbaPendingDeprecationWarning", "reflected list"])
+            file.write_text(json.dumps(body))
+        profiles.compare_floors(before, after)
+        body = json.loads(source.read_bytes())
+        body["warnings"][-1][-1] = "unexpected"
+        source.write_text(json.dumps(body))
+        with pytest.raises(ValueError, match="warnings"):
+            profiles.compare_floors(before, after)
+        for file, raw in original.items():
+            file.write_bytes(raw)
+    for file, key, value in [
+        (after / "environment.json", "packages", ["numpy==3"]),
+        (after / "environment.json", "profile", "wrong"),
+        (after / "environment.json", "sha", "b" * 40),
+        (after / "tests" / f"{group}-time.json", "revision", "stale"),
+        (after / "probe.json", "passed", False),
+        (report, "results", {}),
+    ]:
+        original = file.read_bytes()
+        file.write_text(json.dumps(json.loads(original) | {key: value}))
+        with pytest.raises(ValueError):
+            profiles.compare_floors(before, after)
+        file.write_bytes(original)
+    for group, token in [
+        (group, "needs optional extra"),
+        ("source" if extra == "research" else "all", '"value"'),
+    ]:
+        file = after / "tests" / f"{group}-report.json"
+        original = file.read_text()
+        assert token in original
+        file.write_text(original.replace(token, '"changed"' if token.startswith('"') else "other"))
+        with pytest.raises(ValueError):
+            profiles.compare_floors(before, after)
+        file.write_text(original)
+    profiles.compare_floors(before, after)
+    report.unlink()
+    with pytest.raises(FileNotFoundError):
+        profiles.compare_floors(before, after)
 
 
 @pytest.mark.parametrize("trigger", ["push", "workflow_dispatch"])
