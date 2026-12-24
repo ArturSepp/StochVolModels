@@ -11,7 +11,7 @@ the non-slow selection after a single install and root-import check.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 import hashlib
 from importlib import metadata
@@ -155,6 +155,14 @@ def read_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def junit_seconds(elements: Iterable[ET.Element]) -> float:
+    """Reproduce the Python 3.11 runner's addition order when reading its artifacts."""
+    total = 0.0
+    for element in elements:
+        total += float(element.attrib["time"])
+    return total
+
+
 def floor_results(folder: Path, split: bool) -> tuple[dict, dict]:
     """Validate each group and count documentation seconds using the exact JUnit module."""
     import ci_source
@@ -203,14 +211,14 @@ def floor_results(folder: Path, split: bool) -> tuple[dict, dict]:
         xml = tests / f"{group}.xml"
         ci_source.check_xml(xml, len(ids))
         suites = ET.parse(xml)
-        suite_seconds += sum(float(s.get("time")) for s in suites.iter("testsuite"))
+        suite_seconds += junit_seconds(suites.iter("testsuite"))
         docs = [
             c
             for c in suites.iter("testcase")
             if c.get("file", "").replace("\\", "/") == ci_source.DOCS
         ]
         docs_count += len(docs)
-        docs_seconds += sum(float(c.get("time")) for c in docs)
+        docs_seconds += junit_seconds(docs)
     control = selection.pop("control" if split else "all")
     if split:
         ci_source.verify_ids(control, selection)
@@ -233,7 +241,7 @@ def floor_results(folder: Path, split: bool) -> tuple[dict, dict]:
 
 
 def compare_warnings(control: list, candidate: list, split: bool) -> None:
-    """Keep per-ID warnings. A separate compiler can repeat an identical docs warning."""
+    """Preserve per-ID warnings and report repeated compiler or plotting initialization."""
     from ci_source import DOCS
 
     previous = Counter(map(tuple, control))
@@ -241,21 +249,21 @@ def compare_warnings(control: list, candidate: list, split: bool) -> None:
     extra = current - previous
     if previous - current or (extra and not split):
         raise ValueError("Floor warnings differ")
-    docs = Counter(
-        message
-        for node, category, message in control
-        if category == "NumbaPendingDeprecationWarning" and node.startswith(DOCS + "::")
-    )
+    # Compiling the same Numba code again in source or initializing matplotlib
+    # again in docs may repeat warnings emitted once by the unsplit interpreter.
+    repeats = Counter()
+    for node, category, message in control:
+        if category == "NumbaPendingDeprecationWarning" and node.startswith(DOCS + "::"):
+            repeats["source", category, message] += 1
+        elif category == "PyparsingDeprecationWarning" and not node:
+            repeats["docs", category, message] += 1
     for (node, category, message), count in extra.items():
-        if (
-            category != "NumbaPendingDeprecationWarning"
-            or not node
-            or node.startswith(DOCS + "::")
-            or docs[message] < count
-        ):
+        group = "docs" if node.startswith(DOCS + "::") else "source"
+        key = (group, category, message)
+        if not node or repeats[key] < count:
             raise ValueError(f"Floor warnings differ at {node}")
-        docs[message] -= count
-        print(f"{node} repeated {count} documentation compiler warning(s): {message}")
+        repeats[key] -= count
+        print(f"{node} repeated {count} {category} warning(s): {message}")
 
 
 def compare_floors(before: Path, after: Path) -> None:

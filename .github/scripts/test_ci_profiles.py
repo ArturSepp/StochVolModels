@@ -392,6 +392,37 @@ def test_timed_root_probe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail:
     assert json.loads((tmp_path / "probe.json").read_text())["passed"] is not fail
 
 
+def test_junit_times_replay_on_newer_interpreters() -> None:
+    """Reconstruct the left-to-right accumulation used by the Python 3.11 floors."""
+    from xml.etree import ElementTree as ET
+
+    rows = [ET.Element("testcase", time="0.1") for _ in range(10)]
+    expected = 0.0
+    for row in rows:
+        expected += float(row.attrib["time"])
+    assert profiles.junit_seconds(rows) == expected
+
+
+def test_floor_repeats_only_matching_collection_warnings() -> None:
+    """A separate docs process can initialize plotting again at the first example."""
+    from ci_source import DOCS
+
+    original = ["", "PyparsingDeprecationWarning", "deprecated method"]
+    repeat = [DOCS + "::test_example", *original[1:]]
+    profiles.compare_warnings([original], [original, repeat], True)
+    for candidate in (
+        [repeat],
+        [original, repeat, repeat],
+        [original, [repeat[0], repeat[1], "new message"]],
+        [original, ["test_other.py::test_model", *repeat[1:]]],
+        [original, [repeat[0], "UserWarning", repeat[2]]],
+    ):
+        with pytest.raises(ValueError, match="warnings"):
+            profiles.compare_warnings([original], candidate, True)
+    with pytest.raises(ValueError, match="warnings"):
+        profiles.compare_warnings([original], [original, repeat], False)
+
+
 def test_floor_pilot_is_research_only(outputs: tuple[Path, Path]) -> None:
     options = defaults("workflow_dispatch")
     assert options["split_research_floor"] is False
