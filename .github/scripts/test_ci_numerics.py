@@ -172,28 +172,28 @@ def test_comparison_failure_retains_later_evidence(
 ) -> None:
     """A bad split fails the job after saving the reverse order and thread experiment."""
     visits = []
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
     monkeypatch.setattr(diag, "inputs", lambda: {"profile": "windows-source"})
-    monkeypatch.setattr(diag, "worker", lambda *args, **kwargs: None)
 
     def execute(folder: Path, **kwargs) -> dict:
+        assert diag.os.environ["PYTHONDONTWRITEBYTECODE"] == "1"
         visits.append(folder.name)
-        row = sample([SOURCE])
+        row = sample([DOC, SOURCE])
+        if folder.name == "four-threads":
+            assert kwargs["threads"] == 4 and not kwargs["split"]
+            for lib in row["runtime"]["blas"].values():
+                lib["threads"] = 4
+            row["results"][DOC]["properties"][0][1] = "2.0"
         if folder.name == "split-1":
             row["results"][SOURCE]["properties"][0][1] = "1.0"
         return row
 
-    def probe(folder: Path, group: str, threads: int) -> dict:
-        row = sample([SOURCE])
-        for lib in row["runtime"]["blas"].values():
-            lib["threads"] = threads
-        return row
-
     monkeypatch.setattr(diag, "execute", execute)
-    monkeypatch.setattr(diag, "read_worker", probe)
     monkeypatch.setattr(diag.os, "environ", diag.os.environ.copy())
     with pytest.raises(ValueError, match="Comparison failed"):
         diag.run_local(diag.Locals.COMPARE)
-    assert visits == ["control-1", "split-1", "split-2", "control-2"]
+    assert visits == ["control-1", "split-1", "split-2", "control-2", "four-threads"]
     summary = json.loads((tmp_path / "svm-paired/comparison.json").read_text())
     assert list(summary["failures"]) == ["split-1"]
+    assert summary["changed_with_blas_threads"] == [DOC]

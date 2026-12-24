@@ -2,7 +2,7 @@
 
 Run the complete control and the existing split selectors in both orders with
 separate caches. Preserve per-ID pytest, coverage and hardware evidence. The
-last experiment changes only OpenBLAS threads on the property-bearing tests.
+last experiment changes only OpenBLAS threads on the complete unsplit selection.
 It cannot override the strict comparison of the original and split selections.
 """
 
@@ -288,12 +288,20 @@ def worker(
 
 
 def execute(
-    folder: Path, *, slow: bool, split: bool, coverage: bool, expected: list[str] | None
+    folder: Path,
+    *,
+    slow: bool,
+    split: bool,
+    coverage: bool,
+    expected: list[str] | None,
+    threads: int = 1,
 ) -> dict:
     """Run each selection from the checkout root. Isolate scratch space between orders."""
     import ci_partition
     import ci_source
 
+    if split and threads != 1:
+        raise ValueError("The thread probe requires the complete control")
     groups = ci_partition.GROUPS if slow else ci_source.GROUPS
     report = folder / "coverage.json" if coverage else None
     with TemporaryDirectory() as tmp:
@@ -326,7 +334,7 @@ def execute(
                 with ThreadPoolExecutor(max_workers=len(groups)) as pool:
                     list(pool.map(part, groups))
             else:
-                worker(folder, cache / "all", "all", selection, coverage=coverage)
+                worker(folder, cache / "all", "all", selection, threads=threads, coverage=coverage)
 
     if split:
         parts = {g: read_worker(folder, g, 1) for g in groups}
@@ -352,7 +360,7 @@ def execute(
             warnings=[w for p in parts.values() for w in p["warnings"]],
         )
     else:
-        data = read_worker(folder, "all", 1)
+        data = read_worker(folder, "all", threads)
     if report:
         subprocess.run([sys.executable, "scripts/check_coverage_scopes.py", report], check=True)
         data["coverage"] = {
@@ -376,6 +384,8 @@ def run_local(local: Locals) -> None:
     os.environ.update(
         PYTHONPATH=str(Path(__file__).resolve().parent),
         PYTEST_ADDOPTS="-p ci_numerics",
+        # Repeated imports must report the same compile-time warnings as the first pass.
+        PYTHONDONTWRITEBYTECODE="1",
         NUMBA_NUM_THREADS="1",
         OMP_NUM_THREADS="1",
         MKL_NUM_THREADS="1",
@@ -410,28 +420,26 @@ def run_local(local: Locals) -> None:
     selected = [k for k, v in first["results"].items() if v["properties"]]
     if not selected:
         raise ValueError("Missing numerical properties")
-    probe = output / "threads"
-    probe.mkdir()
-    samples = []
-    for n in (1, 4):
-        with TemporaryDirectory() as tmp:
-            worker(probe, Path(tmp) / "work", str(n), selected, threads=n)
-        sample = read_worker(probe, str(n), n)
-        if sample["ids"] != selected:
-            raise ValueError("Sensitivity probe selected different cases")
-        samples.append(sample)
-    if samples[0]["runtime"] != first["runtime"] or samples[0]["results"] != {
-        k: first["results"][k] for k in selected
-    }:
-        failures["one-thread"] = "The isolated one-thread replay differs from the full control"
-    changed = compare(*samples, split=False, probe=True)
+    # Filtering to property-bearing IDs can change compilation and import order.
+    # Reuse the complete control as baseline and vary only the OpenBLAS thread count.
+    start = time.monotonic()
+    four = execute(
+        output / "four-threads",
+        slow=slow,
+        split=False,
+        coverage=profile == "linux-source",
+        expected=first["ids"],
+        threads=4,
+    )
+    elapsed["four-threads"] = time.monotonic() - start
+    changed = compare(first, four, split=False, probe=True)
     if inputs() != initial:
         raise ValueError("Numerical inputs or installed dependencies changed")
     summary = dict(
         profile=profile,
         elapsed=elapsed,
         selected=len(first["ids"]),
-        probe_ids=selected,
+        property_ids=selected,
         properties=sum(len(v["properties"]) for v in first["results"].values()),
         changed_with_blas_threads=changed,
         failures=failures,
