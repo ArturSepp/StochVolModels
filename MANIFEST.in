@@ -20,6 +20,7 @@ exclude src/stochvolmodels/settings.yaml
 # image files.
 recursive-exclude examples *
 recursive-exclude papers *
+recursive-exclude projects *
 recursive-exclude volatility_book *
 recursive-exclude docs *
 recursive-exclude resources *

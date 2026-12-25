@@ -172,6 +172,7 @@ src/stochvolmodels/
   tests/             test modules (test_*.py) — inside the package
 examples/            repository-only runnable examples and component development runners
   docs/              canonical scripts excerpted by the documentation pages
+projects/            untracked working papers and research projects; never staged
 papers/              maintained paper replication code and historical study adapters
   <paper>/paper/     article PDF and LaTeX source, where available
 docs/                Sphinx/Furo user guide, API reference, and adoption documentation
@@ -271,6 +272,9 @@ separator, matching the QIS ecosystem convention. Convert to `Path` only when a 
 path operations. Do not reintroduce absolute paths outside the ignored YAML.
 
 ## Papers and equation numbering
+
+Follow `$oss-quant-stack` A7 for the distinction between manuscripts with a venue
+and work in `projects/`, and for the boundary between repository and workspace tests.
 
 Two directories carry the article and its LaTeX source under `paper/`. Docstrings that
 cite equations cite the **published PDF**, not the `.tex`, because the numbering

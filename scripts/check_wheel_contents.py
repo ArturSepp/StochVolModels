@@ -47,7 +47,7 @@ def check_package_payload(members) -> None:
     guides = sorted(name for name in files if name.endswith("/README.md"))
     assert not guides, f"checkout documentation entered the package: {guides}"
     checkout_dirs = {
-        "examples", "papers", "validation", "run_local", "volatility_book",
+        "examples", "papers", "projects", "validation", "run_local", "volatility_book",
         "agents", "resources", "outputs", "docs",
     }
     development = [
@@ -250,6 +250,7 @@ def check_wheel(wheel_path: Path) -> None:
         "stochvolmodels/examples/",
         "examples/",
         "papers/",
+        "projects/",
         "volatility_book/",
         "docs/",
         "resources/",

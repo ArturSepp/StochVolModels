@@ -136,6 +136,7 @@ dmypy.json
 /resources
 /outputs/
 /agents/
+/projects/
 /papers/sv_for_factor_hjm/empirics/xml/
 /papers/sv_for_factor_hjm/.private
 /papers/rough_volterra_lognormal_sv_model_2026
