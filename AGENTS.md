@@ -169,12 +169,13 @@ src/stochvolmodels/
   valuation/         path valuation, Monte Carlo estimators and terminal density integration
   pde_solvers/       public generic grids, theta/ADI solvers, jump operators and diagnostics
   utils/             numerical utilities (Fourier transforms, quadrature, plotting)
-  tests/             test modules (test_*.py) — inside the package
+  tests/             package tests (test_*.py)
 examples/            repository-only runnable examples and component development runners
   docs/              canonical scripts excerpted by the documentation pages
 projects/            untracked working papers and research projects; never staged
 papers/              maintained paper replication code and historical study adapters
   <paper>/paper/     article PDF and LaTeX source, where available
+  <paper>/replication/tests/  tests for the paper's replication code
 docs/                Sphinx/Furo user guide, API reference, and adoption documentation
   images/            reviewed documentation exhibits and their provenance manifest
 validation/pde_reference/  public, repository-only historical LSV implementations
@@ -191,11 +192,11 @@ do not restore an ignored engine or a private-runner dependency. Preserve the in
 wheel/sdist inventory checks when adding public modules. Agent evidence stays under ignored
 `agents/`; private provider data and machine-local settings do not enter distributions.
 
-There is no top-level `tests/` directory. Automated tests live in
-`src/stochvolmodels/tests/`. Component development runners live in
-`examples/<owning_package>/run_<subject>.py` and expose `Locals` and `run_local(local=...)`.
-Tests importing checkout-only paper modules should check for the paper package before
-their first such import, so installed-wheel collection can skip the missing study.
+Package tests live in `src/stochvolmodels/tests/`. Each paper keeps its tests in
+`papers/<paper_id>/replication/tests/`. Run the paper suite separately from the
+repository root. Package tests must not import code from `papers/` or `projects/`.
+Component development runners live in `examples/<owning_package>/run_<subject>.py`
+and expose `Locals` and `run_local(local=...)`.
 
 ## Commands
 
@@ -227,7 +228,7 @@ wheel, cross-platform quickstarts, documentation/doctests/link checks, and sched
   justified, documented import-line exceptions: currently the compiled `math.erf` kernel
   and accurate `math.fsum` valuation sums. Preserve exact integer combinations with
   `scipy.special.comb(..., exact=True)`. See `CONTRIBUTING.md#numerical-imports`.
-- Test files are named `test_*.py` and live in `src/stochvolmodels/tests/`. Nothing named
+- Package tests are named `test_*.py` and live in `src/stochvolmodels/tests/`. Nothing named
   `test_*.py` sits anywhere else in the package.
 - Keep component development dispatchers under `examples/data/`, `examples/estimation/`,
   `examples/fitters/`, `examples/models/` or `examples/pricers/`. Run them from the checkout with
