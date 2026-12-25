@@ -2,17 +2,21 @@
 
 Run this file with a source or installed-wheel interpreter. Prices are in quote
 currency, errors in basis points of discounted forward. The examples require
-the 2.18.8 development source and check independent analytic references.
+the 2.18.8 development source and check independent analytic references. The jump
+cases require 2.21.0 or later.
 """
 from enum import Enum
 
 import numpy as np
+from scipy.stats import norm, poisson
 
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.pde_solvers import (
     BoundaryPair1D, BoundarySet2D, Grid1D, TensorGrid2D,
     PDE1DCoefficients, PDE2DCoefficients, PDE1DSolver, PDE2DADISolver,
     PDEDirection, StaticCoefficientProvider1D, StaticCoefficientProvider2D,
+    ExponentialJumpKernel, ExponentialJumpProcess, JumpCoordinate, TimeStepConfig,
+    TranslationJump,
 )
 from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
@@ -89,11 +93,104 @@ def short_expiry_refinement():
     return rows
 
 
+def exponential_kernel_refinement():
+    """Check one exponential mark against closed forms on a nonuniform grid."""
+    rate = 5.0
+    errors = []
+    for nodes in (51, 101, 201):
+        grid = Grid1D.concentrated(-1.0, 1.0, nodes, 0.2, 0.4)
+        x, edge = grid.nodes, grid.nodes[0]
+        kernel = ExponentialJumpKernel(grid, rate)
+        # A clamped downward mark Y gives E[u(max(x - Y, edge))]. Linear u is integrated exactly.
+        overshoot = np.exp(-rate * (x - edge))
+        np.testing.assert_allclose(kernel.exterior_probability, overshoot, atol=1e-15)
+        np.testing.assert_allclose(kernel.apply(x, PDEDirection.BACKWARD),
+                                   x - (1.0 - overshoot) / rate, atol=1e-13)
+        exact = (rate * np.exp(x) + np.exp(edge) * overshoot) / (rate + 1.0)
+        approx = kernel.apply(np.exp(x), PDEDirection.BACKWARD)
+        errors.append(float(np.max(np.abs(approx - exact))))
+        # The two exterior policies differ by the overshoot probability times the edge value.
+        killed = ExponentialJumpKernel(grid, rate, exterior="zero")
+        np.testing.assert_allclose(approx - killed.apply(np.exp(x), PDEDirection.BACKWARD),
+                                   overshoot * np.exp(edge), atol=1e-13)
+    np.testing.assert_allclose(errors, [4.70e-4, 1.18e-4, 2.96e-5], rtol=0.005)
+    return errors
+
+
+def fixed_jump_poisson_step():
+    """Check a fixed-size Poisson step against the analytic Gaussian mixture."""
+    sd, intensity, step, jump_size = 0.25, 0.9, 0.8, -0.333
+    counts = np.arange(40)
+    weights = poisson.pmf(counts, intensity * step)
+    distances = []
+    for nodes in (501, 1001, 2001):
+        grid = Grid1D.uniform(-5.0, 5.0, nodes)
+        jump = TranslationJump(grid, intensity, jump_size, JumpCoordinate.ADDITIVE)
+        result = jump.poisson_step(norm.pdf(grid.nodes, 0.0, sd), PDEDirection.FORWARD, step)
+        mixture = norm.pdf(grid.nodes[:, None], counts * jump_size, sd) @ weights
+        distances.append(grid.integrate(np.abs(result.values - mixture)))
+        moments = [result.diagnostics.mass_after, result.diagnostics.first_moment_after]
+        np.testing.assert_allclose(moments, [1.0, intensity * step * jump_size], atol=1e-12)
+        # One interpolation per count adds f * (1 - f) * spacing^2 to the variance, where f is
+        # the fraction of a cell by which the total displacement overshoots a node.
+        fraction = np.mod(counts * abs(jump_size) / grid.spacings[0], 1.0)
+        variance = grid.integrate(grid.nodes**2 * result.values) - moments[1]**2
+        np.testing.assert_allclose(
+            variance - sd**2 - intensity * step * jump_size**2,
+            grid.spacings[0]**2 * weights @ (fraction * (1.0 - fraction)), rtol=1e-4)
+    np.testing.assert_allclose(distances, [2.42e-4, 5.70e-5, 1.57e-5], rtol=0.005)
+    # A displacement that is a multiple of the spacing needs no interpolation.
+    grid = Grid1D.uniform(-5.0, 5.0, 1001)
+    aligned = TranslationJump(grid, intensity, -0.35, JumpCoordinate.ADDITIVE).poisson_step(
+        norm.pdf(grid.nodes, 0.0, sd), PDEDirection.FORWARD, step)
+    mixture = norm.pdf(grid.nodes[:, None], counts * -0.35, sd) @ weights
+    assert grid.integrate(np.abs(aligned.values - mixture)) < 1e-12
+    return distances
+
+
+def jump_diffusion_1d():
+    """Check a jump-diffusion density against exact moments and the backward put value."""
+    vol, intensity, rate, maturity = 0.2, 1.0, 10.0, 0.5
+    # Log-forward drift: -vol^2/2 plus the compensator of downward exponential marks.
+    drift = -0.5 * vol**2 + intensity / (1.0 + rate)
+    grid = Grid1D.uniform(-3.0, 2.0, 501)
+    jumps = ExponentialJumpProcess(
+        grid, x_kernel=ExponentialJumpKernel(grid, rate), x_intensity=intensity)
+    provider = StaticCoefficientProvider1D(
+        PDE1DCoefficients.constant(grid.size, 0.5 * vol**2, drift, 0.0))
+    solver, boundaries = PDE1DSolver(TimeStepConfig(theta=0.5)), BoundaryPair1D.natural()
+    times = maturity * np.linspace(0.0, 1.0, 65)**2
+    start = grid.project_delta(0.0)
+    forward = solver.solve(grid, provider, boundaries, PDEDirection.FORWARD, times, start,
+                           jump=jumps)
+    density = forward.values
+    mean = grid.integrate(grid.nodes * density)
+    variance = grid.integrate(grid.nodes**2 * density) - mean**2
+    np.testing.assert_allclose([grid.integrate(density), mean],
+                               [1.0, (drift - intensity / rate) * maturity], atol=1e-10)
+    assert max(step.negative_mass for step in forward.diagnostics) < 1e-12
+    # Linear interpolation adds spacing^2 / 6 to the second moment at each exponential event.
+    errors = [variance - (vol**2 + 2.0 * intensity / rate**2) * maturity,
+              grid.integrate(np.exp(grid.nodes) * density) - 1.0]
+    np.testing.assert_allclose(errors, [8.33e-6, 4.47e-6], rtol=0.005)
+    np.testing.assert_allclose(errors[0], intensity * maturity * grid.spacings[0]**2 / 6.0,
+                               rtol=0.01)
+    payoff = np.maximum(1.0 - np.exp(grid.nodes), 0.0)
+    backward = solver.solve(grid, provider, boundaries, PDEDirection.BACKWARD, times, payoff,
+                            jump=jumps)
+    np.testing.assert_allclose(grid.integrate(start * backward.values),
+                               grid.integrate(density * payoff), atol=1e-13)
+    return errors
+
+
 class Locals(Enum):
     """All cases run offline in the documentation test lane."""
     HEAT_1D = 1
     HEAT_2D = 2
     SHORT_EXPIRY = 3
+    EXPONENTIAL_KERNEL = 4
+    FIXED_JUMP = 5
+    JUMP_DIFFUSION_1D = 6
 
 
 def run_local(local: Locals):
@@ -104,6 +201,12 @@ def run_local(local: Locals):
         return heat_2d()
     if local == Locals.SHORT_EXPIRY:
         return short_expiry_refinement()
+    if local == Locals.EXPONENTIAL_KERNEL:
+        return exponential_kernel_refinement()
+    if local == Locals.FIXED_JUMP:
+        return fixed_jump_poisson_step()
+    if local == Locals.JUMP_DIFFUSION_1D:
+        return jump_diffusion_1d()
     raise ValueError(local)
 
 

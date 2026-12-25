@@ -16,7 +16,7 @@ Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/bl
 A partial differential equation (PDE) solver evolves a value function or a probability
 density on a finite grid. The provisional `stochvolmodels.pde_solvers` API provides
 one-dimensional theta stepping and two-dimensional alternating-direction implicit (ADI)
-stepping. Adding exponential jumps gives a partial integro-differential equation (PIDE).
+stepping. Adding compound-Poisson jumps gives a partial integro-differential equation (PIDE).
 Its jump term depends on the expected change in value at each arrival. The
 two-name survival example below uses the 2.21.0.dev11 source checkout. The unsplit
 reference solver and positive spatial discretization described below are repository experiments.
@@ -27,6 +27,11 @@ Use `PDE1DSolver` for a one-dimensional diffusion and `PDE2DADISolver` for a
 two-dimensional diffusion with a mixed derivative. The generic solver receives numerical
 coefficients, boundaries and a time grid. Model classes supply dynamics, product classes
 supply payoffs, and pricers apply discounting and quote-unit conventions.
+
+Both solvers accept compound-Poisson jumps with constant intensities. A mark has a fixed size
+or an exponential magnitude. The section on the
+[jump generator](#jump-generator-and-compound-poisson-step) states the discretization, its
+cost and its measured accuracy.
 
 For ordinary European LogSV calls and puts, `LogSvPdePricer` performs a forward-density
 solve for the entire chain. `LogSVPricer` is the transform-based entry point.
@@ -44,6 +49,9 @@ Local volatility and local stochastic volatility have a separate worked guide.
 | `discount` | Killing rate | A positive rate reduces integrated mass |
 | `time_grid` | Calendar dates | Strictly increasing for either direction |
 | `values` | Initial density or terminal payoff | Array shape equals grid shape |
+| `rate` | Inverse mean magnitude of an exponential mark | Inverse coordinate units |
+| `x_intensity`, `y_intensity`, `common_intensity` | Arrival rates of the exclusive Poisson clocks | Events per year, constant within a solve |
+| `jump_size` | Displacement of a fixed-size jump | Coordinate units, or log units for a level-multiplicative jump |
 
 The two-dimensional covariance must satisfy $c^2 \leq 4a_xa_y$. A deterministic
 coordinate therefore has zero covariance with the other coordinate. LogSV pricing uses
@@ -79,6 +87,90 @@ together. `boundary_mass.absolute_total` counts the perimeter once, including co
 The optional density policy can reject a solve, and any renormalization is explicit.
 [Boundary and stepping contracts](software_design.md#generic-finite-difference-solvers)
 
+### Jump generator and compound-Poisson step
+
+A jump term adds the generator
+
+$$
+\mathcal{J}u=\sum_k\lambda_k(\mathcal{E}_ku-u)
+$$
+
+to the diffusion generator. Clock $k$ has constant intensity $\lambda_k$ in events per year, and
+$\mathcal{E}_ku(x)$ is the expected value of $u$ after one event at state $x$. Two mark laws
+are implemented: a fixed displacement and an exponential magnitude. Each event operator acts
+on nodal values through their piecewise-linear interpolant. Each forward operator is the
+quadrature-weighted transpose of its backward operator, as for the diffusion.
+
+Let $\Lambda=\sum_k\lambda_k$ be the total intensity and $E_n$ the grid operator for $n$ events.
+Over a step $\Delta t$ the jump stage applies the truncated Poisson series
+
+$$
+P(\Delta t)=\sum_{n=0}^{N}p_nE_n,\qquad
+p_n\propto e^{-\Lambda\Delta t}\frac{(\Lambda\Delta t)^n}{n!}.
+$$
+
+The cutoff $N$ is the smallest count, at or above the mean $\Lambda\Delta t$, whose omitted tail
+probability is at most `tail_tolerance`, which defaults to $10^{-14}$. The retained
+probabilities $p_n$ are rescaled to sum to one, and the omitted tail is reported as
+`truncated_probability`. The step raises `RuntimeError` when the cutoff would need more than
+`max_terms` terms, 10,000 by default.
+
+For exponential marks, $E_n$ is the $n$-th power of the one-event mixture
+$E=\sum_k(\lambda_k/\Lambda)E_k$. For a fixed displacement, $E_n$ is one interpolation at the
+total displacement. The series has no time-stepping error for constant intensities, so the
+product $\Lambda\Delta t$ has no stability limit. The explicit Euler
+alternative, `TranslationJump.explicit_step`, keeps a density non-negative only for
+$\lambda\Delta t\leq 1$ and raises above that limit by default.
+
+`PDE1DSolver.solve` and `PDE2DADISolver.solve` use Strang splitting: a jump half-step, one
+theta or ADI step of the diffusion, and a second jump half-step. The splitting is second order
+in $\Delta t$ when the diffusion step is second order. That requires $\theta=0.5$ in
+`TimeStepConfig`, or the Craig–Sneyd or Hundsdorfer–Verwer scheme in `ADIConfig`. The default
+one-dimensional step is implicit Euler, which is first order, and the default Douglas scheme is
+first order when the mixed derivative is nonzero. A backward solve imposes fixed-value and
+linear boundary relations again after each jump half-step.
+[Time-refinement and duality tests](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/tests/test_exponential_jumps.py)
+
+The solvers add no drift compensation. In log-forward coordinates a clock with intensity
+$\lambda$ and signed log jump $Z$ requires the additional drift $-\lambda(E[e^Z]-1)$. For a
+fixed jump $j$ the drift is $-\lambda(e^j-1)$, which `log_forward_jump_compensator` returns.
+For a downward exponential mark with rate $\alpha$ the drift is $\lambda/(1+\alpha)$. For an
+upward exponential mark it is $-\lambda/(\alpha-1)$, which requires a rate above one.
+
+### Fixed-size jumps
+
+`TranslationJump(grid, intensity, jump_size, coordinate)` moves the state by a constant amount.
+The post-jump state is $x+j$ for `JumpCoordinate.ADDITIVE` and $xe^j$ for
+`JumpCoordinate.LEVEL_MULTIPLICATIVE`, which requires a non-negative grid. The backward
+operator evaluates the linear interpolant of the values at the post-jump state. A target
+outside the grid takes the value at the nearest endpoint. The forward operator deposits the
+quadrature mass of each node on the two nodes that bracket its target. Total mass is therefore
+conserved, and mass that leaves the domain accumulates at the endpoint.
+
+For $n$ events, `poisson_step` interpolates once at the total displacement $nj$. Repeated
+single-event interpolation would add interpolation error at every event. On a uniform grid with
+spacing $h$, one interpolation adds $f(1-f)h^2$ to the variance of a density, where $f$ is the
+fraction of a cell by which the displacement overshoots a node. The addition is at most
+$h^2/4$ and vanishes when the displacement is a multiple of $h$. An additive translation that
+stays inside the grid shifts the first moment by exactly the displacement.
+
+`translate` applies one event and `apply_generator` returns $\lambda(E_1u-u)$. Both
+`translation_step` and `poisson_step` return a `JumpStepResult`. For a forward step its
+`JumpStepDiagnostics` report mass and first moment before and after, the mass change at both
+endpoints, negative mass, and the retained and omitted count probabilities. The methods
+`translate_tensor`, `apply_tensor_generator` and `poisson_step_tensor` act along one axis of a
+`TensorGrid2D`.
+
+`PDE1DSolver.solve` takes exponential marks only. To combine a `TranslationJump` with a
+one-dimensional diffusion step, pass both to
+`strang_split_step(values, direction, step_size, jump, diffusion_step)`. In
+`PDE2DADISolver.solve`, `forward_x_jump` accepts any object with `intensity` and `jump_size`
+attributes, such as the `FixedLogForwardJump` of an `LSVModel`. The solver then applies the
+count-wise translation along x as a prepared sparse matrix on each side of the ADI step. That
+path is forward only, uses a count tail tolerance of $10^{-14}$, and reports
+`jump_clamped_mass`.
+[Jump-aware LSV PDE pricing](software_design.md#jump-aware-lsv-pde-pricing)
+
 ### Exponential jump marks
 
 `ExponentialJumpKernel` computes the expectation after one additive jump. Its
@@ -90,9 +182,49 @@ moves the pointwise density using the quadrature-weighted transpose. The default
 to kill it. In the latter case, `kernel.exterior_mass(density)` gives the integrated
 probability lost in a single event.
 
+For a downward mark $Y$ with rate $\alpha$, the event operator is
+
+$$
+\mathcal{K}u(x)=E[u(x-Y)]=\alpha\int_0^\infty u(x-y)e^{-\alpha y}dy.
+$$
+
+On increasing nodes $x_0,\dots,x_N$ with $h_i=x_i-x_{i-1}$ and $z_i=\alpha h_i$, the kernel
+replaces $u$ by its piecewise-linear interpolant and integrates each cell exactly. Because the
+exponential law is memoryless, the contribution of all cells below $x_{i-1}$ equals
+$e^{-z_i}(Ku)_{i-1}$. One pass over the nodes therefore gives
+
+$$
+(Ku)_i=e^{-z_i}(Ku)_{i-1}+w^{\mathrm{far}}_iu_{i-1}+w^{\mathrm{near}}_iu_i,
+$$
+
+$$
+w^{\mathrm{far}}_i=\frac{1-e^{-z_i}}{z_i}-e^{-z_i},\qquad
+w^{\mathrm{near}}_i=1-\frac{1-e^{-z_i}}{z_i}.
+$$
+
+The start value $(Ku)_0$ is $u_0$ for the clamp policy and zero for the zero policy. The three
+coefficients are non-negative and sum to one. A clamped kernel therefore preserves constants,
+and both policies keep a non-negative input non-negative. One application costs $O(N)$
+operations on any grid. For $z_i$ below $10^{-3}$ the weights use a power series, because the
+closed forms lose accuracy to cancellation. An upward mark runs the same recursion from the
+upper end. The forward operator runs the transposed recursion in reverse node order on
+quadrature masses, also in $O(N)$ operations.
+
+The rule is exact when $u$ is linear on every cell and second order in the cell width for
+smooth $u$. The attribute `kernel.exterior_probability` holds $e^{-\alpha(x_i-x_0)}$, the
+probability that one mark from node $i$ leaves the grid. The two exterior policies differ by
+that probability times $u_0$.
+
+Recursions of linear cost for exponential jump integrals are established for Kou's model.
+Toivanen (2008) derives recursion formulas on nonuniform grids, and Carr and Mayo (2007)
+evaluate the integrals through the differential equations that they satisfy. The weights,
+exterior policies, weighted adjoint and Poisson step described here are implementation
+choices of this package.
+
 For a common arrival with conditionally independent marks, call
 `apply_common_exponential_jump(values, x_kernel, y_kernel, direction)` on an
-`(nx, ny)` array. To evolve over a time interval, prepare the clocks once and pass the
+`(nx, ny)` array. The call applies the x sweep and then the y sweep, so one common event
+costs $O(N_xN_y)$ operations. To evolve over a time interval, prepare the clocks once and pass the
 process to the solver. The three constant Poisson intensities count x-only, y-only
 and common events per year. Denote these intensities by $\lambda_x$, $\lambda_y$
 and $\lambda_c$, respectively. Write $K_x$ and $K_y$ for the single-axis backward
@@ -123,21 +255,26 @@ Here `grid` is a `TensorGrid2D` and `solver` is a `PDE2DADISolver`. For a
 `PDE1DSolver`, pass a `Grid1D`, `x_kernel` and `x_intensity`. Omitting a clock sets
 its intensity to zero. Supply any model drift compensation through the coefficient provider.
 
-Both solvers apply a compound-Poisson half-step on each side of the diffusion step.
-Each count contributes the corresponding power of the single-event mixture. For a
+Both solvers apply the compound-Poisson half-step described above on each side of the
+diffusion step. One event of the mixture needs at most two sweeps. For a
 standalone jump step, `jumps.poisson_step(values, direction, dt)` accepts
-`tail_tolerance` and `max_terms`. Retained count probabilities sum to one.
+`tail_tolerance` and `max_terms`.
 For a completed solver interval, `jump_truncated_probability` reports the probability
 that either half-step exceeds its count cutoff. The forward `jump_killed_mass` sums
 physical overshoot losses from both half-steps, in integrated density units. The
 expected-mass diagnostic accounts for those losses and for discounting. Weighted
 forward/backward duality applies with natural diffusion boundaries and density
-renormalization disabled. The existing `forward_x_jump` interface supplies fixed-size
-forward translations and is mutually exclusive with `jump`.
+renormalization disabled. The `forward_x_jump` interface for
+[fixed-size jumps](#fixed-size-jumps) is mutually exclusive with `jump`.
 
 [Exponential-jump API](api.md#compound-poisson-exponential-jumps)
 
 ### Two-name survival with continuous barriers
+
+Lipton and Sepp (2009) value counterparty risk of credit default swaps in a multi-dimensional
+jump-diffusion structural default model with negative asset-value jumps. The example below
+computes survival probabilities in a two-name setting of that kind, without contractual
+cash flows.
 
 Install the core package from the 2.21.0.dev11 checkout with `python -m pip install -e .`.
 From the same repository root, run the pricing example and its independent check.
@@ -211,12 +348,15 @@ case also checks a negative cross covariance against the Gaussian moment formula
 from enum import Enum
 
 import numpy as np
+from scipy.stats import norm, poisson
 
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.pde_solvers import (
     BoundaryPair1D, BoundarySet2D, Grid1D, TensorGrid2D,
     PDE1DCoefficients, PDE2DCoefficients, PDE1DSolver, PDE2DADISolver,
     PDEDirection, StaticCoefficientProvider1D, StaticCoefficientProvider2D,
+    ExponentialJumpKernel, ExponentialJumpProcess, JumpCoordinate, TimeStepConfig,
+    TranslationJump,
 )
 from stochvolmodels.models.logsv.params import LogSvParams
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
@@ -265,6 +405,69 @@ the affine expansion. The right panel independently checks Dupire bucket reprici
 against deterministic integrated variance. Each point uses the mesh and time settings
 reported by the canonical scripts. Refinement changes both space and time.*
 
+### Jump-diffusion density and operator accuracy
+
+The jump example propagates a point mass in log-forward coordinates with 20% volatility and
+downward exponential marks. The clock has one arrival per year and the mean mark magnitude is
+0.1, so the rate is 10. The drift includes the compensator $\lambda/(1+\alpha)$. At half a
+year the exact mean is −0.0145 and the exact variance is 0.03. The quadratic time grid
+resolves the initial point mass. With uniform Crank–Nicolson steps the first steps from a
+point mass produce negative density.
+
+```python
+def jump_diffusion_1d():
+    """Check a jump-diffusion density against exact moments and the backward put value."""
+    vol, intensity, rate, maturity = 0.2, 1.0, 10.0, 0.5
+    # Log-forward drift: -vol^2/2 plus the compensator of downward exponential marks.
+    drift = -0.5 * vol**2 + intensity / (1.0 + rate)
+    grid = Grid1D.uniform(-3.0, 2.0, 501)
+    jumps = ExponentialJumpProcess(
+        grid, x_kernel=ExponentialJumpKernel(grid, rate), x_intensity=intensity)
+    provider = StaticCoefficientProvider1D(
+        PDE1DCoefficients.constant(grid.size, 0.5 * vol**2, drift, 0.0))
+    solver, boundaries = PDE1DSolver(TimeStepConfig(theta=0.5)), BoundaryPair1D.natural()
+    times = maturity * np.linspace(0.0, 1.0, 65)**2
+    start = grid.project_delta(0.0)
+    forward = solver.solve(grid, provider, boundaries, PDEDirection.FORWARD, times, start,
+                           jump=jumps)
+    density = forward.values
+    mean = grid.integrate(grid.nodes * density)
+    variance = grid.integrate(grid.nodes**2 * density) - mean**2
+    np.testing.assert_allclose([grid.integrate(density), mean],
+                               [1.0, (drift - intensity / rate) * maturity], atol=1e-10)
+    assert max(step.negative_mass for step in forward.diagnostics) < 1e-12
+    # Linear interpolation adds spacing^2 / 6 to the second moment at each exponential event.
+    errors = [variance - (vol**2 + 2.0 * intensity / rate**2) * maturity,
+              grid.integrate(np.exp(grid.nodes) * density) - 1.0]
+    np.testing.assert_allclose(errors, [8.33e-6, 4.47e-6], rtol=0.005)
+    np.testing.assert_allclose(errors[0], intensity * maturity * grid.spacings[0]**2 / 6.0,
+                               rtol=0.01)
+    payoff = np.maximum(1.0 - np.exp(grid.nodes), 0.0)
+    backward = solver.solve(grid, provider, boundaries, PDEDirection.BACKWARD, times, payoff,
+                            jump=jumps)
+    np.testing.assert_allclose(grid.integrate(start * backward.values),
+                               grid.integrate(density * payoff), atol=1e-13)
+    return errors
+```
+
+The script asserts mass and mean to $10^{-10}$ and no negative mass in any step. It also
+asserts that the backward put value at the start node equals the density-weighted payoff to
+$10^{-13}$, which is the weighted-adjoint identity with jumps. The table collects the errors
+of the three jump cases against closed forms.
+
+| Case | Reference | Mesh | Error |
+|---|---|---|---|
+| `EXPONENTIAL_KERNEL`: one event with rate 5 applied to $e^x$ | Closed form with a clamped edge | 51, 101 and 201 concentrated nodes | Maximum $4.70\times10^{-4}$, $1.18\times10^{-4}$, $2.96\times10^{-5}$ |
+| `FIXED_JUMP`: Poisson step with jump −0.333 and mean count 0.72 | Gaussian mixture | Spacing 0.02, 0.01 and 0.005 | Integrated absolute $2.42\times10^{-4}$, $5.70\times10^{-5}$, $1.57\times10^{-5}$ |
+| `JUMP_DIFFUSION_1D`: variance | Exact value 0.03 | 501 nodes, 64 steps | $8.33\times10^{-6}$ |
+| `JUMP_DIFFUSION_1D`: forward moment $E[e^X]$ | One | 501 nodes, 64 steps | $4.47\times10^{-6}$ |
+
+The kernel error falls by a factor of four when the mesh is halved. For linear $u$ the
+kernel reproduces the closed form to $10^{-13}$. The variance error of the solve equals
+$\lambda Th^2/6$ to within 1%, because the linear interpolant overstates $x^2$ by $h^2/6$ on
+average over a cell at each event. The fixed-jump distance depends on where the displacement
+lands between nodes. For a jump of −0.35 on spacing 0.01 it is below $10^{-12}$.
+
 ## Implementation in stochvolmodels
 
 Import `PDE1DSolver`, `PDE2DADISolver`, their grids and configuration types from
@@ -273,6 +476,14 @@ saved states. `LogSvPdePricer.price_chain_detailed` returns original-order premi
 Black implied volatilities, failed-inversion masks and expiry diagnostics.
 For a return-volatility backbone, construct `LSVModel.from_params(params)` before
 passing it to the pricer.
+
+The jump operators are `ExponentialJumpKernel`, `apply_common_exponential_jump`,
+`ExponentialJumpProcess` and `TranslationJump`, with `strang_split_step` and
+`log_forward_jump_compensator` as helpers. `ExponentialJumpStep`, `JumpStepResult` and
+`JumpStepDiagnostics` carry the results of standalone steps. Import all of them from
+`stochvolmodels.pde_solvers`. Exponential marks require 2.21.0 or later.
+[Exponential-jump API](api.md#compound-poisson-exponential-jumps) ·
+[Solver and translation API](api.md#finite-difference-pde-solvers)
 
 Run the canonical script through its normal entry point.
 
@@ -313,6 +524,30 @@ vanilla wrapper enforces its own contract. Inverse and quadratic-variance contra
 their dedicated package entry points. Small wing premiums can give unstable implied
 volatility errors, so retain premium errors and failed-inversion masks.
 
+### Limits of the jump operators
+
+The jump stage supports fixed-size and exponential marks. Intensities are fixed at
+construction, so piecewise-constant intensities need one process and one `solve` call per
+interval. Each axis of an `ExponentialJumpProcess` carries one kernel, so the marks on an axis
+have one sign. Normal marks, double-exponential marks on one axis and infinite-activity laws
+are not implemented.
+
+Linear interpolation is the source of the spatial error of the jump stage. On a uniform grid
+with spacing $h$, each exponential event adds about $h^2/6$ to the second moment, and each
+fixed-size interpolation adds at most $h^2/4$ to the variance. Refine the mesh where the jump
+stage matters for the observable.
+
+The clamp policy assigns an overshoot to the endpoint value, which suits a payoff that is flat
+beyond the grid. The zero policy kills the overshoot, which suits a region of zero value
+beyond a barrier. When neither description holds, extend the grid by several mean mark
+magnitudes, because the exterior effect decays as $e^{-\alpha d}$ with the distance $d$ from
+the edge.
+
+Forward propagation supports natural diffusion boundaries only. A first-passage problem with
+jumps therefore uses the backward direction, with absorbing faces for the diffusion and a zero
+exterior for the overshoots, as in the two-name example. The cost of one jump stage is the
+number of retained Poisson counts times the cost of one event.
+
 ### What the frozen grids establish
 
 In the two-year stress case, initial and mean volatility are 0.2, both mean-reversion
@@ -338,6 +573,8 @@ against joint price–volatility observations.
 
 - The [solver and validation command index](https://github.com/ArturSepp/StochVolModels/blob/main/validation/README.md#command-index) lists the 1D and 2D examples and the longer refinement, startup, positivity and historical studies.
 - [Local volatility and LSV](local_volatility_and_lsv.md)
+- [Jump-aware LSV PDE pricing](software_design.md#jump-aware-lsv-pde-pricing)
+- [Option pricing with a Hawkes jump-diffusion model](hawkes_jump_diffusion.md), for transform pricing with clustered jumps
 - [Existing LogSV PDE pricing guide](software_design.md#logsv-vanilla-pde-valuation)
 - [Numerical accuracy and performance](numerical_accuracy_and_performance.md)
 - [API reference](api.md#finite-difference-pde-solvers)
@@ -347,5 +584,14 @@ against joint price–volatility observations.
 - Sepp, A. and Rakhmonov, P. (2023). Log-normal stochastic volatility model with
   quadratic drift. *International Journal of Theoretical and Applied Finance*
   26(8), 2450003. [DOI](https://doi.org/10.1142/S0219024924500031).
+- Carr, P. and Mayo, A. (2007). On the numerical evaluation of option prices in jump
+  diffusion processes. *The European Journal of Finance* 13(4), 353–372.
+  [DOI](https://doi.org/10.1080/13518470701201512).
+- Lipton, A. and Sepp, A. (2009). Credit value adjustment for credit default swaps via the
+  structural default model. *The Journal of Credit Risk* 5(2), 127–150.
+  [DOI](https://doi.org/10.21314/JCR.2009.092).
+- Toivanen, J. (2008). Numerical valuation of European and American options under Kou's
+  jump-diffusion model. *SIAM Journal on Scientific Computing* 30(4), 1949–1970.
+  [DOI](https://doi.org/10.1137/060674697).
 - The weighted-adjoint and boundary conventions above describe this package's
   implementation. [Solver source](https://github.com/ArturSepp/StochVolModels/tree/main/src/stochvolmodels/pde_solvers).
