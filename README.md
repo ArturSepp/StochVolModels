@@ -2,7 +2,6 @@
 
 *Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2022-08-03](https://github.com/ArturSepp/StochVolModels/commit/b35a931a94e680b89a59550deb998541549e980a)*
 
-Implemented in [stochvolmodels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
 
 [Publications and BibTeX](https://artursepp.github.io/ArturSepp/publications/?utm_source=github&utm_medium=readme&utm_campaign=StochVolModels&utm_content=publications) · [Research, talks and slides](https://artursepp.com/research/?utm_source=github&utm_medium=readme&utm_campaign=StochVolModels&utm_content=research)
@@ -14,7 +13,7 @@ Supply European option quotes to fit the implied-volatility surface. The same fi
 parameters drive Fourier pricing and Monte Carlo paths of the asset, volatility and
 integrated variance. [Fit LogSV and simulate paths](#fit-logsv-and-simulate-paths)
 
-**Install:** `pip install stochvolmodels` · **Import:** `stochvolmodels` · **Status:** Stable
+**Install:** `pip install stochvolmodels` · **Import:** `stochvolmodels` · **Status:** stable core, provisional modules labelled in the [map](https://stochvolmodels.readthedocs.io/en/latest/models_and_methods.html)
 
 [![PyPI](https://img.shields.io/pypi/v/stochvolmodels?style=flat-square)](https://pypi.org/project/stochvolmodels/)
 [![Python](https://img.shields.io/pypi/pyversions/stochvolmodels?style=flat-square)](https://pypi.org/project/stochvolmodels/)
@@ -525,7 +524,7 @@ Keep the key used in your manuscript.
 ```bibtex
 @misc{sepp2026stochvolmodels,
   author    = {Sepp, Artur},
-  title     = {{StochVolModels}: Fourier-transform pricing, Monte Carlo validation, and calibration of European options under stochastic-volatility models in {Python}},
+  title     = {{StochVolModels}: valuation, calibration and simulation of stochastic volatility models in {Python}},
   year      = {2026},
   version   = {2.21.0},
   publisher = {Python Package Index},

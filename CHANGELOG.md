@@ -4,6 +4,9 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+- Changed the package description and software citation to cover valuation, calibration
+  and simulation of stochastic volatility models in Python.
+
 - Split `stochvolmodels.valuation` into path valuation, Monte Carlo estimators and
   density valuation. Existing imports remain available. The LSV pricer now uses
   `stochvolmodels.valuation.mc_estimators.mean_and_standard_error` for independent draws

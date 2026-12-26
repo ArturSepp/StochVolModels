@@ -2,10 +2,8 @@
 myst:
   html_meta:
     description: >-
-      stochvolmodels documentation: Fourier-transform pricing, Monte Carlo validation and
-      calibration of European options under the log-normal stochastic volatility model with
-      quadratic drift and the Heston model in Python, with methods, conventions and runnable
-      examples.
+      StochVolModels: valuation, calibration and simulation of stochastic volatility models in
+      Python, with the reference implementation of the log-normal model with quadratic drift.
 ---
 
 # stochvolmodels

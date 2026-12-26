@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata from this file."
 type: software
-title: "StochVolModels: Fourier-transform pricing, Monte Carlo validation, and calibration of European options under stochastic-volatility models in Python"
+title: "StochVolModels: valuation, calibration and simulation of stochastic volatility models in Python"
 abstract: >-
-  Fourier-transform pricing, Monte Carlo validation, and calibration of European options under
-  stochastic-volatility models in Python.
+  Valuation, calibration and simulation of stochastic volatility models in Python, with the
+  reference implementation of the log-normal model with quadratic drift
 authors:
   - family-names: Sepp
     given-names: Artur

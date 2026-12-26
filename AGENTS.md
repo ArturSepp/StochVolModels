@@ -298,6 +298,8 @@ LaTeX source.
 - SVM supports European option chains, user-supplied pathwise payoffs and concrete
   cash-settled OTC products in `products/` with a payment schedule fixed at issue,
   a named model capability and an independent valuation reference.
+  A product admitted after 2.21.0 is also valued under at least one stochastic or
+  local-stochastic volatility model of the package.
 - Do not silently regenerate `pytest-regressions` baselines to make a failing test pass.
 - Do not commit calibration output or figures. The one exception is the documentation
   exhibits: reviewed PNG previews in `docs/images/` and `docs/images/analytics_manifest.json`,
