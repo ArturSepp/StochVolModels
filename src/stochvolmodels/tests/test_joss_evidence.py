@@ -192,7 +192,9 @@ def test_every_paper_directory_has_exactly_one_status_row(
     assert len(listed) == len(set(listed)), "a paper directory is classified more than once"
 
 
-def test_human_evidence_ledgers_are_explicit_and_structured() -> None:
+def test_human_evidence_ledgers_are_explicit_and_structured(
+    repository_files: Callable[[Path, str], list[Path]],
+) -> None:
     """Authorship and AI decisions remain visible rather than being inferred by automation."""
     authorship = json.loads(AUTHORSHIP_PATH.read_text(encoding="utf-8"))
     ai_use = json.loads(AI_USE_PATH.read_text(encoding="utf-8"))
@@ -204,4 +206,14 @@ def test_human_evidence_ledgers_are_explicit_and_structured() -> None:
     assert {entry["provider"] for entry in ai_use["entries"]} == {"Anthropic", "OpenAI"}
     assert all(entry["model_or_version"] for entry in ai_use["entries"])
     assert any(record["joss_role"].startswith("primary") for record in impact["records"])
-    assert impact["unmapped_exploratory_directories"]
+    paper_paths = (
+        path.relative_to(REPOSITORY_ROOT / "papers")
+        for path in repository_files(REPOSITORY_ROOT, "papers")
+    )
+    public = {
+        f"papers/{path.parts[0]}"
+        for path in paper_paths
+        if len(path.parts) > 1 and path.parts[0] != "__pycache__"
+    }
+    mapped = {record["repository_directory"] for record in impact["records"]}
+    assert sorted(impact["unmapped_exploratory_directories"]) == sorted(public - mapped)

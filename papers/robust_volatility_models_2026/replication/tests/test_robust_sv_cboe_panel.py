@@ -13,7 +13,7 @@ pytestmark = pytest.mark.repository_only
 
 @pytest.fixture(scope="module")
 def panel():
-    path = Path(__file__).resolve().parents[3].joinpath(*MODULE.split(".")).with_suffix(".py")
+    path = Path(__file__).resolve().parents[4].joinpath(*MODULE.split(".")).with_suffix(".py")
     if not path.is_file():
         pytest.skip("paper replication needs the source checkout")
     return import_module(MODULE)

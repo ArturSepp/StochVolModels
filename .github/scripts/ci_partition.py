@@ -1,8 +1,8 @@
 """Select disjoint Windows jobs from pytest's original slow regression collection.
 
-Use after the existing -m, -k and --ignore filters. PDE, LSV and their replays took
-about half the measured time. Keep RoughLogSV with the default group so unfamiliar
-modules run automatically. Preserve pytest's item order within each process.
+Use after the existing -m, -k and --ignore filters. Paper replays run separately.
+Keep RoughLogSV with the default group so unfamiliar modules run automatically.
+Preserve pytest's item order within each process.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ PDE_MODULES = frozenset(
         "test_lsv_parametric.py",
         "test_lsv_production_stress.py",
         "test_pde_logsv.py",
-        "test_pde_paper_replays.py",
     }
 )
 GROUPS = ("regressions", "regressions-pde")

@@ -60,6 +60,21 @@ jobs:
           uv run --no-sync pytest -m slow -v ${{ env.EVIDENCE_ARGS }} --durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml
           --ignore=src/stochvolmodels/tests/test_docs_examples.py
           -k "not test_bitcoin_calibration_cost_comparison"
+      - name: Run public paper replication tests
+        # A manual release may check out a tag from before the tests moved.
+        if: >-
+          matrix.case == 'regressions' && (inputs.revision == github.sha ||
+          hashFiles('papers/logsv_model_with_quadratic_drift_ijtaf_2023/replication/tests/test_pde_paper_replays.py') != '')
+        env:
+          SVM_SOURCE_IDS: paper-ids.json
+        run: >-
+          uv run --no-sync pytest -v ${{ env.EVIDENCE_ARGS }} --durations=30
+          -o junit_family=xunit1 --junitxml=paper-timings.xml
+          papers/logsv_model_with_quadratic_drift_ijtaf_2023/replication/tests
+          papers/barrier_options_sv_wilmott_2022/replication/tests
+          papers/unified_approach_for_hedging_il_df_2025/replication/tests
+          papers/robust_volatility_models_2026/replication/tests
+          papers/rough_volterra_lognormal_sv_model_2026/replication/tests
       - name: Run the full Bitcoin calibration case
         if: ${{ !startsWith(matrix.case, 'regressions') }}
         env:
@@ -74,6 +89,9 @@ jobs:
           name: timings-windows-${{ matrix.case }}-${{ github.run_attempt }}
           path: |
             pytest-timings.xml
+            paper-timings.xml
+            paper-ids.json
+            paper-report.json
             pytest-ids.json
             pytest-report.json
           if-no-files-found: error

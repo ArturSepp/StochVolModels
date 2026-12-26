@@ -12,7 +12,7 @@ import pytest
 from stochvolmodels.pricers.rough_logsv import RoughLogSvParams, RoughMCConfig
 
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[4]
 REPLICATION = ROOT / "papers/rough_volterra_lognormal_sv_model_2026/replication"
 pytestmark = [
     pytest.mark.repository_only,

@@ -531,10 +531,6 @@
     "risk_premia_gmm": {
       "entry_point": "papers/risk_premia_gmm/replication/spx_feasibility.py",
       "scope": "Local SPX mixture calibration and physical tilting experiments. Supply an SPX panel and an output directory. No standalone publication identified."
-    },
-    "forward_var": {
-      "entry_point": "papers/forward_var/calibrate_forward_var.py",
-      "scope": "Forward-variance calibration and PDE comparison from a recorded option chain."
     }
   }
 }

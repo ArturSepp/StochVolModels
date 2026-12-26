@@ -108,7 +108,5 @@
     "identifier": "https://arxiv.org/html/2608.29423v1",
     "evidence": "Section 4.1 cites the public reference implementation when describing the factor-HJM calibration. This establishes methodological reuse. Direct use of the distributed Python package was not verified."
   },
-  "unmapped_exploratory_directories": [
-    "papers/forward_var"
-  ]
+  "unmapped_exploratory_directories": []
 }

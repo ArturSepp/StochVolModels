@@ -1,7 +1,6 @@
 """Independent contracts for the opt-in real-space LogSV vanilla pricer."""
 
 from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -286,24 +285,6 @@ def test_inverse_payoff_and_invalid_grid_rejected():
     grid = TensorGrid2D(Grid1D.uniform(0.1, 1.0, 5), Grid1D.uniform(0.01, 1.0, 5))
     with pytest.raises(ValueError):
         LogSvPdePricer(grid=grid).price_chain(data, LogSvParams())
-
-
-@pytest.mark.repository_only
-@pytest.mark.slow
-def test_ijtaf_fixed_parameter_density_comparison(monkeypatch):
-    """Replay the tracked paper cross-check on its original strike arrays."""
-    root = Path(__file__).resolve().parents[3]
-    if not (root / "papers/logsv_model_with_quadratic_drift_ijtaf_2023").is_dir():
-        pytest.skip("The IJTAF replication is available in the source checkout")
-    monkeypatch.syspath_prepend(str(root))
-    from papers.logsv_model_with_quadratic_drift_ijtaf_2023.replication.verification import (
-        run_checks,
-    )
-
-    spy, btc = run_checks.run_local(run_checks.Locals.DENSITY)
-    assert spy["case"] == "published_spy_12d"
-    assert sum(len(q["strikes"]) for q in btc["quotes"]) == 49
-    assert all("difference_in_full_price_spreads" in q for q in btc["quotes"])
 
 
 def test_backbone_error_directs_to_lsv_adapter_and_reprices_black():

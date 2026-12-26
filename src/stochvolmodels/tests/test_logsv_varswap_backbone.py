@@ -1,8 +1,5 @@
 """Variance-swap calibration contracts in volatility units at every expiry."""
 
-from dataclasses import replace
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -52,26 +49,6 @@ def test_btc_backbone_matches_every_expiry(beta, volvol):
     actual = moments.fit_model_vol_backbone_to_varswaps(params, targets)
     reproduced = np.sqrt(_integrated_loaded_variance(params, actual) / chain.ttms)
     np.testing.assert_allclose(reproduced, targets, rtol=2e-10, atol=1e-12)
-
-
-@pytest.mark.repository_only
-@pytest.mark.parametrize("scale", [0.75, 1.5])
-def test_paper_atm_floor_uses_volatility_units(monkeypatch, scale):
-    """Volatilities above one expose the extra erroneous ATM-squared floor in the driver."""
-    root = Path(__file__).resolve().parents[3]
-    if not (root / "papers/forward_var").is_dir():
-        pytest.skip("requires the paper checkout")
-    monkeypatch.syspath_prepend(str(root))
-    from papers.forward_var.calibrate_forward_var import varswap_fit
-
-    original = get_btc_test_chain_data()
-    chain = replace(original, bid_ivs=tuple(scale * v for v in original.bid_ivs),
-                    ask_ivs=tuple(scale * v for v in original.ask_ivs))
-    raw = chain.get_slice_varswap_strikes(floor_with_atm_vols=False)
-    expected = np.maximum(raw, chain.get_chain_atm_vols())
-    params = varswap_fit(chain)
-    reproduced = np.sqrt(_integrated_loaded_variance(params, params.vol_backbone) / chain.ttms)
-    np.testing.assert_allclose(reproduced, expected, rtol=2e-10, atol=1e-12)
 
 
 @pytest.mark.parametrize("times,vols", [

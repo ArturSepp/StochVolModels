@@ -100,7 +100,7 @@ def test_invalid_assignment_fails(parts: list[list[str]]) -> None:
 
 
 def test_module_ownership_and_new_cases() -> None:
-    assert owner(f"{TESTS}/test_pde_paper_replays.py::test_case[new]") == "regressions-pde"
+    assert owner(f"{TESTS}/test_logsv_pde_pricer.py::test_case[new]") == "regressions-pde"
     assert owner(f"{TESTS}/test_lsv_mc.py::test_case[other.py]") == "regressions-pde"
     assert owner(f"{TESTS}/test_rough_logsv_kernel_fit.py::test_fit") == "regressions"
     assert owner(f"{TESTS}/test_new.py::test_case[x/test_lsv_mc.py]") == "regressions"
@@ -196,7 +196,8 @@ def test_timing_artifacts_cover_the_selected_revision() -> None:
     assert windows["env"]["EVIDENCE_ARGS"] == (
         "${{ inputs.record_evidence && inputs.revision == github.sha && '-p ci_source' || '' }}"
     )
-    for step in windows["steps"][-3:-1]:
+    steps = {step.get("name"): step for step in windows["steps"]}
+    for step in (steps["Run numerical regressions"], steps["Run the full Bitcoin calibration case"]):
         assert "${{ env.EVIDENCE_ARGS }}" in step["run"]
         assert "--durations=30 -o junit_family=xunit1 --junitxml=pytest-timings.xml" in step["run"]
     for job in [windows, ci["linux-slow-doc-examples"], ci["linux-source"], ci["windows-source"]]:

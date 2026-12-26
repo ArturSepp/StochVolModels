@@ -16,7 +16,7 @@ pytestmark = pytest.mark.repository_only
 @pytest.fixture(scope="module")
 def study():
     """The wheel does not distribute the paper or its market data."""
-    path = Path(__file__).resolve().parents[3].joinpath(*PANEL.split("."), "monte_carlo.py")
+    path = Path(__file__).resolve().parents[4].joinpath(*PANEL.split("."), "monte_carlo.py")
     if not path.is_file():
         pytest.skip("the comparison requires a source checkout")
     return import_module(PANEL + ".monte_carlo")
