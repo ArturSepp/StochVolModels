@@ -178,13 +178,14 @@ def classify(event: str, payload: dict, sha: str) -> Decision:
     return Decision(proposed, paths, audit, reason)
 
 
-def check_component(name: str, jobs: dict, event: str) -> None:
-    """Require explicit results for all jobs, including the conditional floor matrix."""
+def check_component(name: str, jobs: dict, event: str, *, macos: bool = True) -> None:
+    """Require explicit results even for the conditional floor and macOS jobs."""
     if jobs.keys() != COMPONENTS[name]:
         raise ValueError(f"Unexpected or missing jobs for {name}: {sorted(jobs)}")
     for job, status in jobs.items():
         floor_skipped = job == "lowest-dependencies" and event == "pull_request"
-        expected = "skipped" if floor_skipped else "success"
+        macos_skipped = job == "macos-source-smoke" and not macos
+        expected = "skipped" if floor_skipped or macos_skipped else "success"
         if status.get("result") != expected:
             raise ValueError(f"{name}/{job} must be {expected}")
         if floor_skipped:
@@ -199,10 +200,14 @@ def verify(decision: Decision, needs: dict, event: str) -> None:
     if outputs["dependencies"] != str(decision.audit).lower():
         raise ValueError("Dependency audit decision disagrees with the verified diff")
     for component in COMPONENTS:
-        evidence = needs[component]["outputs"].get("job_results")
-        if not evidence:
+        results = needs[component]["outputs"]
+        full = results.get("job_results")
+        reduced = results.get("job_results_without_macos") if component == "ci" else None
+        if full and reduced:
+            raise ValueError("Conflicting macOS profiles for ci")
+        if not (full or reduced):
             raise ValueError(f"Missing results for {component}")
-        check_component(component, json.loads(evidence), event)
+        check_component(component, json.loads(full or reduced), event, macos=bool(full))
 
 
 def main() -> None:

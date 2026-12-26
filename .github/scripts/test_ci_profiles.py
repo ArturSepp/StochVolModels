@@ -48,6 +48,89 @@ def defaults(trigger: str) -> dict:
     return {k: v["default"] == "true" for k, v in options.items()}
 
 
+@pytest.mark.parametrize(
+    "profile, expected",
+    [("pull_request", 0), ("manual", 0), ("manual-full", 0), (DAILY, 1), (WEEKLY, 1)],
+)
+def test_macos_profile(profile: str, expected: int) -> None:
+    """Only schedules require the combined source and quickstart job by default."""
+    ci = workflow("ci")
+    caller = workflow("required")["jobs"]["ci"]
+    assert caller["uses"] == "./.github/workflows/ci.yml"
+    assert "macos_quickstart" not in caller["with"]
+    assert not defaults("workflow_call")["macos_quickstart"]
+    assert defaults("workflow_dispatch")["macos_source"]
+    mac = ci["jobs"]["macos-source-smoke"]
+    assert mac["if"] == (
+        "github.event_name == 'schedule' || "
+        "(inputs.locked_verification && (inputs.macos_quickstart || inputs.macos_source))"
+    )
+    scheduled = profile in {s["cron"] for s in ci["on"]["schedule"]}
+    inputs = {} if scheduled else defaults("workflow_call")
+    enabled = scheduled or (
+        inputs["locked_verification"]
+        and (inputs["macos_quickstart"] or inputs.get("macos_source", False))
+    )
+    assert int(enabled) == expected
+    for name in (
+        "ci", "examples", "required", "windows-numerical", "docs", "static", "replication", "audit"
+    ):
+        for job in workflow(name)["jobs"].values():
+            if job != mac:
+                assert "macos" not in job.get("runs-on", "")
+                assert "macos" not in str(job.get("strategy", {}))
+    assert mac["runs-on"] == "macos-latest" and "continue-on-error" not in mac
+    steps = {step.get("name"): step for step in mac["steps"]}
+    assert all("continue-on-error" not in step for step in mac["steps"])
+    for label in (
+        "Sync core environment", "Validate Colab mirror", "Run canonical offline example"
+    ):
+        assert steps[label]["if"] == "github.event_name == 'schedule' || inputs.macos_quickstart"
+    assert "examples/getting_started/quickstart.py" in steps["Run canonical offline example"]["run"]
+    assert 'pytest -m "not slow"' in steps["Run fast source tests"]["run"]
+    assert "!cancelled()" in steps["Run fast source tests"]["if"]
+
+
+@pytest.mark.parametrize("trigger", ["workflow_call", "workflow_dispatch"])
+def test_split_defaults(trigger: str) -> None:
+    options = defaults(trigger)
+    for key in ("split_source_tests", "split_research_floor", "split_windows_regressions"):
+        assert options.get(key) is True
+        assert key not in workflow("required")["jobs"]["ci"]["with"]
+    assert workflow("windows-numerical")["on"]["workflow_call"]["inputs"][
+        "split_regressions"
+    ]["default"] == "true"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "ci", "docs", "examples", "joss-paper", "release", "replication", "required",
+        "windows-numerical",
+    ],
+)
+def test_one_numerical_thread(name: str) -> None:
+    definition = workflow(name)
+    for library in ("OPENBLAS", "OMP", "MKL", "NUMBA", "NUMEXPR"):
+        key = library + "_NUM_THREADS"
+        assert definition["env"].get(key) == "1"
+        for job in definition["jobs"].values():
+            for scope in (job, *job.get("steps", [])):
+                assert scope.get("env", {}).get(key, "1") == "1"
+
+
+def test_workflow_inventory_matches_steps_and_callers() -> None:
+    settings = json.loads((ROOT / ".github/oss-checks.json").read_text(encoding="utf-8"))
+    for name, inventory in settings["workflow_inventory"].items():
+        jobs = workflow(name)["jobs"]
+        assert inventory == {
+            key: [job["uses"]] if "uses" in job else [
+                step.get("name", step.get("uses")) for step in job["steps"]
+            ]
+            for key, job in jobs.items()
+        }, name
+
+
 @pytest.fixture
 def outputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
     matrix, summary = tmp_path / "outputs", tmp_path / "summary"
@@ -87,9 +170,10 @@ def test_manual_profiles(
         locked_verification=True,
         live_dependencies=False,
         lowest_direct=True,
-        split_windows_regressions=False,
-        split_source_tests=False,
-        split_research_floor=False,
+        macos_source=True,
+        split_windows_regressions=True,
+        split_source_tests=True,
+        split_research_floor=True,
     )
     options.update(locked_verification=locked, live_dependencies=live, lowest_direct=floors)
     profiles.plan("workflow_dispatch", {}, options)
@@ -114,7 +198,6 @@ def test_required_profiles(outputs: tuple[Path, Path], event: str, full: bool) -
     assert caller["on"]["workflow_dispatch"]["inputs"]["full_profile"]["default"] == "false"
     assert caller["jobs"]["ci"]["with"] == {
         "locked_verification": "true",
-        "macos_quickstart": "true",
         "live_dependencies": (
             "${{ github.event_name == 'workflow_dispatch' && inputs.full_profile }}"
         ),
@@ -124,9 +207,7 @@ def test_required_profiles(outputs: tuple[Path, Path], event: str, full: bool) -
     assert "audit" in caller["jobs"]["required"]["needs"]
     options = defaults("workflow_call")
     assert options["locked_verification"] and not options["live_dependencies"]
-    options.update(
-        macos_quickstart=True, live_dependencies=full, lowest_direct=event == "workflow_dispatch"
-    )
+    options.update(live_dependencies=full, lowest_direct=event == "workflow_dispatch")
     profiles.plan(event, {}, options)
     assert selected(outputs[0]) == (
         {("locked", v) for v in LOCKED} | {("live", v) for v in LIVE if full}
@@ -139,11 +220,11 @@ def test_required_profiles(outputs: tuple[Path, Path], event: str, full: bool) -
     [
         ("workflow_dispatch", {}),
         ("workflow_dispatch", {"lowest_direct": True, "split_research_floor": "false"}),
-        ("workflow_dispatch", {"locked_verification": True, "split_research_floor": True}),
-        ("schedule", {"split_research_floor": True}),
+        ("workflow_dispatch", {"locked_verification": True, "split_research_floor": 1}),
+        ("schedule", {"split_research_floor": "true"}),
         ("workflow_dispatch", {"live_dependencies": "false"}),
-        ("workflow_dispatch", {"lowest_direct": True, "split_windows_regressions": True}),
-        ("workflow_dispatch", {"live_dependencies": True, "split_source_tests": True}),
+        ("workflow_dispatch", {"lowest_direct": True, "split_windows_regressions": "true"}),
+        ("workflow_dispatch", {"live_dependencies": True, "split_source_tests": "true"}),
         ("workflow_dispatch", {"live_dependencies": True, "macos_quickstart": True}),
         ("pull_request", {"locked_verification": True, "live_dependencies": True}),
         ("pull_request", {"locked_verification": True, "lowest_direct": True}),
@@ -232,7 +313,14 @@ def test_scheduler_and_profiles_are_wired_to_the_gate() -> None:
         == COMPONENTS["ci"]
         == PLATFORMS | {"linux-source", "stack-policy", "lowest-dependencies"}
     )
-    for job in PLATFORMS:
+    outputs = ci["on"]["workflow_call"]["outputs"]
+    assert outputs["job_results"]["value"] == (
+        "${{ inputs.macos_quickstart && toJSON(jobs) || '' }}"
+    )
+    assert outputs["job_results_without_macos"]["value"] == (
+        "${{ !inputs.macos_quickstart && toJSON(jobs) || '' }}"
+    )
+    for job in PLATFORMS - {"macos-source-smoke"}:
         assert jobs[job]["if"] == "github.event_name == 'schedule' || inputs.locked_verification"
     stack = jobs["stack-policy"]
     assert stack["outputs"]["sources"] == "${{ steps.profiles.outputs.sources }}"
@@ -423,23 +511,25 @@ def test_floor_repeats_only_matching_collection_warnings() -> None:
         profiles.compare_warnings([original], [original, repeat], False)
 
 
-def test_floor_pilot_is_research_only(outputs: tuple[Path, Path]) -> None:
+@pytest.mark.parametrize("split", [True, False])
+def test_floor_split_is_research_only(outputs: tuple[Path, Path], split: bool) -> None:
     options = defaults("workflow_dispatch")
-    assert options["split_research_floor"] is False
-    assert "split_research_floor" not in defaults("workflow_call")
-    options.update(locked_verification=False, split_research_floor=True)
+    assert options["split_research_floor"] and defaults("workflow_call")["split_research_floor"]
+    options.update(locked_verification=False, split_research_floor=split)
     profiles.plan("workflow_dispatch", {}, options)
     assert not selected(outputs[0])
     summary = outputs[1].read_text()
-    assert "lowest-direct 3.11 core" in summary and "lowest-direct 3.11 research (split)" in summary
+    mode = "split" if split else "unsplit"
+    assert "lowest-direct 3.11 core" in summary
+    assert f"lowest-direct 3.11 research ({mode})" in summary
 
     steps = workflow("ci")["jobs"]["lowest-dependencies"]["steps"]
     commands = "\n".join(s.get("run", "") for s in steps)
     assert commands.count("ci_profiles.py resolve") == 1
     assert "uv run" not in commands and "uv sync" not in commands
     assert steps[-2]["env"]["SPLIT_RESEARCH_FLOOR"] == (
-        "${{ github.event_name == 'workflow_dispatch' && matrix.extras == '--extra research' "
-        "&& inputs.split_research_floor || false }}"
+        "${{ matrix.extras == '--extra research' && "
+        "(github.event_name == 'schedule' || inputs.split_research_floor) }}"
     )
     assert all('"$UV_PROJECT_ENVIRONMENT/bin/python"' in s["run"] for s in steps[-4:-1])
     upload = steps[-1]

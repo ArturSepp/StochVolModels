@@ -25,6 +25,11 @@ concurrency:
   group: publish-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  NUMBA_NUM_THREADS: "1"
+  NUMEXPR_NUM_THREADS: "1"
   UV_HTTP_RETRIES: "5"
   UV_HTTP_TIMEOUT: "60"
   PIP_RETRIES: "5"

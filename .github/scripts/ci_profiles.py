@@ -4,8 +4,8 @@ Required checks and standalone CI share one source matrix. Daily runs retain the
 original live lanes and the locked 3.12 research lane. The weekly backstop adds
 the three locked versions too. No prior run or uploaded artifact can skip a job.
 Live and lowest-direct resolution may update uv.lock only during the sync.
-Measure each dependency floor separately. A standalone research pilot can split
-the non-slow selection after a single install and root-import check.
+Measure each dependency floor separately. Split the research tests by default
+after a single install and root-import check.
 """
 
 from __future__ import annotations
@@ -44,18 +44,12 @@ def plan(event: str, payload: dict, inputs: dict) -> None:
     locked = scheduled or inputs["locked_verification"]
     live = scheduled or inputs["live_dependencies"]
     floors = scheduled or inputs["lowest_direct"]
-    split = inputs.get("split_research_floor", False)
-    if not all(type(flag) is bool for flag in (locked, live, floors, split)):
+    if not all(type(flag) is bool for flag in inputs.values()):
         raise ValueError("Expected boolean CI profile inputs")
-    if split and (event != "workflow_dispatch" or not floors):
-        raise ValueError("The research floor pilot requires a manual floor run")
     if not (locked or live or floors):
         raise ValueError("Select at least one CI profile")
-    if not locked and any(
-        inputs.get(key)
-        for key in ("macos_quickstart", "split_windows_regressions", "split_source_tests")
-    ):
-        raise ValueError("Quickstart and split pilots require locked verification")
+    if not locked and inputs.get("macos_quickstart"):
+        raise ValueError("Quickstart requires locked verification")
     if event == "pull_request" and (not locked or live or floors):
         raise ValueError("Pull requests require the locked matrix without live or floor jobs")
 
@@ -73,8 +67,9 @@ def plan(event: str, payload: dict, inputs: dict) -> None:
     if locked:
         selected += ["locked platform and numerical checks", "fresh pip wheel"]
     if floors:
-        pilot = " (split)" if split else ""
-        selected += ["lowest-direct 3.11 core", "lowest-direct 3.11 research" + pilot]
+        split = scheduled or inputs.get("split_research_floor", True)
+        mode = "split" if split else "unsplit"
+        selected += ["lowest-direct 3.11 core", f"lowest-direct 3.11 research ({mode})"]
     mode = "daily" if daily else "full backstop" if scheduled else event
     append(
         "GITHUB_STEP_SUMMARY",

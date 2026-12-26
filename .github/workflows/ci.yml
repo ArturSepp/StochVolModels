@@ -24,13 +24,28 @@ on:
         type: boolean
         default: false
       macos_quickstart:
-        description: Run the core quickstart alongside the macOS source tests
+        description: Request the macOS source tests and core quickstart in Required checks
         type: boolean
         default: false
+      split_research_floor:
+        description: Split documentation and other tests on the Python 3.11 research floor
+        type: boolean
+        default: true
+      split_source_tests:
+        description: Split locked Linux 3.12 and Windows source tests
+        type: boolean
+        default: true
+      split_windows_regressions:
+        description: Split Windows numerical regressions by module
+        type: boolean
+        default: true
     outputs:
       job_results:
         description: Report the full CI profile only when the macOS quickstart is included
         value: ${{ inputs.macos_quickstart && toJSON(jobs) || '' }}
+      job_results_without_macos:
+        description: Report all jobs with an explicit skip for the disabled macOS job
+        value: ${{ !inputs.macos_quickstart && toJSON(jobs) || '' }}
   schedule:
     # Use the Sunday slot for the full backstop instead of launching a second run.
     - cron: "37 3 * * 1-6"
@@ -45,24 +60,33 @@ on:
         description: Run both Python 3.11 dependency floors
         type: boolean
         default: true
+      macos_source:
+        description: Include the macOS source tests in standalone locked verification
+        type: boolean
+        default: true
       split_research_floor:
-        description: Pilot concurrent example and source tests on the Python 3.11 research floor
+        description: Split documentation and other tests on the Python 3.11 research floor
         type: boolean
-        default: false
+        default: true
       split_source_tests:
-        description: Pilot concurrent non-slow example and source tests on locked Linux 3.12 and Windows
+        description: Split locked Linux 3.12 and Windows source tests
         type: boolean
-        default: false
+        default: true
       split_windows_regressions:
-        description: Pilot two Windows regression groups with the same locked tests
+        description: Split Windows numerical regressions by module
         type: boolean
-        default: false
+        default: true
       live_dependencies:
         description: Resolve current versions on Linux 3.11, 3.13 and 3.14
         type: boolean
         default: false
 
 env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  NUMBA_NUM_THREADS: "1"
+  NUMEXPR_NUM_THREADS: "1"
   # FontTools 4.69.0 shipped only a few CPython 3.11 wheels and no source archive.
   LIVE_UPGRADE_ARGS: --upgrade --upgrade-package fonttools!=4.69.0
   UV_HTTP_RETRIES: "5"
@@ -138,7 +162,7 @@ jobs:
         env:
           PYTHONPATH: .github/scripts
           SVM_SOURCE_IDS: pytest-ids.json
-          SPLIT_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.split_source_tests || false }}
+          SPLIT_SOURCE: ${{ github.event_name == 'schedule' || inputs.split_source_tests }}
         run: |
           if [[ "$SPLIT_SOURCE" == "true" ]]; then
             uv run --no-sync python .github/scripts/ci_source.py
@@ -220,7 +244,7 @@ jobs:
         env:
           PYTHONPATH: .github/scripts
           SVM_SOURCE_IDS: pytest-ids.json
-          SPLIT_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.split_source_tests || false }}
+          SPLIT_SOURCE: ${{ github.event_name == 'schedule' || inputs.split_source_tests }}
         run: |
           if ($env:SPLIT_SOURCE -eq 'true') {
             uv run --no-sync python .github/scripts/ci_source.py
@@ -248,8 +272,7 @@ jobs:
     with:
       revision: ${{ github.sha }}
       record_evidence: true
-      # The reusable caller has no pilot input, even when its event is workflow_dispatch.
-      split_regressions: ${{ github.event_name == 'workflow_dispatch' && inputs.split_windows_regressions || false }}
+      split_regressions: ${{ github.event_name == 'schedule' || inputs.split_windows_regressions }}
 
   linux-slow-doc-examples:
     if: github.event_name == 'schedule' || inputs.locked_verification
@@ -310,9 +333,9 @@ jobs:
           retention-days: 7
 
   macos-source-smoke:
-    if: github.event_name == 'schedule' || inputs.locked_verification
+    if: github.event_name == 'schedule' || (inputs.locked_verification && (inputs.macos_quickstart || inputs.macos_source))
     runs-on: macos-latest
-    timeout-minutes: ${{ inputs.macos_quickstart && 35 || 30 }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.macos_quickstart) && 35 || 30 }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -324,7 +347,7 @@ jobs:
           python-version: "3.12"
 
       - name: Sync core environment
-        if: inputs.macos_quickstart
+        if: github.event_name == 'schedule' || inputs.macos_quickstart
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
         run: |
@@ -341,13 +364,13 @@ jobs:
           PY
 
       - name: Validate Colab mirror
-        if: inputs.macos_quickstart
+        if: github.event_name == 'schedule' || inputs.macos_quickstart
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
         run: uv run --no-sync python scripts/check_quickstart_notebook.py
 
       - name: Run canonical offline example
-        if: inputs.macos_quickstart
+        if: github.event_name == 'schedule' || inputs.macos_quickstart
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
         run: uv run --no-sync python examples/getting_started/quickstart.py
@@ -493,7 +516,7 @@ jobs:
         run: '"$UV_PROJECT_ENVIRONMENT/bin/python" -I .github/scripts/ci_profiles.py --check-root'
       - name: Test declared dependency floors without live provider credentials
         env:
-          SPLIT_RESEARCH_FLOOR: ${{ github.event_name == 'workflow_dispatch' && matrix.extras == '--extra research' && inputs.split_research_floor || false }}
+          SPLIT_RESEARCH_FLOOR: ${{ matrix.extras == '--extra research' && (github.event_name == 'schedule' || inputs.split_research_floor) }}
         run: '"$UV_PROJECT_ENVIRONMENT/bin/python" .github/scripts/ci_profiles.py floor'
       - name: Retain floor timings
         if: ${{ !cancelled() }}

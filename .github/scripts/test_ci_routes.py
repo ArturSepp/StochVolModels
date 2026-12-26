@@ -254,6 +254,31 @@ def test_component_never_hides_a_missing_or_unsuccessful_job(component):
             )
 
 
+@pytest.mark.parametrize("event", ["pull_request", "workflow_dispatch"])
+def test_required_without_macos_checks_every_result(observed, monkeypatch, event):
+    outputs = observed["ci"]["outputs"]
+    jobs = json.loads(outputs.pop("job_results"))
+    if event == "workflow_dispatch":
+        monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+        jobs["lowest-dependencies"]["result"] = "success"
+    jobs["macos-source-smoke"]["result"] = "skipped"
+    outputs["job_results_without_macos"] = json.dumps(jobs)
+    assert run_gate(observed).returncode == 0
+    for job in jobs:
+        wrong = "success" if jobs[job]["result"] == "skipped" else "skipped"
+        for result in ("cancelled", "failure", wrong):
+            with pytest.raises(ValueError, match=job):
+                check_component("ci", jobs | {job: {"result": result}}, event, macos=False)
+        with pytest.raises(ValueError, match="missing"):
+            check_component("ci", {k: v for k, v in jobs.items() if k != job}, event, macos=False)
+    failure = jobs | {"windows-numerical": {"result": "failure"}}
+    outputs["job_results_without_macos"] = json.dumps(failure)
+    assert run_gate(observed).returncode != 0
+    outputs["job_results_without_macos"] = json.dumps(jobs)
+    outputs["job_results"] = json.dumps(jobs | {"macos-source-smoke": {"result": "success"}})
+    assert run_gate(observed).returncode != 0
+
+
 def test_inapplicable_floor_cannot_hide_a_failure(observed):
     outputs = observed["ci"]["outputs"]
     jobs = json.loads(outputs["job_results"])

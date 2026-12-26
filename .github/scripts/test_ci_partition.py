@@ -116,14 +116,11 @@ def test_matrix_and_revision_fallback() -> None:
     predicate = "inputs.split_regressions && inputs.revision == github.sha"
     manual = workflow("ci")["on"]["workflow_dispatch"]["inputs"]
     reusable = workflow("windows-numerical")["on"]["workflow_call"]["inputs"]
-    assert manual["split_windows_regressions"]["default"] == "false"
-    assert reusable["split_regressions"]["default"] == "false"
+    assert manual["split_windows_regressions"]["default"] == "true"
+    assert reusable["split_regressions"]["default"] == "true"
     with_args = jobs("ci")["windows-numerical"]["with"]
-    # A manual Required checks call inherits workflow_dispatch but not the
-    # standalone CI pilot input. Never forward an empty string to the Boolean input.
     assert with_args["split_regressions"] == (
-        "${{ github.event_name == 'workflow_dispatch' && "
-        "inputs.split_windows_regressions || false }}"
+        "${{ github.event_name == 'schedule' || inputs.split_windows_regressions }}"
     )
     assert "split_regressions" not in jobs("release")["windows-numerical"]["with"]
     assert predicate in matrix["include"]
@@ -343,10 +340,10 @@ def test_pilot_validates_raw_coverage(tmp_path: Path) -> None:
             source.check_coverage(path, key)
 
 
-def test_source_pilot_is_standalone_and_opt_in() -> None:
+def test_source_split_preserves_the_unsplit_control() -> None:
     ci = workflow("ci")
-    assert ci["on"]["workflow_dispatch"]["inputs"]["split_source_tests"]["default"] == "false"
-    assert "split_source_tests" not in ci["on"]["workflow_call"]["inputs"]
+    for trigger in ("workflow_dispatch", "workflow_call"):
+        assert ci["on"][trigger]["inputs"]["split_source_tests"]["default"] == "true"
     assert "split_source_tests" not in jobs("required")["ci"]["with"]
     for name in ("linux-source", "windows-source"):
         steps = {s.get("name"): s for s in ci["jobs"][name]["steps"]}
@@ -357,7 +354,7 @@ def test_source_pilot_is_standalone_and_opt_in() -> None:
         )
         step = steps[label]
         assert step["env"]["SPLIT_SOURCE"] == (
-            "${{ github.event_name == 'workflow_dispatch' && inputs.split_source_tests || false }}"
+            "${{ github.event_name == 'schedule' || inputs.split_source_tests }}"
         )
         assert "python .github/scripts/ci_source.py" in step["run"]
         assert 'pytest -m "not slow"' in step["run"]

@@ -17,6 +17,11 @@ concurrency:
   group: required-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
+  OPENBLAS_NUM_THREADS: "1"
+  OMP_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  NUMBA_NUM_THREADS: "1"
+  NUMEXPR_NUM_THREADS: "1"
   UV_HTTP_RETRIES: "5"
   UV_HTTP_TIMEOUT: "60"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -71,7 +76,6 @@ jobs:
       locked_verification: true
       live_dependencies: ${{ github.event_name == 'workflow_dispatch' && inputs.full_profile }}
       lowest_direct: ${{ github.event_name == 'workflow_dispatch' }}
-      macos_quickstart: true
   docs:
     uses: ./.github/workflows/docs.yml
   static:

@@ -93,6 +93,9 @@
         "Run fast source tests",
         "Retain pytest timings"
       ],
+      "windows-numerical": [
+        "./.github/workflows/windows-numerical.yml"
+      ],
       "linux-slow-doc-examples": [
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
         "Install uv and Python 3.12",
@@ -162,6 +165,7 @@
         "Install uv and Python 3.12",
         "Sync locked test environment",
         "Run numerical regressions",
+        "Run public paper replication tests",
         "Run the full Bitcoin calibration case",
         "Retain pytest timings"
       ]
@@ -172,8 +176,8 @@
         "Install uv and Python",
         "Sync documentation environment",
         "Verify package ownership guides against imports and lazy exports",
-        "Build HTML with warnings as errors",
-        "Run documentation examples",
+        "Run provisional PDE module examples in empty namespaces",
+        "Build documentation with the shared profile",
         "Check documentation links"
       ]
     },
@@ -182,7 +186,8 @@
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
         "Install uv",
         "Check correctness and dependency boundaries",
-        "Check stable docstring coverage"
+        "Check stable docstring coverage",
+        "Check fitter annotations and explanatory headers"
       ]
     },
     "examples": {
