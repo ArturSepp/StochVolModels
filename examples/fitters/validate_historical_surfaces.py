@@ -143,13 +143,15 @@ def reconstruct_snapshot(observations, requested, days=DAYS):
     if oca.value_time != requested:
         raise ValueError("OCA did not return the exact requested observation")
     available, seen = {}, set()
+    # OCA can return the last slice for a later target, which has no eligible expiry here.
+    last_expiry = max(oca.expiry_times, default=None)
     for day in days:
-        row = {"days": day, "target_time": (requested + pd.DateOffset(days=day)).isoformat()}
-        try:
-            expiry = oca.get_next_slice_after_date(pd.Timestamp(row["target_time"]))
-        except IndexError:
+        target = requested + pd.DateOffset(days=day)
+        row = {"days": day, "target_time": target.isoformat()}
+        if last_expiry is None or target > last_expiry:
             row.update(status="unavailable", reason="no_expiry_at_or_after_target")
         else:
+            expiry = oca.get_next_slice_after_date(target)
             row.update(status="duplicate" if expiry in seen else "available", expiry_id=expiry)
             if expiry not in seen:
                 available[f"{day}d"] = day
