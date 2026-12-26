@@ -4,6 +4,9 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+- Added an offline example that prices a daily down-and-in put under LogSV and
+  fitted local volatility and checks both simulations against European put prices.
+
 - Changed the package description and software citation to cover valuation, calibration
   and simulation of stochastic volatility models in Python.
 

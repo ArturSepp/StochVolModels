@@ -441,6 +441,7 @@ jobs:
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I -c "import importlib.metadata as m, stochvolmodels as s; assert s.__version__ == m.version('stochvolmodels')"
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I "$GITHUB_WORKSPACE/examples/getting_started/quickstart.py"
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I "$GITHUB_WORKSPACE/examples/brc_local_vol.py"
+          "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I "$GITHUB_WORKSPACE/examples/barrier_logsv_vs_local_vol.py"
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I "$GITHUB_WORKSPACE/examples/accumulator_local_vol.py"
       - name: Run PDE examples against the installed core wheel
         run: |

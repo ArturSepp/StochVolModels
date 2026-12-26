@@ -432,6 +432,9 @@ reverse convertible, run the [offline BRC example](examples/brc_local_vol.py). T
 [OTC pricing guide](docs/software_design.md#single-payment-otc-valuation) describes its market inputs,
 monitoring conventions, coupon units and batch interface.
 
+The [barrier put example](examples/barrier_logsv_vs_local_vol.py) compares a daily
+down-and-in put under LogSV and local volatility fitted to the same vanilla quotes.
+
 To quote a zero-premium accumulator or decumulator on the same type of marginal
 and mark its accrued cash after knock-out, run the [accumulator example](examples/accumulator_local_vol.py).
 
