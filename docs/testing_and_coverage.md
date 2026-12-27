@@ -77,7 +77,7 @@ python -m pytest src/stochvolmodels/tests/test_fitter_contracts.py
 ## Coverage and scientific scope
 
 Coverage reports two scopes. The **whole package** includes advanced and experimental research
-code and is ratcheted at 44.50%. The **stable JOSS scope** excludes Factor HJM, rough LogSV,
+code and is ratcheted at 75.00%. The **stable JOSS scope** excludes Factor HJM, rough LogSV,
 Hawkes, and presentation/rate support modules and is ratcheted at 86.50%. The exact definition is
 maintained in `scripts/coverage_scopes.json`; CI evaluates it from `coverage.json`. Experimental
 code is therefore visible in the honest whole-package number but cannot dilute the stable scope.

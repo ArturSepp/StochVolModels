@@ -212,4 +212,4 @@ omit = [
 
 [tool.coverage.report]
 precision = 2
-fail_under = 44.5
+fail_under = 75.0
