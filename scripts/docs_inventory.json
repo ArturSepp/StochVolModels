@@ -12,16 +12,16 @@
     },
     "docs/getting_started.md": {
       "form": "utility",
-      "status": "review",
+      "status": "adopted",
       "example": "examples/getting_started/quickstart.py"
     },
     "docs/models_and_methods.md": {
       "form": "utility",
-      "status": "review"
+      "status": "adopted"
     },
     "docs/option_chains_and_conventions.md": {
       "form": "utility",
-      "status": "review",
+      "status": "adopted",
       "example": "examples/docs/option_chains_and_conventions.py"
     },
     "docs/examples.md": {
@@ -35,7 +35,7 @@
     "docs/logsv_model.md": {
       "id": "M01",
       "form": "methodology",
-      "status": "review",
+      "status": "adopted",
       "example": "examples/docs/logsv_model.py"
     },
     "docs/european_option_pricing.md": {
@@ -47,7 +47,7 @@
     "docs/analytic_vs_monte_carlo.md": {
       "id": "M09",
       "form": "methodology",
-      "status": "review",
+      "status": "adopted",
       "example": "examples/docs/analytic_vs_monte_carlo.py"
     },
     "docs/one_factor_sv.md": {
@@ -65,13 +65,13 @@
     "docs/calibration.md": {
       "id": "M10",
       "form": "methodology",
-      "status": "review",
+      "status": "adopted",
       "example": "examples/docs/calibration.py"
     },
     "docs/heston_model.md": {
       "id": "M12",
       "form": "methodology",
-      "status": "review",
+      "status": "adopted",
       "example": "examples/docs/heston_model.py"
     },
     "docs/numerical_accuracy_and_performance.md": {

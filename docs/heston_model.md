@@ -398,9 +398,10 @@ long run.
 
 [![Heston smiles for three correlations, stationary densities of volatility under Heston and the log-normal SV model at the same mean and variance, and the difference of their smiles.](images/heston_vs_logsv.png)](images/heston_vs_logsv.png)
 
-*Synthetic teaching exhibit. (A) Heston smiles at six months for $\rho = -0.5$, 0 and 0.5; (B)
-stationary densities of volatility under Heston and the matched log-normal SV model, on a log
-scale; (C) log-normal SV minus Heston implied volatility at three maturities, at matched dynamics.*
+*Synthetic teaching exhibit.* (A) Six-month Heston smiles for $\rho = -0.5$, 0 and 0.5.
+(B) Stationary volatility densities under Heston and the matched log-normal SV model on a log
+scale. (C) Log-normal SV implied volatility minus Heston implied volatility at three maturities
+with matched dynamics.
 
 ## Implementation in stochvolmodels
 
@@ -572,9 +573,9 @@ These numbers are specific to the severe variance-boundary case.
 
 ## References
 
-- Christoffersen, P., Jacobs, K. and Mimouni, K. (2010). Models for S&P 500 dynamics: evidence from
-  realized volatility, daily returns and options prices. *The Review of Financial Studies* 23(9),
-  3141-3189.
+- Christoffersen, P., Jacobs, K. and Mimouni, K. (2010). Volatility dynamics for the S&P500:
+  evidence from realized volatility, daily returns, and option prices. *The Review of Financial
+  Studies* 23(8), 3141–3189. [DOI 10.1093/rfs/hhq032](https://doi.org/10.1093/rfs/hhq032).
 - Heston, S. L. (1993). A closed-form solution for options with stochastic volatility with
   applications to bond and currency options. *The Review of Financial Studies* 6(2), 327-343.
   [DOI 10.1093/rfs/6.2.327](https://doi.org/10.1093/rfs/6.2.327).

@@ -186,11 +186,11 @@ The median moves little, while the 99th percentile of volatility at one year fal
 
 [![Drift of volatility per day for three quadratic mean-reversion rates, the drift relative to the linear drift, and the median and 99th percentile of simulated volatility over one year.](images/logsv_drift_and_paths.png)](images/logsv_drift_and_paths.png)
 
-*Synthetic teaching exhibit. (A) The drift of Eq. (3.14) per day (the annual drift divided by 260)
-and (B) its difference to the linear drift, for $\kappa_1 = 4$, $\theta = 1$ and $\kappa_2 = 0, 4, 8$,
-drawn by the paper module `vol_drift.py`. (C) The median (dashed) and 99th percentile (solid) of
-volatility over one year from 20,000 daily paths with $\vartheta = 1.75$, the same increments for
-each rate, seed 7.*
+*Synthetic teaching exhibit.* (A) The drift in Eq. (3.14) per day (annual drift divided by 260)
+and (B) its difference from the linear drift, for $\kappa_1 = 4$, $\theta = 1$ and
+$\kappa_2 = 0, 4, 8$. The paper module `vol_drift.py` draws both panels. (C) The median
+(dashed) and 99th percentile (solid) of volatility over one year from 20,000 daily paths
+with $\vartheta = 1.75$. Each rate uses the same increments and seed 7.
 
 The measure change of Eq. (3.9) is a few lines. With physical parameters $\kappa_1 = 2$,
 $\kappa_2 = 1$, $\theta = 0.5$, $\beta = -0.5$ and $\varepsilon = 1$, and risk premia
@@ -477,15 +477,15 @@ python -m examples.pricers.benchmark_btc_forward_greeks --output-dir agents/btc-
 ## References
 
 - Carr, P. and Willems, S. (2019). A lognormal type stochastic volatility model with quadratic
-  drift. arXiv:1908.07417.
-- Christoffersen, P., Jacobs, K. and Mimouni, K. (2010). Models for S&P 500 dynamics: evidence from
-  realized volatility, daily returns and options prices. *The Review of Financial Studies* 23(9),
-  3141-3189.
+  drift. [arXiv:1908.07417](https://arxiv.org/abs/1908.07417).
+- Christoffersen, P., Jacobs, K. and Mimouni, K. (2010). Volatility dynamics for the S&P500:
+  evidence from realized volatility, daily returns, and option prices. *The Review of Financial
+  Studies* 23(8), 3141–3189. [DOI 10.1093/rfs/hhq032](https://doi.org/10.1093/rfs/hhq032).
 - Gyöngy, I. and Krylov, N. V. (1980). On stochastic equations with respect to semimartingales I.
-  *Stochastics* 4(1), 1-21.
+  *Stochastics* 4(1), 1–21. [DOI 10.1080/03610918008833154](https://doi.org/10.1080/03610918008833154).
 - Karasinski, P. and Sepp, A. (2012). [The beta stochastic volatility model](https://www.risk.net/derivatives/equity-derivatives/2214057/the-beta-stochastic-volatility-model). *Risk*, October 2012, 66–71.
 - Lewis, A. L. (2018). Exact solutions for a GBM-type stochastic volatility model having a
-  stationary distribution. arXiv:1809.08635.
+  stationary distribution. [arXiv:1809.08635](https://arxiv.org/abs/1809.08635).
 - Sepp, A. and Rakhmonov, P. (2023). Log-normal stochastic volatility model with quadratic drift.
   *International Journal of Theoretical and Applied Finance* 26(8), 2450003.
   [DOI 10.1142/S0219024924500031](https://doi.org/10.1142/S0219024924500031).

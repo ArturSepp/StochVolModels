@@ -348,6 +348,7 @@ Use [Models and methods](models_and_methods.md) to check the tier of a specific 
 
 - Heston, S. L. (1993). A closed-form solution for options with stochastic volatility with
   applications to bond and currency options. *The Review of Financial Studies* 6(2), 327-343.
+  [DOI 10.1093/rfs/6.2.327](https://doi.org/10.1093/rfs/6.2.327).
 - Karasinski, P. and Sepp, A. (2012). [The beta stochastic volatility model](https://www.risk.net/derivatives/equity-derivatives/2214057/the-beta-stochastic-volatility-model). *Risk*, October 2012, 66–71.
 - Sepp, A. and Rakhmonov, P. (2023). Log-normal stochastic volatility model with quadratic drift.
   *International Journal of Theoretical and Applied Finance* 26(8), 2450003.

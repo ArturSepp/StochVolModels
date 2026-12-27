@@ -124,14 +124,14 @@ time-discretisation error.
 
 [![Z-scores of transform against Monte Carlo prices across strikes for four Bitcoin maturities, transform and Monte Carlo implied volatilities at 0.43 years, and the width of the Monte Carlo interval in volatility.](images/analytic_vs_mc_btc.png)](images/analytic_vs_mc_btc.png)
 
-*Historical pre-erratum calculation, retained without regeneration: the bundled Bitcoin
-snapshot of 21 October 2021, its maturities and forwards, with 33
-strikes out to four standard deviations and the fitted parameters of the Bitcoin case study.
-400,000 paths with 1,440 steps per year, seed 7. (A) $z$-scores of the price differences, with the
-95% band; (B) transform implied volatilities against the Monte Carlo interval at 0.43 years;
-(C) half-width of the Monte Carlo interval in implied volatility. The chain uses puts below the
-forward and calls from the forward up; their standard errors differ, hence the step at the
-forward.*
+*Historical pre-erratum calculation, retained without regeneration.* The inputs are the
+maturities and forwards from the bundled Bitcoin snapshot of 21 October 2021, 33 strikes out
+to four standard deviations and the fitted parameters from the Bitcoin case study. The
+simulation uses 400,000 paths with 1,440 steps per year and seed 7. (A) The $z$-scores of the
+price differences with the 95% band. (B) Transform implied volatilities against the Monte
+Carlo interval at 0.43 years. (C) Half-width of the Monte Carlo interval in implied volatility.
+The chain uses puts below the forward and calls from the forward up. Their different standard
+errors explain the step at the forward.
 
 The earlier claim of agreement at all 49 quoted strikes also referred to the pre-erratum
 implementation. The [Bitcoin case study](app_bitcoin_options.md) reports the current comparison

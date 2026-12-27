@@ -8,7 +8,7 @@ myst:
 
 # Models and methods
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-12-22](https://github.com/ArturSepp/StochVolModels/commit/229f3febf699a8362a320637e99f41ed10d857d1)*
 
 Implemented in [stochvolmodels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
