@@ -4,6 +4,8 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+- Require OptionChainAnalytics 6.3.0 or later with CBOE support in the `research` extra.
+
 - Added an offline example that prices a daily down-and-in put under LogSV and
   fitted local volatility and checks both simulations against European put prices.
 

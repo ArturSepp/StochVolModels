@@ -2189,7 +2189,7 @@ wheels = [
 
 [[package]]
 name = "option-chain-analytics"
-version = "6.1.1"
+version = "6.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "matplotlib" },
@@ -2204,9 +2204,9 @@ dependencies = [
     { name = "seaborn" },
     { name = "vanilla-option-pricers" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d8/b7/251f67863d288e0730e4e1f5c082f13f23caba6771d5c6326bcce3b7be96/option_chain_analytics-6.1.1.tar.gz", hash = "sha256:5794a21fd440a121dc89c01b32a37bb7915332fa42738e59273d5b29498a8ebf", size = 208703, upload-time = "2026-11-28T13:44:40.622Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/72/6f/4bfd6a56a86c6bba1a5a2ee0d3aadbf4ab508bc866bde64b1d6287aa0612/option_chain_analytics-6.3.0.tar.gz", hash = "sha256:7037a189a2c75cb39142ab1816051feeff2f93547926f3f1b95546f8296dd627", size = 265782, upload-time = "2026-12-27T04:28:20.641Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3c/4b/884b2f86db22cf161ef1f9f7a3b3877c9cf11288eef6607e93163f57cc2b/option_chain_analytics-6.1.1-py3-none-any.whl", hash = "sha256:9888d04b6ac5dce96262069f853625257f0dd92b4c1dc623dbf4d5d5ed890e48", size = 103838, upload-time = "2026-11-28T13:44:39.183Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/0f/108698af900d96f3dad562d171a3155a317cc4ce66345a46d575a34090d5/option_chain_analytics-6.3.0-py3-none-any.whl", hash = "sha256:95b84b959c98e5fe7a1d6570e9b1d33b2a4f7b704e0b75ae923107df506fb289", size = 136915, upload-time = "2026-12-27T04:28:19.209Z" },
 ]
 
 [package.optional-dependencies]
@@ -3690,7 +3690,7 @@ requires-dist = [
     { name = "notebook", marker = "extra == 'jupyter'", specifier = ">=6.5.0" },
     { name = "numba", specifier = ">=0.60.0" },
     { name = "numpy", specifier = ">=2.0" },
-    { name = "option-chain-analytics", extras = ["cboe"], marker = "extra == 'research'", specifier = ">=6.1.1" },
+    { name = "option-chain-analytics", extras = ["cboe"], marker = "extra == 'research'", specifier = ">=6.3.0" },
     { name = "pandas", specifier = ">=2.2.0" },
     { name = "plotly", marker = "extra == 'visualization'", specifier = ">=5.0.0" },
     { name = "qis", marker = "extra == 'research'", specifier = ">=6.4.1" },
