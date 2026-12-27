@@ -85,6 +85,7 @@ def _publication_linkcheck_uri(app, uri: str) -> str | None:
         "https://ssrn.com/abstract=4035813": "10.2139/ssrn.4035813",
         "https://ssrn.com/abstract=4647027": "10.2139/ssrn.4647027",
         "https://doi.org/10.54946/wilm.11053": "10.54946/wilm.11053",
+        "https://doi.org/10.1137/060674697": "10.1137/060674697",
     }
     doi = records.get(uri)
     return f"https://api.crossref.org/works/{doi}" if doi else None
