@@ -195,6 +195,8 @@ show.
 
 - [Software design](software_design.md): the module layers, the pricer interface, the
   analytic and Monte Carlo paths, the numba boundary, stability tiers and dependencies.
+- [Package architecture and import rules](architecture.md) lists the dependencies each
+  layer may use and explains how to check a new import.
 - [Numerical accuracy and performance](numerical_accuracy_and_performance.md): accuracy controls,
   compilation and performance expectations.
 - [Testing and coverage](testing_and_coverage.md): the test lanes, coverage scopes, the
@@ -329,6 +331,7 @@ app_robust_volatility_models
 :caption: Implementation and reference
 
 software_design
+architecture
 numerical_accuracy_and_performance
 testing_and_coverage
 package_comparison

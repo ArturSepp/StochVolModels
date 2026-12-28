@@ -199,6 +199,10 @@
       "status": "review",
       "example": "examples/docs/hawkes_jump_diffusion.py"
     },
+    "docs/architecture.md": {
+      "form": "utility",
+      "status": "review"
+    },
     "docs/software_design.md": {
       "id": "U2",
       "form": "utility",
