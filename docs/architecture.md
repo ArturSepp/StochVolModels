@@ -8,7 +8,7 @@ myst:
 
 # Package architecture and import rules
 
-*Author: [Artur Sepp](https://github.com/ArturSepp)*
+*Author: [Artur Sepp](https://github.com/ArturSepp) / First recorded: [2026-12-28](https://github.com/ArturSepp/StochVolModels/commit/140b72ef4b71b02b7341bb845a402d0ed4e260ae)*
 
 Implemented in [stochvolmodels](https://github.com/ArturSepp/StochVolModels).
 Software citation: [CITATION.cff](https://github.com/ArturSepp/StochVolModels/blob/main/CITATION.cff).
