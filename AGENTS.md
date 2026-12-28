@@ -314,7 +314,7 @@ LaTeX source.
 <!-- ===== SHARED AGENT CORE (standalone variant) — begin =====
      Generated from SHARED_AGENT_CORE.md in the maintainer's project knowledge. Do not hand-edit
      between these markers — propose the change to the maintainer instead. Variants: builder
-     (qis) / consumer / standalone. Last synced 2026-12-28, agent core v1.7 -->
+     (qis) / consumer / standalone. Last synced 2026-12-28, agent core v1.8 -->
 
 ## Domain invariants
 
@@ -339,10 +339,11 @@ and Bachelier analytics. `qis` and `option-chain-analytics` enter only via the o
 `research` extra used by isolated research adapters and `papers/`. Ask before adding any
 dependency.
 
-**Never invent a symbol.** If a function, class, or keyword argument is not in the export
-surface of this package or of a dependency, it does not exist. Check in one line —
-`python -c "import stochvolmodels; print([n for n in dir(stochvolmodels) if not n.startswith('_')])"`
-— and say a symbol is missing rather than producing code that calls it.
+**Never invent a symbol.** Set `$py` to the repository’s Python executable.
+List all declared exports, including names loaded on demand, with
+`& $py -c "import stochvolmodels; print(stochvolmodels.__all__)"`.
+Check keyword arguments against the callable’s signature. Report missing symbols
+before writing code that depends on them.
 
 ## Verification loop
 
