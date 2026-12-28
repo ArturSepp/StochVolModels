@@ -9,14 +9,16 @@ from __future__ import annotations
 
 from enum import Enum
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.ticker import PercentFormatter
-from option_chain_analytics import OptionsDataDFs, create_chain_timeseries
 
 from stochvolmodels.data.fetch_option_chain import load_cboe_options_data
+
+if TYPE_CHECKING:
+    from option_chain_analytics import OptionsDataDFs
 
 Ticker = Literal['SPX', 'VIX']
 
@@ -41,32 +43,67 @@ def compute_cboe_vol_time_series(
     freq: str = 'B',
     hour_offset: int = 21,
 ) -> pd.DataFrame:
-    """Compute constant-maturity ATM volatility and 25-delta skew.
+    """Compute rolling ATM volatility and 25-delta skew on the CBOE schedule.
 
-    The 21:00 UTC schedule is after the CBOE close in both US daylight-saving
-    regimes. OCA selects the latest observation at or before each timestamp,
-    preserving point-in-time behavior without look-ahead.
+    Parameters
+    ----------
+    options_data_dfs : OptionsDataDFs
+        Normalised observations. Use the latest available at or before each time.
+    days_before_roll : int, default 30
+        Minimum calendar days to expiry, including equality.
+    freq : str, default 'B'
+        Schedule frequency.
+    hour_offset : int, default 21
+        Schedule offset from midnight in UTC hours.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Unnamed time index with ATM volatility in decimal units and 25-delta
+        skew in decimal volatility per unit log-strike.
+
+    Notes
+    -----
+    At time t choose the earliest expiry T >= t + days_before_roll. Omit times
+    without an eligible expiry or finite ATM volatility. The skew is
+    (IV_call(0.25) - IV_put(-0.25)) / ln(K_call / K_put).
     """
+    from numbers import Integral
+
+    from option_chain_analytics import (
+        OptionsDataDFs,
+        compute_atm_vol_skew_timeseries,
+        create_chain_timeseries,
+    )
+
+    if not isinstance(options_data_dfs, OptionsDataDFs):
+        raise ValueError(f'Expected OptionsDataDFs, got {options_data_dfs!r}')
+    if not isinstance(days_before_roll, Integral) or days_before_roll < 0:
+        raise ValueError(
+            f'Expected non-negative integer days_before_roll, got {days_before_roll!r}'
+        )
+    if not isinstance(freq, str) or not freq.strip():
+        raise ValueError(f'Expected a schedule frequency, got {freq!r}')
+    if not isinstance(hour_offset, Integral):
+        raise ValueError(f'Expected an integer hour_offset, got {hour_offset!r}')
+
     chains = create_chain_timeseries(
         options_data=options_data_dfs,
         time_period=options_data_dfs.get_start_end_date(),
         freq=freq,
         hour_offset=hour_offset,
     )
-    atm_vols = {}
-    skews = {}
-    for value_time, chain in chains.items():
-        roll_date = value_time + pd.DateOffset(days=days_before_roll)
-        slice_id = chain.get_next_slice_after_date(mat_date=roll_date)
-        atm_vols[value_time] = chain.get_atm_vol(slice_id=slice_id)
-        skews[value_time] = chain.get_skew(slice_id=slice_id, delta=0.25)
-    return pd.concat(
-        [
-            pd.Series(atm_vols, name='ATM volatility'),
-            pd.Series(skews, name='25-delta skew'),
-        ],
-        axis=1,
-    ).dropna(how='all')
+    rolled = compute_atm_vol_skew_timeseries(
+        chains=chains,
+        days_before_roll=days_before_roll,
+        delta=0.25,
+    )
+    return (
+        rolled[['atm_vol', 'skew']]
+        .rename(columns={'atm_vol': 'ATM volatility', 'skew': '25-delta skew'})
+        .rename_axis(None)
+        .dropna(how='all')
+    )
 
 
 def plot_atm_vols(

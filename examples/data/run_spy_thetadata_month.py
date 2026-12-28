@@ -20,11 +20,11 @@ from datetime import date
 from enum import Enum
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from option_chain_analytics import create_chain_timeseries
 
 from stochvolmodels import (
     ConstraintsType,
@@ -39,6 +39,9 @@ from stochvolmodels.data.fetch_option_chain import (
 )
 from stochvolmodels.fitters import calc_logsv_ivols, fit_logsv_ivols
 
+if TYPE_CHECKING:
+    from option_chain_analytics import OptionsDataDFs
+
 THETADATA_LOCAL_PATH = f'{lp.get_resource_path()}thetadata_options{os.sep}'
 
 
@@ -49,32 +52,61 @@ class Locals(str, Enum):
     RUN_ALL = 'all'
 
 
-def extract_rolling_atm_skew(options_data, days_before_roll: int = 7) -> pd.DataFrame:
-    """Extract exact-EOD rolling ATM volatility and 25-delta skew."""
+def extract_rolling_atm_skew(
+    options_data: OptionsDataDFs,
+    days_before_roll: int = 7,
+) -> pd.DataFrame:
+    """Extract rolling ATM volatility and 25-delta skew at exact observation times.
+
+    Parameters
+    ----------
+    options_data : OptionsDataDFs
+        Normalised end-of-day observations on their original schedule.
+    days_before_roll : int, default 7
+        Minimum calendar days to expiry, including equality.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Unnamed time index with decimal ATM volatility (atm_vol), volatility per
+        unit log-strike (skew_25d) and the selected expiry (expiration).
+
+    Notes
+    -----
+    At time t choose the earliest expiry T >= t + days_before_roll. Omit times
+    without an eligible expiry or finite ATM volatility. The skew is
+    (IV_call(0.25) - IV_put(-0.25)) / ln(K_call / K_put).
+    """
+    from numbers import Integral
+
+    from option_chain_analytics import (
+        OptionsDataDFs,
+        compute_atm_vol_skew_timeseries,
+        create_chain_timeseries,
+    )
+
+    if not isinstance(options_data, OptionsDataDFs):
+        raise ValueError(f'Expected OptionsDataDFs, got {options_data!r}')
+    if not isinstance(days_before_roll, Integral) or days_before_roll < 0:
+        raise ValueError(
+            f'Expected non-negative integer days_before_roll, got {days_before_roll!r}'
+        )
+
     chains = create_chain_timeseries(
         options_data=options_data,
         dates_schedule=options_data.get_timeindex(),
         time_selection='exact',
     )
-    records = {}
-    for value_time, chain in chains.items():
-        boundary = value_time + pd.Timedelta(days=days_before_roll)
-        eligible = [
-            (expiry_slice.expiry_time, slice_id)
-            for slice_id, expiry_slice in chain.expiry_slices.items()
-            if expiry_slice.expiry_time >= boundary
-        ]
-        if not eligible:
-            continue
-        expiry_time, slice_id = min(eligible)
-        atm_vol = chain.get_atm_vol(slice_id=slice_id)
-        skew = chain.get_skew(slice_id=slice_id, delta=0.25)
-        records[value_time] = {
-            'atm_vol': atm_vol,
-            'skew_25d': skew,
-            'expiration': expiry_time,
-        }
-    return pd.DataFrame.from_dict(records, orient='index').sort_index()
+    rolled = compute_atm_vol_skew_timeseries(
+        chains=chains,
+        days_before_roll=days_before_roll,
+        delta=0.25,
+    )
+    return (
+        rolled[['atm_vol', 'skew', 'expiry']]
+        .rename(columns={'skew': 'skew_25d', 'expiry': 'expiration'})
+        .rename_axis(None)
+    )
 
 
 def plot_monthly_atm_skew(options_data) -> tuple[pd.DataFrame, plt.Figure]:
