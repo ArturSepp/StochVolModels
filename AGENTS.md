@@ -314,10 +314,17 @@ LaTeX source.
 <!-- ===== SHARED AGENT CORE (standalone variant) — begin =====
      Generated from SHARED_AGENT_CORE.md in the maintainer's project knowledge. Do not hand-edit
      between these markers — propose the change to the maintainer instead. Variants: builder
-     (qis) / consumer / standalone. Last synced 2026-09-13, agent core v1.6 -->
+     (qis) / consumer / standalone. Last synced 2026-12-28, agent core v1.7 -->
 
 ## Domain invariants
 
+- **EW variances follow one convention.** Centre on the weighted mean at the estimation
+  date. For weights with sum `W` and sum of squares `Q`, divide the weighted sum of
+  squares by `W - h`. Use `h = Q / W` for a mean and the weighted hat trace for a
+  regression. On a complete grid, centred variance and covariance agree with
+  `pandas.ewm().var()` and `.cov()`. Subtracting a running EW mean before taking a
+  second moment understates the variance. Keep betas and correlations independent
+  of the variance level.
 - **No look-ahead in any rolling or expanding estimation.** Estimation is point-in-time; a
   full-sample statistic inside a rolling path is forward-looking and wrong even when it runs
   clean.
