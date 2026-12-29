@@ -531,7 +531,7 @@ Keep the key used in your manuscript.
   author    = {Sepp, Artur},
   title     = {{StochVolModels}: valuation, calibration and simulation of stochastic volatility models in {Python}},
   year      = {2026},
-  version   = {2.21.0},
+  version   = {2.22.0},
   publisher = {Python Package Index},
   url       = {https://pypi.org/project/stochvolmodels/}
 }

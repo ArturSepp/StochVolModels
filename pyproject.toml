@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stochvolmodels"
-version = "2.21.0"
+version = "2.22.0"
 description = "Valuation, calibration and simulation of stochastic volatility models in Python, with the reference implementation of the log-normal model with quadratic drift"
 readme = "README.md"
 license = "MIT"
