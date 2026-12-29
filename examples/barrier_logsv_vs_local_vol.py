@@ -1,9 +1,11 @@
-"""Compare a daily down-and-in put under LogSV and fitted local volatility.
+"""Compare daily down-and-in and down-and-out puts under LogSV and fitted local volatility.
 
 The provisional path and local-volatility APIs use synthetic USD prices, zero
 rates and dividends, ACT/365 and annual decimal Black volatilities. Fitting the
-same vanilla grid does not determine the probability of a barrier hit. The
-reported standard errors measure sampling noise for each simulation scheme.
+same vanilla grid leaves the probability of a barrier hit undetermined. For
+each model the example prints both prices, their standard errors and a
+European put control. It reports the LogSV minus local volatility difference
+for each leg in USD and in units of its combined standard error.
 """
 
 from dataclasses import dataclass, replace
@@ -16,17 +18,18 @@ from stochvolmodels.data.model_paths import ModelPaths
 from stochvolmodels.fitters import fit_sparse_local_vol, fit_sparse_local_vol_surface
 from stochvolmodels.models.basket import CorrelatedLocalVolModel
 from stochvolmodels.models.logsv import LogSvModel
+from stochvolmodels.models.lsv.local_vol import LocalVolSurface
 from stochvolmodels.models.lsv.simulation import LSVMonteCarloConfig
 from stochvolmodels.pde_solvers import Grid1D
 from stochvolmodels.pricers.local_vol_pde_pricer import LocalVolPdePricer
 from stochvolmodels.products import Payoff
-from stochvolmodels.valuation import value_paths
+from stochvolmodels.valuation import PathValuationResult, value_paths
 
 
 SPOT = 100.0
 STRIKES = np.array([80., 90., 100., 110., 120.])
 DAYS = np.arange(366) / 365
-PATHS = 24_576
+PATHS = 73_728
 LOGSV_SEED, LOCAL_SEED = 20261226, 20261227
 
 
@@ -35,12 +38,13 @@ class Locals(Enum):
 
 
 @dataclass(frozen=True)
-class DownAndInPut:
-    """Pay the put at maturity if any daily close is at or below the barrier."""
+class DailyBarrierPut:
+    """Pay the put on a barrier hit, on survival for a knock-out, or always for no barrier."""
 
     strike: float
     barrier: float | None
     expiry: float = DAYS[-1]
+    knock_out: bool = False
     required_asset_ids = ("zero_drift_price",)
     payoff_unit = settlement_unit = "USD"
 
@@ -51,10 +55,13 @@ class DownAndInPut:
         put = np.maximum(self.strike - closes[:, -1], 0.)
         if self.barrier is None:
             return put
-        return put * (np.min(closes, axis=1) <= self.barrier)
+        minimum = np.min(closes, axis=1)
+        if self.knock_out:
+            return put * (minimum > self.barrier)
+        return put * (minimum <= self.barrier)
 
 
-def fit_vanillas(params: LogSvParams, strike: float):
+def fit_vanillas(params: LogSvParams, strike: float) -> tuple[LocalVolSurface, float, float]:
     """Fit the transform smiles, then reprice all 15 quotes on a daily PDE grid."""
     expiries = DAYS[[180, 270, 365]]
     chain = OptionChain(
@@ -84,19 +91,24 @@ def fit_vanillas(params: LogSvParams, strike: float):
     return fit.surface, prices[-1][column], local.prices[-1][column]
 
 
-def price(name: str, paths: ModelPaths, put: DownAndInPut, reference: float):
-    """Value the barrier and check its barrier-free limit on the same simulated paths."""
+def price(
+    name: str, paths: ModelPaths, put: DailyBarrierPut, reference: float,
+) -> tuple[PathValuationResult, PathValuationResult]:
+    """Return knock-in and knock-out estimates after checking parity and the European control."""
     assert isinstance(put, Payoff)
     barrier = value_paths(paths=paths, payoff=put)
+    knock_out = value_paths(paths=paths, payoff=replace(put, knock_out=True))
     vanilla = value_paths(paths=paths, payoff=replace(put, barrier=None))
+    np.testing.assert_allclose(knock_out.value, vanilla.value - barrier.value, atol=1e-10, rtol=0.)
     error = vanilla.value - reference
     score = error / vanilla.standard_error
     print(f"{name} down-and-in = {barrier.value:.6f} USD, SE = {barrier.standard_error:.6f}")
+    print(f"  Down-and-out = {knock_out.value:.6f} USD, SE = {knock_out.standard_error:.6f}")
     print(f"  European put = {vanilla.value:.6f}, SE = {vanilla.standard_error:.6f}, "
           f"reference = {reference:.6f}, difference = {error:+.6f} USD ({score:+.4f} SE)")
     if not abs(score) < 3:
         raise ArithmeticError(f"{name} vanilla control outside three standard errors")
-    return barrier
+    return barrier, knock_out
 
 
 def run_local(local: Locals) -> None:
@@ -104,14 +116,14 @@ def run_local(local: Locals) -> None:
     if local is not Locals.COMPARE:
         raise ValueError(local)
     params = LogSvParams(sigma0=0.22, theta=0.22, kappa1=2., kappa2=4., beta=-0.35, volvol=0.4)
-    put = DownAndInPut(strike=SPOT, barrier=85.)
+    put = DailyBarrierPut(strike=SPOT, barrier=85.)
     surface, transform_put, pde_put = fit_vanillas(params, put.strike)
     # LogSV uses int(dt * steps_per_year) + 1 steps per interval, here one per day.
     paths = LogSvModel(params).simulate_paths(
         measure="Q_MMA", observation_times=DAYS, spot0=SPOT, n_paths=PATHS,
         steps_per_year=360, seed=LOGSV_SEED,
     )
-    logsv = price("LogSV", paths, put, transform_put)
+    logsv, logsv_out = price("LogSV", paths, put, transform_put)
     del paths
 
     model = CorrelatedLocalVolModel(
@@ -126,11 +138,15 @@ def run_local(local: Locals) -> None:
         config=LSVMonteCarloConfig(paths=PATHS, steps_per_year=365, seed=LOCAL_SEED,
                                    antithetic=False),
     )
-    lv = price("Local volatility", paths, put, pde_put)
+    lv, lv_out = price("Local volatility", paths, put, pde_put)
     difference = logsv.value - lv.value
     se = np.hypot(logsv.standard_error, lv.standard_error)
     print(f"LogSV minus local volatility = {difference:+.6f} USD "
           f"(combined SE = {se:.6f}, {difference / se:+.4f} SE)")
+    out_difference = logsv_out.value - lv_out.value
+    out_se = np.hypot(logsv_out.standard_error, lv_out.standard_error)
+    print(f"Knock-out LogSV minus local volatility = {out_difference:+.6f} USD "
+          f"(combined SE = {out_se:.6f}, {out_difference / out_se:+.4f} SE)")
 
 
 if __name__ == "__main__":

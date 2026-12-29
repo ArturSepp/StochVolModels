@@ -47,7 +47,7 @@ from the checkout root.
 |---|---|---|
 | `accumulator_local_vol.py` | `python examples/accumulator_local_vol.py` | Accumulator and decumulator strikes at par, with earned cash valued after a knock-out. |
 | `brc_local_vol.py` | `python examples/brc_local_vol.py` | Three barrier tiers under two monitoring conventions, with all six issue marks at par. |
-| `barrier_logsv_vs_local_vol.py` | `python examples/barrier_logsv_vs_local_vol.py` | Daily down-and-in put prices under LogSV and fitted local volatility, with sampling errors and European put controls. |
+| `barrier_logsv_vs_local_vol.py` | `python examples/barrier_logsv_vs_local_vol.py` | Daily knock-in and knock-out put prices under LogSV and fitted local volatility, European controls and price differences with combined standard errors. |
 | `benchmark_brc_book.py` | `python examples/benchmark_brc_book.py 48` | Three marginal fits, one base simulation and elapsed time for a twelve-vintage book. |
 
 ### Offline pricing and estimation
