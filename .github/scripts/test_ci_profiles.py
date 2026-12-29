@@ -50,10 +50,13 @@ def defaults(trigger: str) -> dict:
 
 @pytest.mark.parametrize(
     "profile, expected",
-    [("pull_request", 0), ("manual", 0), ("manual-full", 0), (DAILY, 1), (WEEKLY, 1)],
+    [
+        ("pull_request", 0), ("manual", 0), ("manual-full", 0),
+        (DAILY, 0), (WEEKLY, 0), ("standalone", 1),
+    ],
 )
 def test_macos_profile(profile: str, expected: int) -> None:
-    """Only schedules require the combined source and quickstart job by default."""
+    """Schedules and Required omit macOS. A standalone dispatch keeps source tests."""
     ci = workflow("ci")
     caller = workflow("required")["jobs"]["ci"]
     assert caller["uses"] == "./.github/workflows/ci.yml"
@@ -62,14 +65,15 @@ def test_macos_profile(profile: str, expected: int) -> None:
     assert defaults("workflow_dispatch")["macos_source"]
     mac = ci["jobs"]["macos-source-smoke"]
     assert mac["if"] == (
-        "github.event_name == 'schedule' || "
+        "inputs.macos_only || "
         "(inputs.locked_verification && (inputs.macos_quickstart || inputs.macos_source))"
     )
     scheduled = profile in {s["cron"] for s in ci["on"]["schedule"]}
-    inputs = {} if scheduled else defaults("workflow_call")
-    enabled = scheduled or (
-        inputs["locked_verification"]
-        and (inputs["macos_quickstart"] or inputs.get("macos_source", False))
+    trigger = "workflow_dispatch" if profile == "standalone" else "workflow_call"
+    inputs = {} if scheduled else defaults(trigger)
+    enabled = inputs.get("macos_only", False) or (
+        inputs.get("locked_verification", False)
+        and (inputs.get("macos_quickstart", False) or inputs.get("macos_source", False))
     )
     assert int(enabled) == expected
     for name in (
@@ -85,10 +89,30 @@ def test_macos_profile(profile: str, expected: int) -> None:
     for label in (
         "Sync core environment", "Validate Colab mirror", "Run canonical offline example"
     ):
-        assert steps[label]["if"] == "github.event_name == 'schedule' || inputs.macos_quickstart"
+        assert steps[label]["if"] == "inputs.macos_only || inputs.macos_quickstart"
     assert "examples/getting_started/quickstart.py" in steps["Run canonical offline example"]["run"]
     assert 'pytest -m "not slow"' in steps["Run fast source tests"]["run"]
     assert "!cancelled()" in steps["Run fast source tests"]["if"]
+
+
+def test_weekly_macos_workflow() -> None:
+    """The weekly and manual caller runs only the shared macOS job."""
+    weekly = workflow("macos")
+    assert set(weekly["on"]) == {"schedule", "workflow_dispatch"}
+    assert weekly["on"]["schedule"] == [{"cron": "17 6 * * 0"}]
+    assert weekly["jobs"] == {
+        "macos": {"uses": "./.github/workflows/ci.yml", "with": {"macos_only": "true"}}
+    }
+    assert defaults("workflow_call")["macos_only"] is False
+    assert "macos_only" not in defaults("workflow_dispatch")
+    assert "macos_only" not in workflow("required")["jobs"]["ci"]["with"]
+    ci = workflow("ci")
+    assert ci["jobs"]["macos-source-smoke"]["runs-on"] == "macos-latest"
+    for name in ("ci", "required", "release"):
+        assert "macos.yml" not in json.dumps(workflow(name))
+    for name, job in ci["jobs"].items():
+        if name != "macos-source-smoke":
+            assert job["if"].startswith("${{ !inputs.macos_only ")
 
 
 @pytest.mark.parametrize("trigger", ["workflow_call", "workflow_dispatch"])
@@ -106,7 +130,7 @@ def test_split_defaults(trigger: str) -> None:
     "name",
     [
         "ci", "docs", "examples", "joss-paper", "release", "replication", "required",
-        "windows-numerical",
+        "windows-numerical", "macos",
     ],
 )
 def test_one_numerical_thread(name: str) -> None:
@@ -321,8 +345,12 @@ def test_scheduler_and_profiles_are_wired_to_the_gate() -> None:
         "${{ !inputs.macos_quickstart && toJSON(jobs) || '' }}"
     )
     for job in PLATFORMS - {"macos-source-smoke"}:
-        assert jobs[job]["if"] == "github.event_name == 'schedule' || inputs.locked_verification"
+        assert jobs[job]["if"] == (
+            "${{ !inputs.macos_only && (github.event_name == 'schedule' || "
+            "inputs.locked_verification) }}"
+        )
     stack = jobs["stack-policy"]
+    assert stack["if"] == "${{ !inputs.macos_only }}"
     assert stack["outputs"]["sources"] == "${{ steps.profiles.outputs.sources }}"
     step = next(s for s in stack["steps"] if s.get("id") == "profiles")
     assert step["env"]["PROFILE_INPUTS"] == "${{ toJSON(inputs) }}"
@@ -330,7 +358,7 @@ def test_scheduler_and_profiles_are_wired_to_the_gate() -> None:
     source = jobs["linux-source"]
     assert source["needs"] == "stack-policy"
     assert source["if"] == (
-        "${{ !cancelled() && (github.event_name == 'schedule' || "
+        "${{ !inputs.macos_only && !cancelled() && (github.event_name == 'schedule' || "
         "inputs.locked_verification || inputs.live_dependencies) }}"
     )
     assert source["strategy"]["matrix"] == "${{ fromJSON(needs.stack-policy.outputs.sources) }}"
@@ -352,7 +380,9 @@ def test_scheduler_and_profiles_are_wired_to_the_gate() -> None:
     assert "uv sync --group test --locked" in other["run"]
     assert "RUNNER_TEMP" in steps["Isolate live resolution"]["run"]
     floor = jobs["lowest-dependencies"]
-    assert floor["if"] == "github.event_name == 'schedule' || inputs.lowest_direct"
+    assert floor["if"] == (
+        "${{ !inputs.macos_only && (github.event_name == 'schedule' || inputs.lowest_direct) }}"
+    )
     assert floor["strategy"]["matrix"]["extras"] == ["", "--extra research"]
     scripts = "\n".join(s.get("run", "") for s in floor["steps"])
     for command in (

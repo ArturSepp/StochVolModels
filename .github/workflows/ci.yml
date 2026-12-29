@@ -23,6 +23,10 @@ on:
         description: Run both Python 3.11 dependency floors
         type: boolean
         default: false
+      macos_only:
+        description: Run just the macOS source tests and core quickstart
+        type: boolean
+        default: false
       macos_quickstart:
         description: Request the macOS source tests and core quickstart in Required checks
         type: boolean
@@ -102,7 +106,7 @@ jobs:
     name: Linux source (${{ matrix.python-version }}, ${{ matrix.profile }})
     needs: stack-policy
     # A failed import check must not suppress the independently selected tests.
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.locked_verification || inputs.live_dependencies) }}
+    if: ${{ !inputs.macos_only && !cancelled() && (github.event_name == 'schedule' || inputs.locked_verification || inputs.live_dependencies) }}
     runs-on: ubuntu-latest
     # Python 3.12 also measures coverage and verifies the portable PDE fixtures.
     timeout-minutes: ${{ matrix.python-version == '3.12' && 45 || 30 }}
@@ -205,7 +209,7 @@ jobs:
           retention-days: 7
 
   linux-pde-reference:
-    if: github.event_name == 'schedule' || inputs.locked_verification
+    if: ${{ !inputs.macos_only && (github.event_name == 'schedule' || inputs.locked_verification) }}
     name: Historical LSV comparisons
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -222,7 +226,7 @@ jobs:
         run: uv run --no-sync pytest -m pde_reference
 
   windows-source:
-    if: github.event_name == 'schedule' || inputs.locked_verification
+    if: ${{ !inputs.macos_only && (github.event_name == 'schedule' || inputs.locked_verification) }}
     runs-on: windows-latest
     timeout-minutes: 45
 
@@ -267,7 +271,7 @@ jobs:
           retention-days: 7
 
   windows-numerical:
-    if: github.event_name == 'schedule' || inputs.locked_verification
+    if: ${{ !inputs.macos_only && (github.event_name == 'schedule' || inputs.locked_verification) }}
     uses: ./.github/workflows/windows-numerical.yml
     with:
       revision: ${{ github.sha }}
@@ -275,7 +279,7 @@ jobs:
       split_regressions: ${{ github.event_name == 'schedule' || inputs.split_windows_regressions }}
 
   linux-slow-doc-examples:
-    if: github.event_name == 'schedule' || inputs.locked_verification
+    if: ${{ !inputs.macos_only && (github.event_name == 'schedule' || inputs.locked_verification) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -333,9 +337,9 @@ jobs:
           retention-days: 7
 
   macos-source-smoke:
-    if: github.event_name == 'schedule' || (inputs.locked_verification && (inputs.macos_quickstart || inputs.macos_source))
+    if: inputs.macos_only || (inputs.locked_verification && (inputs.macos_quickstart || inputs.macos_source))
     runs-on: macos-latest
-    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.macos_quickstart) && 35 || 30 }}
+    timeout-minutes: ${{ (inputs.macos_only || inputs.macos_quickstart) && 35 || 30 }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -347,7 +351,7 @@ jobs:
           python-version: "3.12"
 
       - name: Sync core environment
-        if: github.event_name == 'schedule' || inputs.macos_quickstart
+        if: inputs.macos_only || inputs.macos_quickstart
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
         run: |
@@ -364,13 +368,13 @@ jobs:
           PY
 
       - name: Validate Colab mirror
-        if: github.event_name == 'schedule' || inputs.macos_quickstart
+        if: inputs.macos_only || inputs.macos_quickstart
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
         run: uv run --no-sync python scripts/check_quickstart_notebook.py
 
       - name: Run canonical offline example
-        if: github.event_name == 'schedule' || inputs.macos_quickstart
+        if: inputs.macos_only || inputs.macos_quickstart
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/svm-core
         run: uv run --no-sync python examples/getting_started/quickstart.py
@@ -408,7 +412,7 @@ jobs:
           retention-days: 7
 
   wheel:
-    if: github.event_name == 'schedule' || inputs.locked_verification
+    if: ${{ !inputs.macos_only && (github.event_name == 'schedule' || inputs.locked_verification) }}
     name: built wheel (fresh pip core install)
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -467,6 +471,7 @@ jobs:
           "$RUNNER_TEMP/wheelcheck-venv/bin/python" -I -m pytest -m slow -q --pyargs stochvolmodels.tests.test_accumulator_pde stochvolmodels.tests.test_accumulator_mc
 
   stack-policy:
+    if: ${{ !inputs.macos_only }}
     name: stack import boundaries
     outputs:
       sources: ${{ steps.profiles.outputs.sources }}
@@ -490,7 +495,7 @@ jobs:
 
   lowest-dependencies:
     # Floor resolution is compatibility maintenance, not a verdict on an unrelated edit.
-    if: github.event_name == 'schedule' || inputs.lowest_direct
+    if: ${{ !inputs.macos_only && (github.event_name == 'schedule' || inputs.lowest_direct) }}
     name: lowest direct dependencies (Python 3.11, ${{ matrix.extras || 'core' }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
