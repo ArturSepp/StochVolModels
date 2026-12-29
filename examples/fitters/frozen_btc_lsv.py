@@ -35,6 +35,11 @@ def replay_btc(
     The public fitter penalizes violating trials and enforces the limit on the final replay.
     The historical replay limits
     are 3e-5 (baseline) and 1.5e-4 (adverse). Final expiry acceptance uses 2e-5 for both.
+
+    At the archived tolerances of 5e-5, the last expiry's price fit stops at the smile
+    lower bound of 0.01 with a weighted RMS implied volatility error of 0.28 volatility
+    points. With tolerances of 1e-8 and a larger evaluation budget, the fit reaches a
+    smile of 0.79 in 18 evaluations and the error falls to 0.08 volatility points.
     """
     trial_limit = 1.5e-4 if adverse else 3e-5
     if candidate_negative_mass_limit is not None:
