@@ -314,17 +314,21 @@ LaTeX source.
 <!-- ===== SHARED AGENT CORE (standalone variant) — begin =====
      Generated from SHARED_AGENT_CORE.md in the maintainer's project knowledge. Do not hand-edit
      between these markers — propose the change to the maintainer instead. Variants: builder
-     (qis) / consumer / standalone. Last synced 2026-12-28, agent core v1.8 -->
+     (qis) / consumer / standalone. Centred EW variance from agent core v1.9.
+     Last synced 2026-12-29, agent core v1.8; scoped StochVolModels amendment -->
 
 ## Domain invariants
 
 - **EW variances follow one convention.** Centre on the weighted mean at the estimation
-  date. For weights with sum `W` and sum of squares `Q`, divide the weighted sum of
-  squares by `W - h`. Use `h = Q / W` for a mean and the weighted hat trace for a
-  regression. On a complete grid, centred variance and covariance agree with
-  `pandas.ewm().var()` and `.cov()`. Subtracting a running EW mean before taking a
-  second moment understates the variance. Keep betas and correlations independent
-  of the variance level.
+  date, normalise the weights by their actual sum and divide the weighted sum of squares
+  by `W - Q / W`. The rule covers a variance, a covariance and the residual variance that
+  enters a covariance `B F B' + D` built with the same fitted loadings: the loadings
+  already carry the noise that the fit absorbed, so a deduction for fitted slopes counts
+  it twice. A divisor `W - h` with the weighted hat trace, or an effective-dof divisor,
+  estimates the error variance for standard errors and GLS weights only. The centred
+  estimate equals `pandas.ewm().var()` and `.cov()`. Subtracting `qis.compute_ewm(x)` from
+  `x` and then taking a second moment understates a variance by `(N-1)^2 / (N (N+1))` and
+  is not used. Betas and correlations do not depend on the level.
 - **No look-ahead in any rolling or expanding estimation.** Estimation is point-in-time; a
   full-sample statistic inside a rolling path is forward-looking and wrong even when it runs
   clean.
