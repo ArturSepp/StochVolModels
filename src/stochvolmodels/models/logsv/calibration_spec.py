@@ -228,14 +228,17 @@ def build_logsv_constraints(
     """
 
     def martingale_measure(pars: np.ndarray) -> float:
+        """Return the money-market martingale margin, kappa2 minus beta."""
         params = codec.parse(pars)
         return params.kappa2 - params.beta
 
     def inverse_measure(pars: np.ndarray) -> float:
+        """Return the inverse-measure martingale margin, kappa2 minus twice beta."""
         params = codec.parse(pars)
         return params.kappa2 - 2.0 * params.beta
 
     def vol_4thmoment_finite(pars: np.ndarray) -> float:
+        """Return the fourth-moment stability margin for the trial parameters."""
         params = codec.parse(pars)
         kappa = params.kappa1 + params.kappa2 * params.theta
         return kappa - 1.5 * params.vartheta2
