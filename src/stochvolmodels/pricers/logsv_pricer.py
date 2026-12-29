@@ -24,14 +24,12 @@ Quadratic Drift, International Journal of Theoretical and Applied Finance 26(8),
 import warnings
 from collections.abc import Mapping
 from copy import deepcopy
-from dataclasses import dataclass, field
 
 import numpy as np
-import pandas as pd
 from numba import njit
 from numba.typed import List
 from typing import Literal, Tuple, Optional
-from scipy.optimize import minimize
+from scipy.optimize import minimize as minimize
 from enum import Enum
 from functools import partial
 
@@ -39,24 +37,27 @@ from functools import partial
 from stochvolmodels.utils.config import VariableType
 from stochvolmodels.utils import _fourier_quadrature as quadrature
 from stochvolmodels.pricers._prepared_logsv import PreparedLogSVGrid
-from stochvolmodels.pricers._fourier_calibration import (
-    FourierCalibration, validate_calibration_options,
-)
 import stochvolmodels.utils.mgf_pricer as mgfp
 from stochvolmodels.utils.mc_payoffs import compute_conditional_mc_payoff, compute_mc_vars_payoff
 from stochvolmodels.utils.funcs import (
     set_time_grid,
     timer,
-    to_flat_np_array,
 )
 
 # stochvolmodels pricers
+from stochvolmodels.models.logsv.calibration_spec import (
+    ConstraintsType,
+    LogSvParameterCodec,
+    LogsvModelCalibrationType,
+    _compute_logsv_calibration_weights as _compute_logsv_calibration_weights,
+    build_logsv_constraints,
+)
 from stochvolmodels.models.logsv.params import LogSvParams
 import stochvolmodels.models.logsv.affine_expansion as afe
-from stochvolmodels.models.logsv._calibration_sensitivities import calibration_transform_jacobian
-from stochvolmodels.pricers.model_pricer import (
-    CalibrationError, ModelPricer, validate_optimization_result,
+from stochvolmodels.models.logsv._calibration_sensitivities import (
+    calibration_transform_jacobian as calibration_transform_jacobian,
 )
+from stochvolmodels.pricers.model_pricer import CalibrationError as CalibrationError, ModelPricer
 from stochvolmodels.models.logsv.affine_expansion import ExpansionOrder
 from stochvolmodels.fitters.logsv_backbone import fit_model_vol_backbone_to_varswaps
 from stochvolmodels.models.rough_logsv.kernel_fit import STEP_RULE_CONSTANT
@@ -66,40 +67,6 @@ from stochvolmodels.models.rough_logsv.split_simulation import (
 
 # data
 from stochvolmodels.data.option_chain import OptionChain
-
-
-class LogsvModelCalibrationType(Enum):
-    """
-    which model parameters the calibration solves for.
-
-    PARAMS4 is the setup of Sec. 6.2, where kappa1 and kappa2 are estimated
-    beforehand from the volatility autocorrelation and held fixed; the article
-    reports kappa1 = 2.21 and kappa2 = 2.18 for Bitcoin.
-    """
-    PARAMS4 = 1  # v0, theta, beta, volvol; kappa1, kappa2 are set externally
-    PARAMS5 = 2  # v0, theta, kappa1, beta, volvol
-    PARAMS6 = 3  # v0, theta, kappa1, kappa2, beta, volvol
-    PARAMS_WITH_VARSWAP_FIT = 4  # beta, volvol; kappa1, kappa2 are set externally; term structure of varswap is fit
-
-
-class ConstraintsType(Enum):
-    """
-    parameter constraints imposed during calibration.
-
-    MMA_MARTINGALE imposes kappa2 >= beta, which by Theorem 3.7(1) makes Z_t a
-    martingale under the MMA measure and by Theorem 3.6 makes Q and the inverse
-    measure equivalent. INVERSE_MARTINGALE imposes the stronger kappa2 >= 2 beta
-    of Theorem 3.7(2), needed for R_t to be a martingale under the inverse
-    measure; Sec. 6.2 calibrates Bitcoin under this constraint. The MOMENT4
-    variants add kappa >= 1.5 vartheta^2, the n = 4 diagonal stability condition
-    c(4) - 4 kappa < 0 of the moment generator in Eq. (3.48), which keeps the
-    fourth moment of the volatility finite.
-    """
-    UNCONSTRAINT = 1
-    MMA_MARTINGALE = 2  # kappa_2 >= beta
-    INVERSE_MARTINGALE = 3  # kappa_2 >= 2.0*beta
-    MMA_MARTINGALE_MOMENT4 = 4  # kappa_2 >= beta &
-    INVERSE_MARTINGALE_MOMENT4 = 5  # kappa_2 >= 2.0*beta
 
 
 class CalibrationEngine(Enum):
@@ -115,250 +82,22 @@ class CalibrationEngine(Enum):
 
 
 LOGSV_BTC_PARAMS = LogSvParams(sigma0=0.8376, theta=1.0413, kappa1=3.1844, kappa2=3.058, beta=0.1514, volvol=1.8458)
+_build_logsv_constraints = build_logsv_constraints
 
 
-@dataclass(frozen=True)
-class _LogSvParameterCodec:
-    """Translate between optimizer vectors and LogSV parameter objects."""
-
-    params0: LogSvParams
-    params_min: LogSvParams
-    params_max: LogSvParams
-    calibration_type: LogsvModelCalibrationType
-    varswap_strikes: Optional[pd.Series]
-
-    def parse(self, pars: np.ndarray) -> LogSvParams:
-        """Build model parameters from a vector without changing calibration semantics."""
-        if self.calibration_type == LogsvModelCalibrationType.PARAMS4:
-            return LogSvParams(
-                sigma0=pars[0],
-                theta=pars[1],
-                kappa1=self.params0.kappa1,
-                kappa2=self.params0.kappa2,
-                beta=pars[2],
-                volvol=pars[3],
-                H=self.params0.H,
-                nodes=self.params0.nodes,
-                weights=self.params0.weights,
-            )
-        if self.calibration_type == LogsvModelCalibrationType.PARAMS5:
-            return LogSvParams(
-                sigma0=pars[0],
-                theta=pars[1],
-                kappa1=pars[2],
-                kappa2=None,
-                beta=pars[3],
-                volvol=pars[4],
-                H=self.params0.H,
-                nodes=self.params0.nodes,
-                weights=self.params0.weights,
-            )
-        if self.calibration_type == LogsvModelCalibrationType.PARAMS_WITH_VARSWAP_FIT:
-            fit_params = LogSvParams(
-                sigma0=self.params0.sigma0,
-                theta=self.params0.theta,
-                kappa1=self.params0.kappa1,
-                kappa2=self.params0.kappa2,
-                beta=pars[0],
-                volvol=pars[1],
-                H=self.params0.H,
-                nodes=self.params0.nodes,
-                weights=self.params0.weights,
-            )
-            vol_backbone = fit_model_vol_backbone_to_varswaps(
-                log_sv_params=fit_params,
-                varswap_strikes=self.varswap_strikes,
-            )
-            fit_params.set_vol_backbone(vol_backbone=vol_backbone)
-            return fit_params
-        raise NotImplementedError(f"{self.calibration_type}")
-
-    def initial_and_bounds(self) -> Tuple[np.ndarray, Tuple[Tuple[float, float], ...]]:
-        """Return the historical optimizer vector and box bounds for the selected mode."""
-        if self.calibration_type == LogsvModelCalibrationType.PARAMS4:
-            p0 = np.array(
-                [
-                    self.params0.sigma0,
-                    self.params0.theta,
-                    self.params0.beta,
-                    self.params0.volvol,
-                ]
-            )
-            bounds = (
-                (self.params_min.sigma0, self.params_max.sigma0),
-                (self.params_min.theta, self.params_max.theta),
-                (self.params_min.beta, self.params_max.beta),
-                (self.params_min.volvol, self.params_max.volvol),
-            )
-            return p0, bounds
-        if self.calibration_type == LogsvModelCalibrationType.PARAMS5:
-            p0 = np.array(
-                [
-                    self.params0.sigma0,
-                    self.params0.theta,
-                    self.params0.kappa1,
-                    self.params0.beta,
-                    self.params0.volvol,
-                ]
-            )
-            bounds = (
-                (self.params_min.sigma0, self.params_max.sigma0),
-                (self.params_min.theta, self.params_max.theta),
-                (self.params_min.kappa1, self.params_max.kappa1),
-                (self.params_min.beta, self.params_max.beta),
-                (self.params_min.volvol, self.params_max.volvol),
-            )
-            return p0, bounds
-        if self.calibration_type == LogsvModelCalibrationType.PARAMS_WITH_VARSWAP_FIT:
-            p0 = np.array([self.params0.beta, self.params0.volvol])
-            bounds = (
-                (self.params_min.beta, self.params_max.beta),
-                (self.params_min.volvol, self.params_max.volvol),
-            )
-            return p0, bounds
-        raise NotImplementedError(f"{self.calibration_type}")
+def _LogSvParameterCodec(params0, params_min, params_max, calibration_type, varswap_strikes):
+    """Retain the original five-argument constructor for direct callers."""
+    return LogSvParameterCodec(
+        params0, params_min, params_max, calibration_type, varswap_strikes,
+        fit_backbone=fit_model_vol_backbone_to_varswaps,
+    )
 
 
-def _compute_logsv_calibration_weights(
-    option_chain: OptionChain,
-    market_vols: np.ndarray,
-    is_vega_weighted: bool,
-    is_unit_ttm_vega: bool,
-) -> np.ndarray:
-    """Build the unchanged flattened objective weights of Eq. (6.3)."""
-    if not is_vega_weighted:
-        return np.ones_like(market_vols)
+def _LogSvCalibrationObjective(*args, **kwargs):
+    """Construct the original private objective lazily for direct callers."""
+    from stochvolmodels.calibration.model import LogSvCalibrationObjective
 
-    vegas_ttms = option_chain.get_chain_vegas(is_unit_ttm_vega=is_unit_ttm_vega)
-    normalized_vegas = [vegas_ttm / sum(vegas_ttm) for vegas_ttm in vegas_ttms]
-    return to_flat_np_array(normalized_vegas)
-
-
-@dataclass
-class _LogSvCalibrationObjective:
-    """Callable fixed-input calibration objective for analytic and Monte Carlo engines."""
-
-    pricer: "LogSVPricer"
-    option_chain: OptionChain
-    codec: _LogSvParameterCodec
-    market_vols: np.ndarray
-    weights: np.ndarray
-    calibration_engine: CalibrationEngine
-    vol_scaler: float
-    random_inputs: Optional[Tuple]
-    max_phi: int | None = None
-    historical_backbone_order: bool = False
-    evaluations: int = field(default=0, init=False)
-    invalid_evaluations: int = field(default=0, init=False)
-    first_error: str = field(default="", init=False)
-    last_error: str = field(default="", init=False)
-
-    def __call__(self, pars: np.ndarray, args: np.ndarray) -> float:
-        """Penalize numerical trials while retaining rejection diagnostics."""
-        self.evaluations += 1
-        try:
-            return self._evaluate(pars)
-        except FloatingPointError as error:
-            self.invalid_evaluations += 1
-            self.last_error = str(error)
-            if not self.first_error:
-                self.first_error = self.last_error
-            # A finite penalty permits SLSQP to retreat to a valid trial. It is
-            # never accepted as a final fit without independent revaluation.
-            return 1.0e12
-
-    def _evaluate(self, pars: np.ndarray) -> float:
-        """Value all usable quotes; model failures cannot remove residuals."""
-        params = self.codec.parse(pars)
-
-        if self.calibration_engine == CalibrationEngine.ANALYTIC:
-            model_vols = self.pricer.compute_model_ivols_for_chain(
-                option_chain=self.option_chain,
-                params=params,
-                vol_scaler=self.vol_scaler,
-                max_phi=self.max_phi,
-                historical_backbone_order=self.historical_backbone_order,
-            )
-        elif self.calibration_engine == CalibrationEngine.MC:
-            W0s, W1s, dts = self.random_inputs
-            option_prices_ttm, _ = logsv_mc_chain_pricer_fixed_randoms(
-                ttms=self.option_chain.ttms,
-                forwards=self.option_chain.forwards,
-                discfactors=self.option_chain.discfactors,
-                strikes_ttms=self.option_chain.strikes_ttms,
-                optiontypes_ttms=self.option_chain.optiontypes_ttms,
-                W0s=W0s,
-                W1s=W1s,
-                dts=dts,
-                v0=params.sigma0,
-                theta=params.theta,
-                kappa1=params.kappa1,
-                kappa2=params.kappa2,
-                beta=params.beta,
-                volvol=params.volvol,
-                vol_backbone_etas=params.get_vol_backbone_etas(ttms=self.option_chain.ttms),
-            )
-            model_vols = self.option_chain.compute_model_ivols_from_chain_data(
-                model_prices=option_prices_ttm
-            )
-        elif self.calibration_engine == CalibrationEngine.ROUGH_MC:
-            raise NotImplementedError('Use RoughLogSVPricer; wider rough calibration remains gated')
-        else:
-            raise NotImplementedError(f"{self.calibration_engine}")
-
-        flat_vols = to_flat_np_array(model_vols)
-        if flat_vols.shape != self.market_vols.shape:
-            raise ValueError("LogSV model and market volatility vectors have different shapes")
-        # Preserve omission of missing market quotes and zero-weight observations,
-        # but never omit a failed model valuation at a usable market quote.
-        active = np.isfinite(self.market_vols) & np.isfinite(self.weights) & (self.weights != 0)
-        if not np.any(active):
-            raise CalibrationError("LogSV calibration has no finite nonzero-weight market quotes")
-        if not np.all(np.isfinite(flat_vols[active])):
-            raise FloatingPointError("LogSV model returned nonfinite IVs at usable market quotes")
-        with np.errstate(over="ignore", invalid="ignore"):
-            loss = np.sum(self.weights[active] * np.square(flat_vols[active] - self.market_vols[active]))
-        if not np.isfinite(loss):
-            raise FloatingPointError("LogSV calibration objective is nonfinite")
-        return float(loss)
-
-
-def _build_logsv_constraints(
-    codec: _LogSvParameterCodec,
-    constraints_type: ConstraintsType,
-):
-    """Build the unchanged SLSQP martingale and fourth-moment constraints."""
-
-    def martingale_measure(pars: np.ndarray) -> float:
-        params = codec.parse(pars)
-        return params.kappa2 - params.beta
-
-    def inverse_measure(pars: np.ndarray) -> float:
-        params = codec.parse(pars)
-        return params.kappa2 - 2.0 * params.beta
-
-    def vol_4thmoment_finite(pars: np.ndarray) -> float:
-        params = codec.parse(pars)
-        kappa = params.kappa1 + params.kappa2 * params.theta
-        return kappa - 1.5 * params.vartheta2
-
-    if constraints_type == ConstraintsType.UNCONSTRAINT:
-        return None
-    if constraints_type == ConstraintsType.MMA_MARTINGALE:
-        return {"type": "ineq", "fun": martingale_measure}
-    if constraints_type == ConstraintsType.INVERSE_MARTINGALE:
-        return {"type": "ineq", "fun": inverse_measure}
-    if constraints_type == ConstraintsType.MMA_MARTINGALE_MOMENT4:
-        return (
-            {"type": "ineq", "fun": martingale_measure},
-            {"type": "ineq", "fun": vol_4thmoment_finite},
-        )
-    if constraints_type == ConstraintsType.INVERSE_MARTINGALE_MOMENT4:
-        return (
-            {"type": "ineq", "fun": inverse_measure},
-            {"type": "ineq", "fun": vol_4thmoment_finite},
-        )
-    raise NotImplementedError(f"{constraints_type}")
+    return LogSvCalibrationObjective(*args, **kwargs)
 
 
 class LogSVPricer(ModelPricer):
@@ -575,124 +314,20 @@ class LogSVPricer(ModelPricer):
             sigma0 = 0.41, theta = 0.38, beta = 0.50, epsilon = 3.06 for Bitcoin
             on 20 June 2023.
         """
-        if "method" in kwargs:
-            raise TypeError(f"Use OneFactorSVPricer for method={kwargs['method']!r}")
-        controlled = quadrature.uses_controlled_fourier(fourier)
-        gradient_modes = (LogsvModelCalibrationType.PARAMS4, LogsvModelCalibrationType.PARAMS5)
-        gradient_supported = (controlled and calibration_engine == CalibrationEngine.ANALYTIC
-                              and model_calibration_type in gradient_modes)
-        if use_analytic_gradient is None:
-            use_analytic_gradient = gradient_supported
-        elif use_analytic_gradient and not gradient_supported:
-            raise ValueError("use_analytic_gradient requires controlled analytic PARAMS4 or PARAMS5 calibration")
-        if controlled:
-            validate_calibration_options(kwargs)
-            if calibration_engine != CalibrationEngine.ANALYTIC:
-                raise ValueError("controlled LogSV calibration requires the analytic engine")
-            if historical_backbone_order or vol_scaler is not None or max_phi is not None:
-                raise ValueError("controlled calibration conflicts with historical_backbone_order, "
-                                 "vol_scaler or max_phi")
-        if calibration_engine == CalibrationEngine.ROUGH_MC:
-            raise NotImplementedError('Use RoughLogSVPricer; wider rough calibration remains gated')
-        if vol_scaler is None and not controlled:
-            vol_scaler = self.set_vol_scaler(option_chain=option_chain)
-            if max_phi is None:
-                max_phi = mgfp.get_phi_grid_size(vol_scaler)
-        _, market_vols_ttms = option_chain.get_chain_data_as_xy()
-        market_vols = to_flat_np_array(market_vols_ttms)
-        weights = _compute_logsv_calibration_weights(
-            option_chain=option_chain,
-            market_vols=market_vols,
-            is_vega_weighted=is_vega_weighted,
-            is_unit_ttm_vega=is_unit_ttm_vega,
+        from stochvolmodels.calibration.model import calibrate_logsv
+
+        # The facade and its timer add two frames between the warning and the caller.
+        result = calibrate_logsv(
+            self, option_chain, params0, 4,
+            params_min=params_min, params_max=params_max,
+            is_vega_weighted=is_vega_weighted, is_unit_ttm_vega=is_unit_ttm_vega,
+            model_calibration_type=model_calibration_type, constraints_type=constraints_type,
+            calibration_engine=calibration_engine, nb_path=nb_path, nb_steps=nb_steps, seed=seed,
+            vol_scaler=vol_scaler, max_phi=max_phi,
+            historical_backbone_order=historical_backbone_order, fourier=fourier,
+            use_analytic_gradient=use_analytic_gradient, **kwargs,
         )
-        varswap_strikes = (
-            option_chain.get_slice_varswap_strikes(floor_with_atm_vols=True)
-            if model_calibration_type == LogsvModelCalibrationType.PARAMS_WITH_VARSWAP_FIT
-            else None
-        )
-        codec = _LogSvParameterCodec(
-            params0=params0,
-            params_min=params_min,
-            params_max=params_max,
-            calibration_type=model_calibration_type,
-            varswap_strikes=varswap_strikes,
-        )
-        p0, bounds = codec.initial_and_bounds()
-
-        random_inputs = None
-        if calibration_engine == CalibrationEngine.MC:
-            random_inputs = get_randoms_for_chain_valuation(
-                ttms=option_chain.ttms,
-                nb_path=nb_path,
-                nb_steps_per_year=nb_steps,
-                seed=seed,
-            )
-
-        constraints = _build_logsv_constraints(codec, constraints_type)
-        options = {"disp": True, "ftol": 1e-8}
-        optimizer_kwargs = {
-            "args": None,
-            "method": "SLSQP",
-            "bounds": bounds,
-            "options": options,
-        }
-        if constraints is not None:
-            optimizer_kwargs["constraints"] = constraints
-
-        if controlled:
-            def transforms(vector, ttms, phi):
-                """Sample trial log-return transforms across the calibration maturities."""
-                params = codec.parse(vector)
-                zero = np.zeros_like(phi)
-                return _chain_transforms(params, ttms, phi, zero, zero)
-
-            def optimize(fun, start):
-                """Run SLSQP with the selected bounds and martingale constraints."""
-                return minimize(fun, start, **optimizer_kwargs)
-
-            def jacobian(vector, ttms, phi):
-                """Differentiate the trial transforms in the active fit parameters."""
-                return calibration_transform_jacobian(
-                    codec.parse(vector), ttms, phi,
-                    fit_kappa1=model_calibration_type == LogsvModelCalibrationType.PARAMS5,
-                )
-
-            if use_analytic_gradient:
-                optimizer_kwargs["jac"] = True
-            calibration = FourierCalibration(option_chain, market_vols, weights, fourier, transforms)
-            levels = [0, 1]
-            if model_calibration_type == LogsvModelCalibrationType.PARAMS_WITH_VARSWAP_FIT:
-                levels = []
-            fitted = calibration.fit(p0, bounds, constraints, levels, optimize, penalize_trials=True,
-                                     transform_jacobian=jacobian if use_analytic_gradient else None)
-            return codec.parse(fitted)
-
-        objective = _LogSvCalibrationObjective(
-            pricer=self, option_chain=option_chain, codec=codec, market_vols=market_vols,
-            weights=weights, calibration_engine=calibration_engine, vol_scaler=vol_scaler,
-            random_inputs=random_inputs, max_phi=max_phi,
-            historical_backbone_order=historical_backbone_order,
-        )
-        try:
-            result = minimize(objective, p0, **optimizer_kwargs)
-            fitted_vector = validate_optimization_result(result, bounds)
-            rejected_before = objective.invalid_evaluations
-            objective(fitted_vector, None)
-            if objective.invalid_evaluations != rejected_before:
-                raise CalibrationError(
-                    "LogSV final calibration failed numerical validation: " + objective.last_error
-                )
-            return codec.parse(fitted_vector)
-        finally:
-            if objective.invalid_evaluations:
-                warnings.warn(
-                    f"LogSV calibration rejected {objective.invalid_evaluations} of "
-                    f"{objective.evaluations} objective evaluations (including final validation). "
-                    f"First reason: {objective.first_error}; last reason: {objective.last_error}",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
+        return result.params
 
     @timer
     def simulate_vol_paths(self,

@@ -33,6 +33,7 @@ module. For an end-to-end example, follow the [seven-model study](../../papers/r
 
 ## Package directory
 
+- [calibration](calibration/README.md) — Fit LogSV parameters and inspect solver diagnostics.
 - [data](data/README.md) — Represent market observations, simulated states and densities.
 - [estimation](estimation/README.md) — Estimate historical volatility and construct realized-variance targets from observed prices.
 - [fitters](fitters/README.md) — Estimate parameters from market quotes, infer local volatility or leverage, and measure residuals and surface consistency.

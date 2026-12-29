@@ -18,7 +18,7 @@ ALLOWED_EDGES = {
     "pricers": ("models", "pde_solvers", "data", "utils"),
     "products": ("data",),
     "valuation": ("products", "data", "utils"),
-    # Reserved for the separate calibration workflow.
+    # Model calibration composes fitters and pricing engines.
     "calibration": (
         "architecture", "local_path", "utils", "data", "estimation", "fitters",
         "pde_solvers", "models", "pricers", "products", "valuation",
@@ -50,6 +50,8 @@ LAZY_IMPORTS = {
     "fitters.adapters.oca_diagnostics": ("option_chain_analytics",),
 }
 FACADE_EXCEPTIONS = {
+    "pricers.logsv_pricer.LogSVPricer.calibrate_model_params_to_chain": "calibration",
+    "pricers.logsv_pricer._LogSvCalibrationObjective": "calibration",
     "pricers.model_pricer.ModelPricer.calibrate_model_params_to_chain": "calibration",
     "pricers.model_pricer.ModelPricer.model_mc_price_chain": "valuation",
 }
@@ -102,11 +104,12 @@ STAGING_EXCEPTIONS = {
     # Stage 8, retire the historical loader and compatibility dependencies.
     "data.fetch_option_chain": ("local_path", "fitters.adapters.oca", "option_chain_analytics"),
     "models.inverse_gamma.terminal": ("vanilla_option_pricers",),
+    "models.logsv.calibration_spec": ("pandas",),
     "models.logsv.params": ("pandas",),
     "pricers.factor_hjm.factor_hjm_pricer": ("pandas", "seaborn"),
     "pricers.factor_hjm.rate_logsv_ivols": ("pandas",),
     "pricers.logsv.vol_moments_ode": ("fitters.logsv_backbone", "pandas"),
-    "pricers.logsv_pricer": ("fitters.logsv_backbone", "pandas"),
+    "pricers.logsv_pricer": ("fitters.logsv_backbone",),
     "pricers.model_pricer": ("matplotlib", "pandas", "seaborn"),
     "utils.funcs": ("pandas",),
     "utils.plots": ("local_path", "pandas"),

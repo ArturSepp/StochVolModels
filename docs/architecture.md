@@ -39,7 +39,7 @@ imports. The last row reserves a name for a future workflow package.
 | `pricers` | Compute prices and implied volatilities | `models`, `pde_solvers`, `data`, `utils` | `numpy`, `scipy`, `numba`, `vanilla_option_pricers` |
 | `products` | Specify payoff and settlement terms | `data` | `numpy` |
 | `valuation` | Integrate payoffs and discount cash flows | `products`, `data`, `utils` | `numpy`, `numba` |
-| `calibration` | Coordinate parameter fitting (reserved) | `architecture`, `local_path`, `utils`, `data`, `estimation`, `fitters`, `pde_solvers`, `models`, `pricers`, `products`, `valuation` | `numpy`, `scipy`, `vanilla_option_pricers` |
+| `calibration` | Fit LogSV parameters and report solver diagnostics | `architecture`, `local_path`, `utils`, `data`, `estimation`, `fitters`, `pde_solvers`, `models`, `pricers`, `products`, `valuation` | `numpy`, `scipy`, `vanilla_option_pricers` |
 
 ## From a quote to a payoff
 
@@ -66,11 +66,15 @@ outside its import path. The two OptionChainAnalytics adapters under `fitters.ad
 import the provider for type checking or inside a function. The `local_path` module loads
 `yaml` on demand. Plotting dependencies in the utilities layer belong in `utils.plots`.
 
-Two methods of the compatibility facade may import a workflow inside the method body.
-Other methods and module-level imports get no such permission.
+The following facade entry points can import a workflow inside the function body.
+The LogSV pricer delegates calibration to `stochvolmodels.calibration.model.calibrate_logsv`
+and returns the fitted parameters. The private objective constructor keeps existing
+direct calls working. Neither path loads the optimizer workflow at module import time.
 
-| Facade method | Permitted layer |
+| Facade entry point | Permitted layer |
 |---|---|
+| `pricers.logsv_pricer.LogSVPricer.calibrate_model_params_to_chain` | `calibration` |
+| `pricers.logsv_pricer._LogSvCalibrationObjective` | `calibration` |
 | `pricers.model_pricer.ModelPricer.calibrate_model_params_to_chain` | `calibration` |
 | `pricers.model_pricer.ModelPricer.model_mc_price_chain` | `valuation` |
 

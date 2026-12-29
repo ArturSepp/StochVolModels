@@ -4,6 +4,10 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+- Added the provisional `stochvolmodels.calibration` namespace. Its `calibrate_logsv`
+  function returns a `CalibrationResult` with parameters, objective, solver diagnostics
+  and weights. `LogSVPricer.calibrate_model_params_to_chain` still returns `LogSvParams`.
+
 - Require OptionChainAnalytics 6.4.0 or later with CBOE support in the `research` extra.
 
 - Added `examples/barrier_logsv_vs_local_vol.py` to compare daily knock-in and
