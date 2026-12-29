@@ -40,26 +40,26 @@ def test_option_chain_loader_explains_missing_research_extra(monkeypatch) -> Non
 
 @pytest.mark.repository_only
 @pytest.mark.skipif(REPOSITORY_ROOT is None, reason="dependency metadata is absent from the wheel")
-def test_research_extra_requires_and_locks_oca_630() -> None:
-    """The research extra requires OCA 6.3.0 or later while core stays independent."""
+def test_research_extra_requires_and_locks_oca_640() -> None:
+    """The research extra requires OCA 6.4.0 or later while core stays independent."""
     assert REPOSITORY_ROOT is not None
     project = tomllib.loads((REPOSITORY_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     lock = tomllib.loads((REPOSITORY_ROOT / "uv.lock").read_text(encoding="utf-8"))
-    assert "option-chain-analytics[cboe]>=6.3.0" in (
+    assert "option-chain-analytics[cboe]>=6.4.0" in (
         project["project"]["optional-dependencies"]["research"]
     )
     assert not any("option-chain-analytics" in item for item in project["project"]["dependencies"])
     readme = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "option-chain-analytics[cboe] >= 6.3.0" in readme
+    assert "option-chain-analytics[cboe] >= 6.4.0" in readme
     locked = {package["name"]: package["version"] for package in lock["package"]}
-    assert Version(locked["option-chain-analytics"]) >= Version("6.3.0")
+    assert Version(locked["option-chain-analytics"]) >= Version("6.4.0")
     assert tuple(map(int, locked["pillow"].split("."))) >= (13, 0, 0)
     assert tuple(map(int, locked["certifi"].split("."))) >= (2026, 10, 19)
 
 
 @pytest.mark.parametrize(
     ("version", "accepted"),
-    [("6.1.1", False), ("6.2.0", False), ("6.3.0rc1", False), ("6.3.0", True), ("6.3.1", True)],
+    [("6.1.1", False), ("6.2.0", False), ("6.3.0", False), ("6.4.0rc1", False), ("6.4.0", True), ("6.4.1", True)],
 )
 def test_research_oca_lock_contract_checks_floor_not_exact_version(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str, accepted: bool,
@@ -67,11 +67,11 @@ def test_research_oca_lock_contract_checks_floor_not_exact_version(
     """Reject releases below the floor while allowing live dependency upgrades."""
     (tmp_path / "pyproject.toml").write_text(
         '[project]\ndependencies = []\n[project.optional-dependencies]\n'
-        'research = ["option-chain-analytics[cboe]>=6.3.0"]\n',
+        'research = ["option-chain-analytics[cboe]>=6.4.0"]\n',
         encoding="utf-8",
     )
     (tmp_path / "README.md").write_text(
-        "option-chain-analytics[cboe] >= 6.3.0", encoding="utf-8",
+        "option-chain-analytics[cboe] >= 6.4.0", encoding="utf-8",
     )
     (tmp_path / "uv.lock").write_text(
         f'[[package]]\nname = "option-chain-analytics"\nversion = "{version}"\n'
@@ -81,10 +81,10 @@ def test_research_oca_lock_contract_checks_floor_not_exact_version(
     )
     monkeypatch.setitem(globals(), "REPOSITORY_ROOT", tmp_path)
     if accepted:
-        test_research_extra_requires_and_locks_oca_630()
+        test_research_extra_requires_and_locks_oca_640()
     else:
         with pytest.raises(AssertionError):
-            test_research_extra_requires_and_locks_oca_630()
+            test_research_extra_requires_and_locks_oca_640()
 
 
 def _has_collected_test(path: Path) -> bool:
