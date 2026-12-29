@@ -14,9 +14,9 @@ from pathlib import Path
 import numpy as np
 from scipy.integrate import quad
 
-import bsm_il
-import il_payoffs
-from run_logsv_for_il_payoff import logsv_il_pricer
+from stochvolmodels.pricers import impermanent_loss as bsm_il
+from stochvolmodels.products import impermanent_loss as il_payoffs
+from stochvolmodels.pricers.impermanent_loss import logsv_il_pricer
 from stochvolmodels import LogSvParams
 
 

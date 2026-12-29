@@ -22,8 +22,12 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
 import numpy as np
 
-from il_payoffs import initial_position, lp_units, il_payoff, static_hedge, hedge_payoff
-from bsm_il import compute_bsm_il_value_vector, compute_bsm_il_delta_vector
+from stochvolmodels.products.impermanent_loss import (
+    initial_position, lp_units, il_payoff, static_hedge, hedge_payoff,
+)
+from stochvolmodels.pricers.impermanent_loss import (
+    compute_bsm_il_value_vector, compute_bsm_il_delta_vector,
+)
 
 P0, NOTIONAL, PA, PB = 2000.0, 1_000_000.0, 1500.0, 2500.0
 TTM = 14.0 / 365.0
@@ -160,14 +164,14 @@ def bsm_figures(output):
 def logsv_premium_curve(params, ranges, p0=P0, ttm=TTM):
     """Reuse one MGF across ranges, with the existing paper pricer's exact grid.
 
-    This is the range-loop form of ``run_logsv_for_il_payoff.logsv_il_pricer``.
+    This is the range-loop form of ``stochvolmodels.pricers.impermanent_loss.logsv_il_pricer``.
     It calls existing model and inversion kernels; the MGF is independent of the
     LP range. Returned values are borrowed protection premium / notional / year.
     """
     from stochvolmodels import (get_transform_var_grid, ExpansionOrder, get_expansion_n,
                                compute_logsv_a_mgf_grid, vanilla_slice_pricer_with_mgf_grid,
                                digital_slice_pricer_with_mgf_grid)
-    from run_logsv_for_il_payoff import square_root_payoff_pricer_with_mgf_grid
+    from stochvolmodels.pricers.impermanent_loss import square_root_payoff_pricer_with_mgf_grid
 
     expansion = ExpansionOrder.SECOND
     vol_scaler = params.sigma0 * np.sqrt(np.minimum(ttm, 0.5 / 12.0))
@@ -266,9 +270,15 @@ def run_local(local: Locals = Locals.ALL, output=None, skip_logsv=False):
     if local in (Locals.ALL, Locals.LOGSV) and not skip_logsv:
         logsv_figure(output)
     import stochvolmodels
-    scripts = [Path(__file__), Path(__file__).with_name("il_payoffs.py"),
-               Path(__file__).with_name("bsm_il.py"),
-               Path(__file__).with_name("run_logsv_for_il_payoff.py")]
+    from stochvolmodels.pricers import impermanent_loss as pricers
+    from stochvolmodels.products import impermanent_loss as products
+
+    scripts = {
+        Path(__file__).name: Path(__file__),
+        "run_logsv_for_il_payoff.py": Path(__file__).with_name("run_logsv_for_il_payoff.py"),
+        products.__name__: Path(products.__file__),
+        pricers.__name__: Path(pricers.__file__),
+    }
     repo = Path(stochvolmodels.__file__).resolve().parents[2]
     git_metadata = {}
     for key, command in (("revision", ["rev-parse", "HEAD"]),
@@ -289,8 +299,8 @@ def run_local(local: Locals = Locals.ALL, output=None, skip_logsv=False):
                     stochvolmodels_source=str(Path(stochvolmodels.__file__).resolve()),
                     stochvolmodels_source_version=stochvolmodels.__version__,
                     git=git_metadata,
-                    source_sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                                   for p in scripts if p.exists()})
+                    source_sha256={name: hashlib.sha256(path.read_bytes()).hexdigest()
+                                   for name, path in scripts.items()})
     (output / "replication_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 

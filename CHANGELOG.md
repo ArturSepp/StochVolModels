@@ -4,6 +4,13 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ## [Unreleased]
 
+### Added
+
+- Provisional `stochvolmodels.products.impermanent_loss` and
+  `stochvolmodels.pricers.impermanent_loss` provide Uniswap V2/V3 payoffs,
+  static option hedges, BSM values and deltas, and LogSV valuation for the
+  impermanent loss paper.
+
 ## [2.22.0] - 2026-12-29
 
 ### Changed

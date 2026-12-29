@@ -16,7 +16,7 @@ The First recorded link follows the earlier `papers/il_hedging/README.md` source
 The top level contains this README and two folders:
 
 - [paper/](paper/): corrected LaTeX source, PDF, figure assets and PDF build helper.
-- [replication/](replication/): pricing, figure-generation and verification scripts,
+- [replication/](replication/): figure-generation and verification scripts,
   including the original LogSV examples.
 
 
@@ -41,22 +41,19 @@ CSV files preserve the generated numerical series for inspection.
 
 | Figures | Calculation | Implementation |
 |---|---|---|
-| 1-2 | V2/V3 token holdings and portfolio values | [il_payoffs.py](replication/il_payoffs.py) |
-| 3 | Funded and borrowed P&L across liquidity ranges | [il_payoffs.py](replication/il_payoffs.py) |
-| 4-5 | Discrete static option hedge and strike-spacing error | [il_payoffs.py](replication/il_payoffs.py) |
-| 6-7 | BSM premium and delta | [bsm_il.py](replication/bsm_il.py) |
-| 8 | Synthetic LogSV smiles and protection premiums | Existing stochvolmodels pricers and [run_logsv_for_il_payoff.py](replication/run_logsv_for_il_payoff.py) |
+| 1-2 | V2/V3 token holdings and portfolio values | [`products.impermanent_loss`](../../src/stochvolmodels/products/impermanent_loss.py) |
+| 3 | Funded and borrowed P&L across liquidity ranges | [`products.impermanent_loss`](../../src/stochvolmodels/products/impermanent_loss.py) |
+| 4-5 | Discrete static option hedge and strike-spacing error | [`products.impermanent_loss`](../../src/stochvolmodels/products/impermanent_loss.py) |
+| 6-7 | BSM premium and delta | [`pricers.impermanent_loss`](../../src/stochvolmodels/pricers/impermanent_loss.py) |
+| 8 | Synthetic LogSV smiles and protection premiums | [`pricers.impermanent_loss`](../../src/stochvolmodels/pricers/impermanent_loss.py) and [LogSV](../../src/stochvolmodels/pricers/logsv_pricer.py) |
 
 [replicate_figures.py](replication/replicate_figures.py) generates all eight
 figures. [run_logsv_for_il_payoff.py](replication/run_logsv_for_il_payoff.py)
 runs the standalone synthetic LogSV pricing example.
 
-The new payoff/static-hedge and BSM modules are extracted or adapted from the authors'
-SigmaStrats `my_projects/lp_model` implementation; the figure parameters come from
-its `analysis/paper/hedging_il_paper.py`, `il_hedging_plots.py` and
-`analysis/reports/logsv_for_il.py`. Core stochastic-volatility and vanilla-option
-analytics remain in their existing packages. The BSM extraction replaces the retired
-package-root `is_intrinsic` lookup with its supported `black_scholes` module import.
+The provisional product and pricing modules implement the authors’ original
+payoff and valuation calculations. The replication scripts supply the figure
+parameters. Use a matching package checkout for both the scripts and the modules.
 
 ### Figure 8 forward-density comparison
 

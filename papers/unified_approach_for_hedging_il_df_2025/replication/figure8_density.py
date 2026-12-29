@@ -14,7 +14,7 @@ from stochvolmodels.pde_solvers import (
     PDEDirection,
     TensorGrid2D,
 )
-from il_payoffs import il_payoff
+from stochvolmodels.products.impermanent_loss import il_payoff
 from replicate_figures import P0, TTM, figure8_inputs, logsv_premium_curve
 
 
