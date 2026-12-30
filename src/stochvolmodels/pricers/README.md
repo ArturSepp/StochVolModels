@@ -103,6 +103,31 @@ The rate curve enters through the supplied discount factors. Each observation
 uses composite Gauss–Legendre quadrature, with 16 nodes per panel by default.
 Increase `order` to check convergence.
 
+### American calls and puts
+
+Use [the pricing example](../../../examples/pricers/run_american_local_vol_pricer.py) to price a listed call
+with a cash dividend, compare puts with equal total variance, or supply a local-volatility smile.
+The provisional `AmericanLocalVolPricer.price_slice` accepts one expiry in years, positive
+nominal strikes and `C` or `P` codes. Rates and residual income are continuously compounded.
+The market includes all ex-dates through a single declared horizon, including payments after
+the option expires. The model assumes no payments beyond that horizon.
+
+Supply annual decimal volatility on the log pure-forward grid
+`x = log((S - D) / H)`. Here D is the remaining cash floor and H is the forward less D.
+A dividend changes spot to `(1 - fraction) * spot - cash` at fixed x. The expiry payoff
+uses the ex-dividend spot. Exercise can occur immediately before the payment, including
+at expiry. Choose European, specified dates or American exercise with immediate settlement.
+See [Wiedemann, Jacquier and Gonon, equations 1–16](https://arxiv.org/abs/2612.37692).
+
+The pricer solves two backward equations on the same grid in time-zero currency. It adds
+their signed difference to a European reference from shifted Black or a forward density.
+Each positive expiry has at least 64 time intervals, split at all event and curve knots.
+When exercise is possible today, `american` is the larger of the resulting value and
+immediate exercise. The raw signed difference stays in `premium`. Use `floor_adjustment`
+to see how much the intrinsic floor added to the reported price per share.
+Inspect `raw_american`, `raw_european` and the optional step diagnostics when refining
+the mesh. A nonpositive shifted strike or zero expiry has no pure-stock implied volatility.
+
 ## Module reference
 
 Read each row as importer → imported SVM module. Names are relative to stochvolmodels. Lazy marks on-demand imports and export lookups, typing marks type-checking edges. The last column gives directly used optional packages, test tools or checkout namespaces. A dash means none.
@@ -110,6 +135,7 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |
 |---|---|---|---|---|
 | [`__init__.py`](__init__.py) | Combine a model with an instrument and valuation method. | — | [quickstart.py](../../../examples/getting_started/quickstart.py) | — |
+| [`american_local_vol.py`](american_local_vol.py) | Price listed calls and puts with early exercise and discrete dividends. | [`data.american`](../data/american.py), [`data.option_chain`](../data/option_chain.py), [`models.lsv.local_vol`](../models/lsv/local_vol.py), [`pde_solvers`](../pde_solvers/__init__.py), [`pde_solvers.obstacle_1d`](../pde_solvers/obstacle_1d.py), [`pde_solvers.operators_1d`](../pde_solvers/operators_1d.py), [`pde_solvers.tridiagonal`](../pde_solvers/tridiagonal.py), [`pricers.local_vol_pde_pricer`](local_vol_pde_pricer.py) | [run_american_local_vol_pricer.py](../../../examples/pricers/run_american_local_vol_pricer.py) | — |
 | [`autocall.py`](autocall.py) | Price memory autocalls with lognormal quadrature on arbitrary fixing schedules. | [`products.autocall`](../products/autocall.py), [`products.payoffs`](../products/payoffs.py) | [test_autocall.py](../tests/test_autocall.py) | — |
 | [`_fourier_calibration.py`](_fourier_calibration.py) | Common calibration grid, fixed IV objective and independent fitted-premium validation. | [`data.option_chain`](../data/option_chain.py), [`pricers.model_pricer`](model_pricer.py), [`utils._fourier_quadrature`](../utils/_fourier_quadrature.py), [`utils.config`](../utils/config.py) | [test_fourier_calibration.py](../tests/test_fourier_calibration.py) | — |
 | [`_prepared_fourier.py`](_prepared_fourier.py) | Store Heston and LogSV transform samples, certify new quotes and refine accepted panels. | [`utils._fourier_quadrature`](../utils/_fourier_quadrature.py) | [test_prepared_heston_grid.py](../tests/test_prepared_heston_grid.py) | — |

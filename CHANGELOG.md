@@ -6,6 +6,9 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ### Added
 
+- Provisional `stochvolmodels.data.american`, `stochvolmodels.pde_solvers.obstacle_1d`
+  and `stochvolmodels.pricers.american_local_vol` price listed American calls and puts
+  under deterministic local volatility with discrete dividends and report the exercise premium.
 - Provisional `stochvolmodels.products.impermanent_loss` and
   `stochvolmodels.pricers.impermanent_loss` provide Uniswap V2/V3 payoffs,
   static option hedges, BSM values and deltas, and LogSV valuation for the

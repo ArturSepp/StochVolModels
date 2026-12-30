@@ -82,6 +82,7 @@ PDE_FILES = {
     "stochvolmodels/pde_solvers/exponential_jumps.py",
     "stochvolmodels/pde_solvers/grids.py",
     "stochvolmodels/pde_solvers/jumps.py",
+    "stochvolmodels/pde_solvers/obstacle_1d.py",
     "stochvolmodels/pde_solvers/operators_1d.py",
     "stochvolmodels/pde_solvers/operators_2d.py",
     "stochvolmodels/pde_solvers/poisson.py",
@@ -101,6 +102,7 @@ def check_pde_files(members) -> None:
 
 
 REQUIRED_RUNTIME_FILES = PDE_FILES | {
+    "stochvolmodels/data/american.py",
     "stochvolmodels/models/_factor.py",
     "stochvolmodels/models/_simulation.py",
     "stochvolmodels/models/garch_diffusion/simulation.py",
@@ -209,6 +211,7 @@ REQUIRED_RUNTIME_FILES = PDE_FILES | {
     "stochvolmodels/models/lsv/model.py",
     "stochvolmodels/pricers/density_pricer.py",
     "stochvolmodels/pricers/lsv_mc_pricer.py",
+    "stochvolmodels/pricers/american_local_vol.py",
     "stochvolmodels/pricers/local_vol_pde_pricer.py",
     "stochvolmodels/pricers/logsv_pde_pricer.py",
     "stochvolmodels/models/regime_logsv/__init__.py",

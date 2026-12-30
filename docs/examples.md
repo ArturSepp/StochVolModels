@@ -127,6 +127,7 @@ executes comparisons with it. For the guide scripts, run the corresponding file 
 
 | Script | What it shows | Data | Related page |
 |---|---|---|---|
+| [`pricers/run_american_local_vol_pricer.py`](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pricers/run_american_local_vol_pricer.py) | A cash dividend call, puts with different variance schedules and a local-volatility smile | Core, synthetic inputs | [American calls and puts](https://github.com/ArturSepp/StochVolModels/blob/main/src/stochvolmodels/pricers/README.md#american-calls-and-puts) |
 | [`pricers/run_heston_pricer.py`](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pricers/run_heston_pricer.py) | Heston slice pricing, smiles for three correlations and calibration to the bundled Bitcoin chain | Core | [Heston](heston_model.md) |
 | [`pricers/run_lognormal_sv_pricer.py`](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pricers/run_lognormal_sv_pricer.py) | Classical LogSV prices, parameter sensitivities, fixed-random simulations and analytic calibration | Core, bundled Bitcoin chain; some cases take minutes | [Calibration](calibration.md) |
 | [`pricers/run_rough_logsv_pricer.py`](https://github.com/ArturSepp/StochVolModels/blob/main/examples/pricers/run_rough_logsv_pricer.py) | Standalone rough pricer and optional legacy Monte Carlo comparisons | Core, generated or bundled inputs | [Monte Carlo simulation](monte_carlo_simulation.md) |
