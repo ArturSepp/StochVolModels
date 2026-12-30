@@ -462,8 +462,9 @@ python -m examples.pricers.benchmark_btc_forward_greeks --output-dir agents/btc-
   still returns numbers for such parameters.
 - **Measure change.** The invariance of the quadratic drift assumes risk premia proportional to
   volatility, Eq. (3.6).
-- **Scope.** The package values European options on the price and on its quadratic variance. It
-  does not value American or path-dependent options; the rough extension is experimental.
+- **Scope.** The LogSV transform pricer values European options on the price and its
+  quadratic variance. It excludes American and path-dependent options. The rough extension
+  is experimental.
 
 ## See also
 

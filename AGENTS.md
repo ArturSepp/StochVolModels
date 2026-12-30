@@ -300,6 +300,8 @@ LaTeX source.
   a named model capability and an independent valuation reference.
   A product admitted after 2.21.0 is also valued under at least one stochastic or
   local-stochastic volatility model of the package.
+  SVM also prices listed American calls and puts under deterministic local
+  volatility as a provisional capability, outside the OTC product catalogue.
 - Do not silently regenerate `pytest-regressions` baselines to make a failing test pass.
 - Do not commit calibration output or figures. The one exception is the documentation
   exhibits: reviewed PNG previews in `docs/images/` and `docs/images/analytics_manifest.json`,
