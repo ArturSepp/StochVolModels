@@ -6,6 +6,9 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ### Added
 
+- Provisional `stochvolmodels.pde_solvers.obstacle_2d` and
+  `stochvolmodels.pricers.american_lsv` price listed American calls and puts under a
+  supplied LogSV-LSV model and report exercise boundaries by volatility.
 - Provisional `stochvolmodels.fitters.american_quotes` and
   `stochvolmodels.calibration.american_classical` convert American prices to European
   quotes with `deamericanise` and estimate residual income with `bootstrap_carry`.
