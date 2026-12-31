@@ -78,8 +78,8 @@ def compute_mc_vars_payoff(x0: np.ndarray,
     else:
         raise NotImplementedError
 
-    option_prices = np.zeros_like(strikes_ttm)
-    option_std = np.zeros_like(strikes_ttm)
+    option_prices = np.zeros_like(strikes_ttm, dtype=np.float64)
+    option_std = np.zeros_like(strikes_ttm, dtype=np.float64)
     for idx, (strike, type_) in enumerate(zip(strikes_ttm, optiontypes_ttm)):
         if type_ == 'C':
             payoff = np.where(np.greater(underlying_t, strike), underlying_t-strike, 0.0)

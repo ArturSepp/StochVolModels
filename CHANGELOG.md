@@ -17,6 +17,15 @@ Entries start at 1.2.0. For earlier releases see the git log.
   static option hedges, BSM values and deltas, and LogSV valuation for the
   impermanent loss paper.
 
+### Fixed
+
+- Integer strike arrays no longer truncate prices and standard errors to whole numbers in
+  `compute_mc_vars_payoff` and the Monte Carlo pricers that use it, `GmmPricer` and
+  `TdistPricer`. The same applies to `slice_qvar_pricer_with_a_grid` and to the volatilities
+  from `infer_tdist_implied_vols_from_model_slice_prices`.
+- `HestonPricer.price_chain` no longer raises a `TypingError` for integer strikes, or for
+  `float32` strikes with a `float64` forward. Its prices are now always `float64`.
+
 ## [2.22.0] - 2026-12-29
 
 ### Changed

@@ -497,7 +497,7 @@ def compute_gmm_vanilla_slice_prices(gmm_weights: np.ndarray,
                                          optiontype=optiontype,
                                          discfactor=discfactor)
 
-    gmm_prices = np.zeros_like(strikes)
+    gmm_prices = np.zeros_like(strikes, dtype=np.float64)
     for idx, (strike, optiontype) in enumerate(zip(strikes, optiontypes)):
         gmm_prices[idx] = f(strike, optiontype)
     return gmm_prices
