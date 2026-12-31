@@ -52,7 +52,7 @@ def compute_vanilla_price_tdist(
     if isinstance(optiontypes, str):
         price = compute(strikes, optiontypes)
     else:
-        price = np.zeros_like(strikes)
+        price = np.zeros_like(strikes, dtype=np.float64)
         for idx, (strike_, optiontype_) in enumerate(zip(strikes, optiontypes)):
             price[idx] = compute(strike_, optiontype_)
     return price
@@ -146,7 +146,7 @@ def infer_tdist_implied_vols_from_model_slice_prices(
     nu: float,
 ) -> np.ndarray:
     """invert model prices of one slice to Student-t implied volatilities."""
-    model_vol_ttm = np.zeros_like(strikes)
+    model_vol_ttm = np.zeros_like(strikes, dtype=np.float64)
     for idx, (strike, model_price, optiontype) in enumerate(
         zip(strikes, model_prices, optiontypes)
     ):

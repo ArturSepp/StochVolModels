@@ -414,7 +414,7 @@ def slice_qvar_pricer_with_a_grid(log_mgf_grid: np.ndarray,
     mmg in x as function of a and phi grids
     ode_solution is computed per grid of phi
     """
-    option_prices = np.zeros_like(strikes)
+    option_prices = np.zeros_like(strikes, dtype=np.float64)
     log_strikes = np.log(forward / strikes)
     dp = _compute_legacy_pricer_weights(var_grid=psi_grid, is_simpson=is_simpson)
     p_payoff = (dp / np.pi) / (psi_grid * psi_grid)
