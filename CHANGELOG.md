@@ -6,6 +6,9 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ### Added
 
+- Provisional `stochvolmodels.fitters.american_quotes` and
+  `stochvolmodels.calibration.american_classical` convert American prices to European
+  quotes with `deamericanise` and estimate residual income with `bootstrap_carry`.
 - Provisional `stochvolmodels.data.american`, `stochvolmodels.pde_solvers.obstacle_1d`
   and `stochvolmodels.pricers.american_local_vol` price listed American calls and puts
   under deterministic local volatility with discrete dividends and report the exercise premium.

@@ -12,6 +12,11 @@ Estimate parameters from market quotes, infer local volatility or leverage, and 
 
 ## Choose the calibration problem
 
+- For screened American calls and puts, align bid and ask vectors with `american_quotes`.
+  Supply `prices` separately for theoretical points. The provisional [conversion](../calibration/README.md)
+  distinguishes pure-stock volatility at strike K − D from ordinary Black volatility at K.
+  D is remaining dividend cash valued at expiry. See [Wiedemann et al., equations 1–16](https://arxiv.org/html/2612.37692v1#S2).
+
 - For a fast approximation to one expiry, start with [LogSV smile analytics](logsv_smile.py).
   For a joint fit to several expiries, use [OneFactorSVPricer.fit_chain](../pricers/one_factor_sv.py).
 - For a local volatility surface, check the strike and calendar properties of the
@@ -32,6 +37,7 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |
 |---|---|---|---|---|
 | [`__init__.py`](__init__.py) | Estimate parameters from market quotes, infer local volatility or leverage, and measure residuals and surface consistency. | [`fitters.diagnostics`](diagnostics.py), [`fitters.logsv_smile`](logsv_smile.py), [`fitters.sparse_local_vol`](sparse_local_vol.py), [`fitters.sparse_surface`](sparse_surface.py), [`fitters.surface_checks`](surface_checks.py) | [compare_smile_fitters.py](../../../examples/fitters/compare_smile_fitters.py) | — |
+| [`american_quotes.py`](american_quotes.py) | Align American observations, convert European prices and attribute parity errors. | [`data.american`](../data/american.py) | [run_american_deamericanisation.py](../../../examples/calibration/run_american_deamericanisation.py) | — |
 | [`diagnostics.py`](diagnostics.py) | Compare aligned model prices or IVs to market quotes and aggregate residuals by expiry. | [`data.option_chain`](../data/option_chain.py) | [replay_surface_diagnostics.py](../../../examples/fitters/replay_surface_diagnostics.py) | — |
 | [`dupire.py`](dupire.py) | Dupire inversion of discounted European calls on an absolute-strike grid. | [`models.lsv`](../models/lsv/__init__.py), [`models.lsv.local_vol`](../models/lsv/local_vol.py), [`pde_solvers`](../pde_solvers/__init__.py), [`pde_solvers.operators_1d`](../pde_solvers/operators_1d.py), [`pde_solvers.poisson`](../pde_solvers/poisson.py), [`utils._arrays`](../utils/_arrays.py) | [test_dupire.py](../tests/test_dupire.py) | — |
 | [`logsv_backbone.py`](logsv_backbone.py) | Calibrate LogSV diffusion loadings to variance-swap volatility quotes. | [`models.logsv.moments`](../models/logsv/moments.py), [`models.logsv.params`](../models/logsv/params.py) | [run_vol_moments_ode.py](../../../examples/models/run_vol_moments_ode.py) | — |

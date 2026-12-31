@@ -70,6 +70,7 @@ The first run includes Numba compilation.
 | `pricers/run_regime_switch_logsv_pricer.py` | `python -m examples.pricers.run_regime_switch_logsv_pricer` | Separate growth and stress prices and annual Black IVs for the same three-month ATM call. |
 | `pricers/run_local_vol_pde_pricer.py` | `python -m examples.pricers.run_local_vol_pde_pricer` | The 1D local-volatility PDE prices the six-month ATM call within 0.02 currency units of Black. |
 | `pricers/run_american_local_vol_pricer.py` | `python -m examples.pricers.run_american_local_vol_pricer` | The one-year call with a cash dividend of 5 prints European 7.57736, American 7.92338 and exercise premium 0.34603 currency units per share. |
+| `calibration/run_american_deamericanisation.py` | `python -m examples.calibration.run_american_deamericanisation` | Four quarter-year American quotes recover 22.0000% annual volatility and their European prices within 0.00001 per share. |
 | `pricers/run_logsv_pde_pricer.py` | `python -m examples.pricers.run_logsv_pde_pricer` | The 2D LogSV PDE in the constant-volatility limit agrees with Black within 0.03 currency units. |
 | `pricers/run_lsv_mc_pricer.py` | `python -m examples.pricers.run_lsv_mc_pricer` | An antithetic Monte Carlo price, its standard error and a Black reference within four standard errors. |
 | `pricers/run_density_pricer.py` | `python -m examples.pricers.run_density_pricer` | Projecting a lognormal density gives ATM call and put premiums near 5.63705, within 0.001 of Black. |

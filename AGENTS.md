@@ -230,7 +230,7 @@ wheel, cross-platform quickstarts, documentation/doctests/link checks, and sched
   `scipy.special.comb(..., exact=True)`. See `CONTRIBUTING.md#numerical-imports`.
 - Package tests are named `test_*.py` and live in `src/stochvolmodels/tests/`. Nothing named
   `test_*.py` sits anywhere else in the package.
-- Keep component development dispatchers under `examples/data/`, `examples/estimation/`,
+- Keep component development dispatchers under `examples/calibration/`, `examples/data/`, `examples/estimation/`,
   `examples/fitters/`, `examples/models/` or `examples/pricers/`. Run them from the checkout with
   `python -m examples.<owning_package>.run_<subject>`. Every pytest-shaped file collects a test.
 - Keep direct QIS imports in checkout-only examples and papers. Use `vop` for qualified calls

@@ -32,7 +32,7 @@ if attempts:
 
 def example_modules():
     """Discover executable examples, including plotting and propagation stress scripts."""
-    for folder in ("pricers", "estimation", "pde_solvers"):
+    for folder in ("calibration", "pricers", "estimation", "pde_solvers"):
         for path in sorted((ROOT / "examples" / folder).glob("*.py")):
             tree = ast.parse(path.read_text(encoding="utf-8"))
             if any(
