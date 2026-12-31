@@ -218,7 +218,7 @@ def _vanilla_slice_with_weights(
             p_payoff = - (dp / np.pi) / ((phi_grid-1.0) * phi_grid)
 
     log_strikes = np.log(forward/strikes)
-    option_prices = np.zeros_like(log_strikes)
+    option_prices = np.zeros_like(log_strikes, dtype=np.float64)
     for idx, (x, strike, type_) in enumerate(zip(log_strikes, strikes, optiontypes)):
         terms = np.real(p_payoff*np.exp(-x * phi_grid + log_mgf_grid))
         capped_option_price = np.nansum(terms) if legacy_sum else np.sum(terms)

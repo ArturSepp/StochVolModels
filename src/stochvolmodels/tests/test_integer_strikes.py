@@ -1,4 +1,4 @@
-"""Integer strikes must give the same prices as the same strikes stored as floats."""
+"""Integer and float32 strikes must give the same prices as float64 strikes."""
 
 import numpy as np
 import pytest
@@ -43,6 +43,25 @@ def test_analytic_prices_do_not_depend_on_strike_dtype(pricer, params) -> None:
     expected = pricer.price_chain(option_chain=make_chain(float), params=params)
     actual = pricer.price_chain(option_chain=make_chain(int), params=params)
     np.testing.assert_allclose(actual[0], expected[0], rtol=1e-12)
+
+
+def test_heston_prices_single_precision_chain() -> None:
+    """A float32 forward with float32 strikes prices like the same chain in float64.
+
+    slice_to_chain keeps the forward in float32, while get_uniform_chain does not. The
+    tolerance is the relative float32 precision times the forward of 100.
+    """
+    prices = {}
+    for dtype in (np.float32, np.float64):
+        chain = svm.OptionChain.slice_to_chain(
+            ttm=TTM, forward=dtype(100.0), strikes=np.array([90, 100, 110], dtype=dtype),
+            optiontypes=np.array(["P", "C", "C"]),
+        )
+        assert chain.forwards.dtype == dtype
+        prices[dtype] = svm.HestonPricer().price_chain(option_chain=chain, params=HESTON_PARAMS)[0]
+    assert np.all(np.isfinite(prices[np.float32]))
+    np.testing.assert_allclose(prices[np.float32], prices[np.float64], rtol=0.0,
+                               atol=100.0 * np.finfo(np.float32).eps)
 
 
 @pytest.mark.parametrize("pricer, params", [
