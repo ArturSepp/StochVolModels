@@ -3,17 +3,18 @@
 import json
 import subprocess
 import sys
-from datetime import date, datetime, timezone
+import tomllib
+from datetime import datetime, timezone
+from pathlib import Path
 
 
-EXPIRES = date(2027, 1, 5)
+ROOT = Path(__file__).resolve().parents[2]
+REVIEWED_VERSION = "13.0.0"
 CVE = "CVE-2026-137940"
 
 
-def pillow_only(report, today):
-    """Permit only the reviewed finding until a fix is listed or the UTC deadline passes."""
-    if today >= EXPIRES or not report["dependencies"]:
-        return False
+def pillow_only(report):
+    """Recognise only a complete scan with the single reviewed, unpatched finding."""
     findings = 0
     for package in report["dependencies"]:
         if "skip_reason" in package:
@@ -22,12 +23,31 @@ def pillow_only(report, today):
             findings += 1
             if not (
                 package["name"].lower() == "pillow"
-                and package["version"] == "13.0.0"
+                and package["version"] == REVIEWED_VERSION
                 and vuln["id"] == CVE
                 and vuln["fix_versions"] == []
             ):
                 return False
     return findings == 1
+
+
+def review_still_applies():
+    """Recheck the lock and the absence of ImageMath references on every audit."""
+    with (ROOT / "uv.lock").open("rb") as stream:
+        packages = tomllib.load(stream)["package"]
+    if [p["version"] for p in packages if p["name"] == "pillow"] != [REVIEWED_VERSION]:
+        return False
+    result = subprocess.run(
+        ["git", "grep", "-ilE", "ImageMath|_imagingmath", "--",
+         "*.py", "*.pyi", "*.pyx", "*.ipynb",
+         ":(exclude).github/scripts/dependency_audit.py",
+         ":(exclude).github/scripts/test_dependency_audit.py"],
+        cwd=ROOT, stderr=subprocess.PIPE, text=True, check=False,
+    )
+    if result.stderr:
+        print(result.stderr, file=sys.stderr)
+    # git grep returns 1 for no match. A match or a search error requires review.
+    return result.returncode == 1 and not result.stderr
 
 
 def main(requirements):
@@ -47,10 +67,10 @@ def main(requirements):
         print(json.dumps(package))
     if result.returncode == 0:
         return int(bool(issues))
-    # No ImageMath division or modulo is used in this project.
-    # Remove this wrapper when a patched Pillow is available. Keep Dependabot enabled.
-    if pillow_only(report, datetime.now(timezone.utc).date()):
-        print(f"::warning::Pillow 13.0.0 {CVE} exception expires {EXPIRES} UTC or on fix.")
+    if pillow_only(report) and review_still_applies():
+        today = datetime.now(timezone.utc).date()
+        print(f"::warning::{today} UTC Pillow {REVIEWED_VERSION} {CVE} remains unpatched. "
+              "No ImageMath reference found. A listed fix or changed exposure ends the exception.")
         return 0
     return result.returncode
 

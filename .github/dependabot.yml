@@ -8,11 +8,19 @@ updates:
     open-pull-requests-limit: 5
   - package-ecosystem: uv
     directory: "/"
+    # These rules apply to version updates. Keep security updates on GitHub's defaults.
+    target-branch: main
     schedule:
       interval: weekly
+    # Back up security updates for Pillow, which is only present in the lock.
+    allow:
+      - dependency-type: direct
+      - dependency-name: "pillow"
+        dependency-type: indirect
     # Keep the reviewed lock current, including notebook tools outside the core tree.
     open-pull-requests-limit: 5
     groups:
       python-dependencies:
         applies-to: version-updates
         patterns: ["*"]
+        exclude-patterns: ["pillow"]
