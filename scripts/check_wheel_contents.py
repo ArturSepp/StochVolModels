@@ -83,6 +83,7 @@ PDE_FILES = {
     "stochvolmodels/pde_solvers/grids.py",
     "stochvolmodels/pde_solvers/jumps.py",
     "stochvolmodels/pde_solvers/obstacle_1d.py",
+    "stochvolmodels/pde_solvers/obstacle_2d.py",
     "stochvolmodels/pde_solvers/operators_1d.py",
     "stochvolmodels/pde_solvers/operators_2d.py",
     "stochvolmodels/pde_solvers/poisson.py",
