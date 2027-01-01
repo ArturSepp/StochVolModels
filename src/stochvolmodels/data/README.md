@@ -28,7 +28,7 @@ Read each row as importer → imported SVM module. Names are relative to stochvo
 | Module | Analytics | Direct SVM imports | Example or test | Optional or checkout |
 |---|---|---|---|---|
 | [`__init__.py`](__init__.py) | Represent market observations, simulated states and densities. | — | [quickstart.py](../../../examples/getting_started/quickstart.py) | — |
-| [`american.py`](american.py) | Build pure-stock forwards and cash floors on deterministic curves. | — | [run_american_local_vol_pricer.py](../../../examples/pricers/run_american_local_vol_pricer.py) | — |
+| [`american.py`](american.py) | Build pure-stock forwards and cash floors on deterministic curves. | [`utils.config`](../utils/config.py) | [run_american_local_vol_pricer.py](../../../examples/pricers/run_american_local_vol_pricer.py) | — |
 | [`density.py`](density.py) | Immutable one- and two-dimensional densities with grid and coordinate metadata. | [`pde_solvers.grids`](../pde_solvers/grids.py), [`utils._arrays`](../utils/_arrays.py), [`utils.config`](../utils/config.py) | [run_density_pricer.py](../../../examples/pricers/run_density_pricer.py) | — |
 | [`fetch_option_chain.py`](fetch_option_chain.py) | Load normalised panels or selected provider expiries from optional OCA sources. | [`data.option_chain`](option_chain.py), [`fitters.adapters.oca`](../fitters/adapters/oca.py), [`local_path`](../local_path.py) | [load_cboe_option_chain.py](../../../examples/data/load_cboe_option_chain.py) | `option_chain_analytics` |
 | [`model_paths.py`](model_paths.py) | Canonical path payload shared by dynamic models and pathwise payoffs. | — | [test_path_valuation.py](../tests/test_path_valuation.py) | — |

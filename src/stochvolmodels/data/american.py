@@ -10,6 +10,13 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from stochvolmodels.utils.config import OptionType
+
+
+def _option_code(side: str) -> str:
+    """Unwrap SVM payoff codes before NumPy or Black pricing receives them."""
+    return side.value if isinstance(side, OptionType) else side
+
 
 def _same_date(a: float, b: float) -> bool:
     """Identify rounding of the same year fraction at calendar precision."""
@@ -133,6 +140,15 @@ class AmericanMarket:
         object.__setattr__(self, "_dates", dates)
         object.__setattr__(self, "_factors", tuple(factors))
         object.__setattr__(self, "_cash", remaining)
+
+    def _contract_time(self, ttm: float) -> float:
+        """Anchor a rounded expiry to an ex-date or the horizon before validation."""
+        if not np.isfinite(ttm) or ttm <= 0.:
+            return ttm
+        for date in self._dates:
+            if _same_date(ttm, date):
+                return date
+        return self.horizon if _same_date(ttm, self.horizon) else ttm
 
     def at(self, t: float, *, left: bool = False) -> MarketState:
         """Return P, R, F, D and H at t in years, after events unless left is true.

@@ -22,6 +22,12 @@ Entries start at 1.2.0. For earlier releases see the git log.
 
 ### Fixed
 
+- American pricing and conversion use the same expiry for rounded ex-dates and accept
+  `OptionType.CALL` and `OptionType.PUT` alongside the string codes. The local-volatility
+  European reference ignores volatility buckets outside the contract.
+- `invert_american` rejects invalid observations before returning deterministic payoffs.
+  An inadmissible zero-income trial or fallback in `bootstrap_carry` now preserves the
+  quote records and reports unsupported estimates.
 - Integer strike arrays no longer truncate prices and standard errors to whole numbers in
   `compute_mc_vars_payoff` and the Monte Carlo pricers that use it, `GmmPricer` and
   `TdistPricer`. The same applies to `slice_qvar_pricer_with_a_grid` and to the volatilities

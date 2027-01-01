@@ -25,7 +25,7 @@ from stochvolmodels.pde_solvers.obstacle_2d import (
 )
 from stochvolmodels.pde_solvers.operators_2d import SplitOperator2D
 from stochvolmodels.pde_solvers.tridiagonal import TridiagonalOperator
-from stochvolmodels.pricers.american_local_vol import Exercise, PricingError, _payoff
+from stochvolmodels.pricers.american_local_vol import Exercise, PricingError, _payoff, _sides
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
 
 
@@ -305,18 +305,13 @@ class AmericanLSVPricer:
         """
         exercise = Exercise(exercise)
         _check_model(model)
-        # Use the event's exact year fraction for both the terminal forward
-        # and the calendar. Do this before excluding payments after expiry.
-        if np.isfinite(ttm) and ttm > 0:
-            ttm = next((d.time for d in market.dividends if _same_date(ttm, d.time)), ttm)
+        ttm = market._contract_time(ttm)
         if not 0 <= ttm <= market.horizon:
             raise ValueError("maturity must lie within the market horizon")
         k = np.asarray(strikes, dtype=float)
-        sides = np.asarray(optiontypes)
         if k.ndim != 1 or not k.size or not np.isfinite(k).all() or np.any(k <= 0):
             raise ValueError("supply a non-empty vector of positive finite strikes")
-        if sides.shape != k.shape or not np.isin(sides, ["C", "P"]).all():
-            raise ValueError("supply one C or P code per strike")
+        sides = _sides(optiontypes, k.size)
         ids = tuple(quote_ids) if quote_ids is not None else (None,) * k.size
         if len(ids) != k.size:
             raise ValueError("supply one identifier per strike")

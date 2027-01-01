@@ -13,7 +13,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 import vanilla_option_pricers as vop
 
-from stochvolmodels.data.american import MarketState
+from stochvolmodels.data.american import MarketState, _option_code
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +27,10 @@ class AmericanQuote:
     bid: float
     ask: float
     theoretical: bool = False
+
+    def __post_init__(self) -> None:
+        """Keep plain payoff codes for pairing and chain arrays, including invalid legs."""
+        object.__setattr__(self, "optiontype", _option_code(self.optiontype))
 
     @property
     def mid(self) -> float:
@@ -136,6 +140,7 @@ def european_views(
         The shifted value uses equations (1)–(16) of Wiedemann et al. (2026).
         A strike at or below D has a deterministic payoff in this European view.
     """
+    optiontype = _option_code(optiontype)
     if optiontype not in ('C', 'P') or not (0 < ttm < np.inf and 0 < strike < np.inf):
         raise ValueError("invalid European contract")
     f, d = state.forward, state.discount

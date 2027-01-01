@@ -11,6 +11,7 @@ from stochvolmodels.data.american import AmericanMarket, Dividend
 from stochvolmodels.fitters.american_quotes import european_views
 from stochvolmodels.fitters.lsv_market import LSVOptionChainAdapter
 from stochvolmodels.tests.test_american_inversion import _market, _points
+from stochvolmodels.utils.config import OptionType
 
 
 def _cash() -> AmericanMarket:
@@ -105,3 +106,73 @@ def test_rejected_bid_preserves_identified_mid() -> None:
     row = deamericanise(_market(), [quote]).rows[0]
     assert row.status == row.bid.status == "intrinsic_plateau"
     assert row.mid.status == row.ask.status == "ok"
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("event,submitted", [(.1 + .2, .3), (.3, .1 + .2)])
+def test_api_expiry_round_trip(event: float, submitted: float) -> None:
+    """Pricing, inversion, parity and duplicate screening share an economic expiry."""
+    market = replace(_market(), horizon=event, dividends=(Dividend(event, 5.),))
+    call, put = _points(market, (event,), (100.,), .2)
+    root = invert_american(market, submitted, 100., 'P', put.mid)
+    assert root.status == 'ok' and abs(root.residual) <= 1e-7 * market.spot
+    assert abs(root.sigma - .2) <= .1e-4 and abs(root.ordinary_iv - .2) <= .1e-4
+    assert abs(root.shifted_price - root.european) <= 1e-7 * market.spot
+    rounded = replace(put, ttm=submitted, quote_id='rounded')
+    out = deamericanise(market, [rounded, call])
+    assert len(out.expiries) == 1 and out.expiries[0].ttm == event
+    assert out.rows[0].quote is rounded and out.rows[0].quote.ttm == submitted
+    for row in out.rows:
+        assert row.status == 'point' and row.pure_strike == 100.
+        assert row.expiry is out.expiries[0]
+        assert abs(row.parity_residual) <= 1e-7 * market.spot
+    duplicate = deamericanise(market, [rounded, put])
+    assert [r.status for r in duplicate.rows] == ['duplicate_leg', 'duplicate_leg']
+    earlier = replace(put, ttm=event - 1e-8, quote_id='earlier')
+    separate = deamericanise(market, [earlier, put])
+    assert len(separate.expiries) == 2 and separate.rows[0].pure_strike < 100.
+    assert market.at(np.nextafter(event, 0.)).floor > 0. and market.at(event).floor == 0.
+
+
+@pytest.mark.slow
+def test_api_enum_conversion_and_chain() -> None:
+    """Support directly constructed quotes, vectors, invalid legs and OTM emission."""
+    from stochvolmodels.fitters.american_quotes import AmericanQuote, american_quotes
+
+    market = _market()
+    q = AmericanQuote("p", .5, 90., OptionType.PUT, 1.8, 1.9)
+    call, = american_quotes(["c"], [.5], [110.], [OptionType.CALL], bids=[2.9], asks=[3.1])
+    invalid = [AmericanQuote(str(i), .5, 100., code, 1., 2.)
+               for i, code in enumerate((OptionType.INVERSE_CALL, OptionType.INVERSE_PUT, 'O'))]
+    quotes = [call, *invalid, q]
+    result = deamericanise(market, quotes)
+    assert [r.quote for r in result.rows] == quotes
+    assert [r.status for r in result.rows] == ['ok'] + ['invalid_contract'] * 3 + ['ok']
+    assert result.chain_status == 'ok' and result.chain_ids == (('p', 'c'),)
+    assert result.chain.optiontypes_ttms[0].tolist() == ['P', 'C']
+    plain = invert_american(market, .5, 90., 'P', q.mid)
+    assert plain.status == 'ok' and result.rows[-1].mid == plain
+    assert invert_american(market, .5, 90., OptionType.PUT, q.mid) == plain
+
+
+@pytest.mark.parametrize("side", ['C', 'P'])
+def test_api_price_rejection_before_deterministic_payoff(side: str) -> None:
+    """Reject invalid observations before reporting a deterministic European value."""
+    from stochvolmodels.fitters.american_quotes import AmericanQuote
+
+    market = _cash()
+    state = market.at(.25)
+    for k in (.5 * state.floor, state.floor, state.floor + 1.):
+        cases = [(np.nan, 'invalid_price'), (-1., 'invalid_price'), (0., 'invalid_price')]
+        if side == 'C':
+            cases.append((market.spot - k - 1., 'below_intrinsic'))
+        for target, status in cases:
+            scalar = invert_american(market, .25, k, side, target)
+            q = AmericanQuote('id', .25, k, side, target, target, True)
+            row = deamericanise(market, [q]).rows[0]
+            assert scalar.status == row.status == row.mid.status == status
+            assert np.isnan(scalar.european) and np.isnan(row.mid.european)
+        if k <= state.floor:
+            target = market.spot - k if side == 'C' else 1.
+            result = invert_american(market, .25, k, side, target)
+            assert result.status == 'undefined_strike' and np.isfinite(result.european)

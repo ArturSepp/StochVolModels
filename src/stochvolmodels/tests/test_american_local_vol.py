@@ -13,6 +13,7 @@ from stochvolmodels.pricers.american_local_vol import (
     AmericanLocalVolPricer, Exercise, PricingError,
 )
 from stochvolmodels.pricers.local_vol_pde_pricer import LocalVolPdePricer
+from stochvolmodels.utils.config import OptionType
 
 
 def _market(r: float = .05, q: float = 0., cash: float = 0.) -> AmericanMarket:
@@ -177,3 +178,50 @@ def test_invalid_inputs_and_solver_failure() -> None:
     with pytest.raises(PricingError, match="failure-id") as caught:
         AmericanLocalVolPricer(max_iterations=1).price(m, s, 1., 100., "P", quote_id="failure-id")
     assert caught.value.__cause__.iterations == 1
+
+
+def test_api_local_vol_payoff_codes() -> None:
+    """Native C/P enums work before NumPy chooses the option array's string width."""
+    pricer = AmericanLocalVolPricer()
+    args = _market(), _flat(), .25
+    put = pricer.price(*args, 100., 'P')
+    call = pricer.price(*args, 105., 'C')
+    assert pricer.price(*args, 100., OptionType.PUT) == put
+    for codes in ([OptionType.PUT, 'C'], np.array(['P', 'C']),
+                  np.array([OptionType.PUT, OptionType.CALL], dtype=object)):
+        assert pricer.price_slice(*args, [100., 105.], codes) == (put, call)
+    for code in (OptionType.INVERSE_CALL, OptionType.INVERSE_PUT, 'CALL', 'O'):
+        with pytest.raises(ValueError):
+            pricer.price(*args, 100., code)
+
+
+@pytest.mark.parametrize("times", [(.5, 1.), (0., .5, 1.)])
+def test_api_flat_reference_uses_only_active_rows(times: tuple[float, ...]) -> None:
+    """After-expiry and zero-duration rows cannot switch the European price method."""
+    from scipy.special import ndtr
+
+    market = _market()
+    engine = AmericanLocalVolPricer()
+    base = engine.price(market, _flat(), .5, 100., "P")
+    grid = _flat().grid
+    vols = [[.2] * 3 if t == .5 else [.4] * 3 for t in times]
+    surface = LocalVolSurface(times, grid, vols)
+    actual = engine.price(market, surface, .5, 100., "P")
+    d1 = (.05 + .5 * .2 ** 2) * np.sqrt(.5) / .2
+    d2 = d1 - .2 * np.sqrt(.5)
+    expected = 100. * (np.exp(-.05 * .5) * ndtr(-d2) - ndtr(-d1))
+    assert abs(actual.european - expected) < 1e-10
+    assert actual == base
+    later = engine.price(market, surface, .75, 100., "P")
+    assert later.european > engine.price(market, _flat(), .75, 100., "P").european
+
+
+def test_api_expiry_and_volatility_knot_round_together() -> None:
+    """Snapping to a dividend must not activate the next volatility bucket."""
+    event = .1 + .2
+    curve = RateCurve((1.,), (.03,))
+    market = AmericanMarket(100., curve, curve, 1., (Dividend(event, 5.),))
+    engine = AmericanLocalVolPricer()
+    base = engine.price(market, _flat(), event, 100., "C")
+    surface = LocalVolSurface([.3, 1.], _flat().grid, [[.2] * 3, [.4] * 3])
+    assert engine.price(market, surface, .3, 100., "C") == base

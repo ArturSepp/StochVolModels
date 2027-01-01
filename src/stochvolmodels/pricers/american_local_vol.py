@@ -14,7 +14,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 import vanilla_option_pricers as vop
 
-from stochvolmodels.data.american import AmericanMarket, MarketState, _same_date
+from stochvolmodels.data.american import AmericanMarket, MarketState, _option_code, _same_date
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.models.lsv.local_vol import (
     CoordinateSystem,
@@ -83,6 +83,17 @@ class AmericanPrice:
         return self.american - (self.european + self.premium)
 
 
+def _sides(optiontypes: Sequence[str], size: int) -> np.ndarray:
+    """Keep enum values intact and validate full codes before choosing a string width."""
+    codes = np.asarray(optiontypes, dtype=object)
+    if codes.shape != (size,):
+        raise ValueError("supply one C or P code per strike")
+    sides = [_option_code(side) for side in codes]
+    if any(side not in ('C', 'P') for side in sides):
+        raise ValueError("supply one C or P code per strike")
+    return np.asarray(sides)
+
+
 def _payoff(
     state: MarketState, levels: np.ndarray, strike: float, sign: int,
 ) -> np.ndarray:
@@ -101,13 +112,24 @@ def _references(
     values = np.where(sides == "C", state.discount * (state.forward - strikes), 0.)
     if not valid.any():
         return values
-    vol = surface.values[0, 0]
-    if np.all(surface.values == vol):
+    # Each row ends at its knot. Only the last row extends beyond the final knot.
+    first = min(np.searchsorted(surface.times, 0., side="right"), len(surface.times) - 1)
+    last = np.searchsorted(surface.times, ttm)
+    # Match the rollback calendar when the terminal knot rounds just below the ex-date.
+    while last > first and _same_date(surface.times[last - 1], ttm):
+        last -= 1
+    active = surface.values[first:last + 1]
+    vol = active[0, 0]
+    if np.all(active == vol):
         for i in np.flatnonzero(valid):
             values[i] = vop.compute_bsm_vanilla_price(
                 state.pure_forward, k[i], ttm, vol, str(sides[i]), state.discount,
             )
     else:
+        if last < len(surface.times) and surface.times[last] < ttm:
+            surface = LocalVolSurface(
+                np.r_[surface.times[:last], ttm], surface.grid, surface.values[:last + 1],
+            )
         chain = OptionChain(
             ttms=np.array([ttm]), forwards=np.array([state.pure_forward]),
             strikes_ttms=[k[valid]], optiontypes_ttms=[sides[valid]], ids=None,
@@ -272,18 +294,13 @@ class AmericanLocalVolPricer:
         exercise = Exercise(exercise)
         if surface.coordinate is not CoordinateSystem.LOG_FORWARD:
             raise ValueError("the pure-stock state requires log-forward coordinates")
-        # Use the event's exact year fraction for both the terminal forward
-        # and the calendar. Do this before excluding payments after expiry.
-        if np.isfinite(ttm) and ttm > 0:
-            ttm = next((d.time for d in market.dividends if _same_date(ttm, d.time)), ttm)
+        ttm = market._contract_time(ttm)
         if not 0 <= ttm <= market.horizon:
             raise ValueError("maturity must lie within the market horizon")
         k = np.asarray(strikes, dtype=float)
-        sides = np.asarray(optiontypes)
         if k.ndim != 1 or not k.size or not np.isfinite(k).all() or np.any(k <= 0):
             raise ValueError("supply a non-empty vector of positive finite strikes")
-        if sides.shape != k.shape or not np.isin(sides, ["C", "P"]).all():
-            raise ValueError("supply one C or P code per strike")
+        sides = _sides(optiontypes, k.size)
         ids = tuple(quote_ids) if quote_ids is not None else (None,) * k.size
         if len(ids) != k.size:
             raise ValueError("supply one identifier per strike")

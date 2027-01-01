@@ -12,7 +12,9 @@ from itertools import groupby
 import numpy as np
 from scipy.optimize import brentq, root
 
-from stochvolmodels.data.american import AmericanMarket, MarketState, RateCurve
+from stochvolmodels.data.american import (
+    AmericanMarket, MarketState, RateCurve, _option_code, _same_date,
+)
 from stochvolmodels.data.option_chain import OptionChain
 from stochvolmodels.fitters.american_quotes import (
     AmericanQuote, european_views, parity_forward, quote_statuses,
@@ -111,18 +113,21 @@ def invert_american(
     if not 0 < bounds[0] < bounds[1] < np.inf:
         raise ValueError("use positive ordered finite volatility bounds")
     info = Inversion("invalid_contract", price, bounds)
+    ttm = market._contract_time(ttm)
+    optiontype = _option_code(optiontype)
     if not (0 < ttm <= market.horizon and 0 < strike < np.inf and optiontype in ('C', 'P')):
         return info
+    if not 0 < price < np.inf:
+        return replace(info, status="invalid_price")
+    intrinsic = max((market.spot - strike) * (1 if optiontype == 'C' else -1), 0.)
+    if price < intrinsic:
+        return replace(info, status="below_intrinsic")
     state = market.at(ttm)
     if strike <= state.floor:
         pv = state.discount * (state.forward - strike) if optiontype == 'C' else 0.
         return replace(info, status="undefined_strike", european=pv, shifted_price=pv)
-    intrinsic = max((market.spot - strike) * (1 if optiontype == 'C' else -1), 0.)
-    if not 0 < price < np.inf:
-        return replace(info, status="invalid_price")
-    if price <= intrinsic:
-        status = "intrinsic_plateau" if price == intrinsic else "below_intrinsic"
-        return replace(info, status=status)
+    if price == intrinsic:
+        return replace(info, status="intrinsic_plateau")
     cache: dict[float, AmericanPrice] = {}
 
     def error(v: float) -> float:
@@ -217,8 +222,11 @@ def _fit_pair(
     call: AmericanQuote, put: AmericanQuote,
 ) -> PairFit:
     """Solve both nominal errors simultaneously with Powell's hybrid method."""
-    base = trial(0.)
-    state = base.at(call.ttm)
+    try:
+        base = trial(0.)
+        state = base.at(call.ttm)
+    except (ValueError, FloatingPointError):
+        return replace(item, status="invalid_trial")
     # Ordinary parity only initializes the iteration. The actual residuals use A.
     approx = call.strike + (call.mid - put.mid) / state.discount
     initial = (state.forward - approx) / (state.forward * (call.ttm - start))
@@ -298,6 +306,24 @@ def _segments(
     return tuple(rows)
 
 
+def _contract_quotes(
+    market: AmericanMarket, quotes: Sequence[AmericanQuote],
+) -> tuple[AmericanQuote, ...]:
+    """Resolve economic expiries before screening, grouping and pricing each leg."""
+    dates = {}
+    anchor = None
+    for t in sorted({q.ttm for q in quotes if 0. < q.ttm < np.inf}):
+        expiry = market._contract_time(t)
+        # Compare with the first date in the group to avoid chaining small gaps.
+        if anchor is None or not _same_date(anchor, expiry):
+            anchor = expiry
+        dates[t] = anchor
+    return tuple(
+        replace(q, ttm=dates[q.ttm]) if q.ttm in dates and q.ttm != dates[q.ttm] else q
+        for q in quotes
+    )
+
+
 def bootstrap_carry(
     market: AmericanMarket, quotes: Sequence[AmericanQuote],
     config: CarryBootstrap = CarryBootstrap(),
@@ -319,8 +345,17 @@ def bootstrap_carry(
         Up to eight pairs per expiry. Hold identified intervals fixed, bridge
         skips to the next estimate and extend the last rate to the horizon.
         Final errors use each converged pair's own volatility on the fitted curve.
+        An inadmissible zero-income fallback leaves the fit unsupported.
     """
-    checks = quote_statuses(quotes, market.horizon)
+    contracts = _contract_quotes(market, quotes)
+    return _bootstrap_carry(market, contracts, quote_statuses(contracts, market.horizon), config)
+
+
+def _bootstrap_carry(
+    market: AmericanMarket, quotes: Sequence[AmericanQuote], checks: Sequence[str],
+    config: CarryBootstrap,
+) -> CarryFit:
+    """Fit the same dated, screened contracts used for the conversion ledger."""
     groups: dict[float, list[tuple[AmericanQuote, str]]] = {}
     for q, status in zip(quotes, checks):
         if 0 < q.ttm <= market.horizon:
@@ -360,7 +395,10 @@ def bootstrap_carry(
         curve = RateCurve((*accepted[:-1], market.horizon), tuple(yields))
         final = replace(market, income=curve)
     elif config.paper_fallback:
-        final = trial(0.)
+        try:
+            final = trial(0.)
+        except (ValueError, FloatingPointError):
+            decisions = {t: (n, se, "invalid_fallback") for t, (n, se, _) in decisions.items()}
     if final is not None:
         for i, item in enumerate(pairs):
             if item.status == "ok":
@@ -518,22 +556,27 @@ def deamericanise(
     Returns
     -------
     Conversion
-        Rows retain the separately inverted midpoint. The optional OptionChain
+        Rows retain the submitted quote and separately inverted midpoint. The
+        effective expiry groups rounding neighbours at ex-dates, the horizon
+        and other submitted maturities. The optional OptionChain
         contains ordinary market bands only. Parity is measured in currency and
         in forward units. Residual income need not represent observed borrow.
     """
-    checks = quote_statuses(quotes, market.horizon)
+    contracts = _contract_quotes(market, quotes)
+    checks = quote_statuses(contracts, market.horizon)
     if bootstrap is None:
-        times = sorted({q.ttm for q in quotes if 0 < q.ttm <= market.horizon})
+        times = sorted({q.ttm for q in contracts if 0 < q.ttm <= market.horizon})
         fit = CarryFit(market, _segments(market, times, [], None), ())
     else:
-        fit = bootstrap_carry(market, quotes, bootstrap)
+        fit = _bootstrap_carry(market, contracts, checks, bootstrap)
     expiries = {
         s.ttm: Expiry(s.ttm, s.source, s.rate, s.cumulative, s.converged, s.standard_error,
                       s.decision, fit.market.at(s.ttm) if fit.market is not None else None)
         for s in fit.segments
     }
     rows = [_convert(fit.market, q, check, expiries.get(q.ttm))
-            for q, check in zip(quotes, checks)]
+            for q, check in zip(contracts, checks, strict=True)]
     _parity(rows, expiries)
-    return Conversion(fit, tuple(expiries.values()), tuple(rows), *_ordinary_chain(rows, expiries))
+    ledger = tuple(row if row.quote is q else replace(row, quote=q)
+                   for row, q in zip(rows, quotes, strict=True))
+    return Conversion(fit, tuple(expiries.values()), ledger, *_ordinary_chain(rows, expiries))

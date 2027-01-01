@@ -14,6 +14,7 @@ from stochvolmodels.pde_solvers import Grid1D, PDEDirection
 from stochvolmodels.pricers.american_local_vol import AmericanLocalVolPricer, Exercise
 from stochvolmodels.pricers.american_lsv import AmericanLSVPricer, _operator
 from stochvolmodels.pricers.logsv_pde_pricer import LogSvPdePricer
+from stochvolmodels.utils.config import OptionType
 
 
 def _market(cash: float = 0.) -> AmericanMarket:
@@ -171,3 +172,18 @@ def test_backward_against_forward_density(beta: float) -> None:
         assert price.premium == 0. and price.american == price.european
         assert abs(price.raw_european - other) <= .02
         assert abs(price.raw_european - price.european) <= .02
+
+
+def test_api_lsv_payoff_codes_and_horizon() -> None:
+    """Enum and string calls agree on an expiry rounded across a terminal payment."""
+    market = replace(_market(), horizon=.3, dividends=(Dividend(.3, 5.),))
+    pricer, model = AmericanLSVPricer(31, 15), _model()
+    expected = pricer.price_slice(market, model, .3, [100., 105.], ['P', 'C'])
+    assert all(p.expiry_ex_dividend for p in expected)
+    args = market, model, .1 + .2
+    assert pricer.price(*args, 100., OptionType.PUT) == expected[0]
+    codes = np.array([OptionType.PUT, OptionType.CALL], dtype=object)
+    assert pricer.price_slice(*args, [100., 105.], codes) == expected
+    for code in (OptionType.INVERSE_CALL, OptionType.INVERSE_PUT, 'PUT', 'O'):
+        with pytest.raises(ValueError):
+            pricer.price(*args, 100., code)

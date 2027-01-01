@@ -108,3 +108,35 @@ def test_eight_closest_pairs_break_ties_by_strike() -> None:
         100, 99, 101, 98, 102, 97, 103, 96,
     ]
     assert [r.strike for r in ordered if r.status == "rank_limit"] == [104, 95]
+
+
+@pytest.mark.parametrize("fallback,paired", [(False, True), (True, True), (True, False)])
+def test_api_inadmissible_carry_trial(fallback: bool, paired: bool) -> None:
+    """The supplied income admits a cash payment which a zero yield cannot support."""
+    market = replace(_market(), rates=RateCurve((2.,), (0.,)),
+                     income=RateCurve((2.,), (-.02,)), dividends=(Dividend(1., 101.),))
+    assert 0. < market.at(0.).pure_forward < 1.
+    quotes = [AmericanQuote(side, .5, 100., side, 1., 1., True) for side in 'CP']
+    if not paired:
+        quotes = quotes[:1]
+    result = deamericanise(market, quotes, bootstrap=CarryBootstrap(paper_fallback=fallback))
+    assert result.carry.market is None and result.chain is None
+    assert result.carry.pairs[0].status == ("invalid_trial" if paired else "missing_side")
+    assert result.expiries[0].source == "unsupported" and result.expiries[0].state is None
+    assert [r.quote for r in result.rows] == quotes
+    assert all(r.status == "unsupported" and np.isnan(r.mid.sigma) for r in result.rows)
+
+
+@pytest.mark.slow
+def test_api_carry_pairs_share_rounded_expiry() -> None:
+    """Rounding neighbours without a dividend form one interval in either input order."""
+    market = _market()
+    t = .25
+    points = _points(market, (t,), (100., 105.))
+    quotes = [replace(q, ttm=np.nextafter(t, 1.)) if q.optiontype == 'P' else q
+              for q in reversed(points)]
+    fit = bootstrap_carry(market, quotes)
+    assert len(fit.segments) == 1 and fit.segments[0].ttm == t
+    assert fit.segments[0].source == 'inferred' and fit.segments[0].converged == 2
+    assert abs(fit.segments[0].rate - market.income.rates[0]) <= 5e-4
+    assert all(p.status == 'ok' and np.isfinite(p.final_put_error) for p in fit.pairs)
