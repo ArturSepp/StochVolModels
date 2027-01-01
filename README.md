@@ -24,7 +24,7 @@ integrated variance. [Fit LogSV and simulate paths](#fit-logsv-and-simulate-path
 [![Monthly](https://static.pepy.tech/badge/stochvolmodels/month)](https://pepy.tech/project/stochvolmodels)
 [![Open LogSV quickstart in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ArturSepp/StochVolModels/blob/main/examples/getting_started/quickstart_colab.ipynb)
 
-**Paper:** Sepp, A. and Rakhmonov, P. (2023), *Log-normal stochastic volatility model with quadratic drift*, [International Journal of Theoretical and Applied Finance, 26(8)](https://www.worldscientific.com/doi/10.1142/S0219024924500031). See [Statement of need](#statement-of-need) for the six papers the repository reproduces and [Citation](#citation) for the full BibTeX list.
+**Paper:** Sepp, A. and Rakhmonov, P. (2023), *Log-normal stochastic volatility model with quadratic drift*, [International Journal of Theoretical and Applied Finance, 26(8)](https://www.worldscientific.com/doi/10.1142/S0219024924500031). See [Statement of need](#statement-of-need) for the studies supported by this repository and [Citation](#citation) for the full BibTeX list.
 
 **Documentation:** [stochvolmodels.readthedocs.io](https://stochvolmodels.readthedocs.io/en/latest/) ·
 [offline quickstart](examples/getting_started/quickstart.py) ·
@@ -215,17 +215,13 @@ distributions; PyYAML is loaded only when it exists.
 A stochastic-volatility specification is only evaluated when its analytic prices, its simulated
 prices and its calibrated implied volatilities can be put side by side on quotes with explicit
 conventions. `stochvolmodels` provides that workflow for the quadratic-drift log-normal SV model
-and the Heston benchmark, and the same analytics power the research: the repository's `papers/`
-directory reproduces the computations and figures of the papers below, from the quadratic-drift
-log-normal SV model to cryptocurrency inverse options, robust stochastic volatility modelling,
-impermanent-loss hedging in DeFi, stochastic volatility for the factor HJM framework and jump
-risk premia under clustered jumps.
+and the Heston benchmark. The studies below use the same analytics. The
+[paper directories](papers/README.md) contain the code and available manuscripts.
 
 | Paper | Implemented analytics | Where |
 |---|---|---|
 | Sepp, A. and Rakhmonov, P. (2023), *Log-normal Stochastic Volatility Model with Quadratic Drift*, [IJTAF 26(8)](https://www.worldscientific.com/doi/10.1142/S0219024924500031) | The LogSV model: moment-generating-function Fourier pricing, Monte Carlo dynamics, martingale constraints and calibration; the paper figures and equation-mapped analysis | `pricers/logsv_pricer.py`, [`papers/logsv_model_with_quadratic_drift_ijtaf_2023`](papers/logsv_model_with_quadratic_drift_ijtaf_2023), [LogSV model](docs/logsv_model.md) |
 | Sepp, A. and Rakhmonov, P. (2026), [*What Is a Robust Stochastic Volatility Model? Measure Changes, Martingality and a Common Pricing Method*](https://arxiv.org/abs/2612.36323). Revised 22 December 2026. Submitted to *Frontiers of Mathematical Finance*. Earlier version [SSRN 4647027](https://ssrn.com/abstract=4647027) | Seven stochastic volatility specifications on 38 surfaces. The synthetic example runs offline. The empirical study requires separate market inputs. | [Supported models and pricing example](papers/robust_volatility_models_2026/README.md#seven-supported-models) · [Replication and data](papers/robust_volatility_models_2026/README.md) |
-| Lucic, V. and Sepp, A. (2024), *Valuation and Hedging of Cryptocurrency Inverse Options*, [Quantitative Finance 24(7), 851–869](https://www.tandfonline.com/doi/full/10.1080/14697688.2024.2364804) | Inverse-option valuation and hedging, with the Bitcoin chain calibration | [`papers/inverse_options_qf_2023`](papers/inverse_options_qf_2023), [inverse options](docs/inverse_options.md), [Bitcoin options](docs/app_bitcoin_options.md), [strategy backtests and exhibits in VolTradingStrats](https://github.com/ArturSepp/VolTradingStrats/blob/main/papers/crypto_options_qf_2024/README.md) |
 | Lipton, A., Lucic, V. and Sepp, A. (2025), *Unified approach for hedging impermanent loss of liquidity provision*, [Digital Finance 7(3), 429–477](https://link.springer.com/article/10.1007/s42521-025-00144-5) | Impermanent-loss hedging analytics | [`papers/unified_approach_for_hedging_il_df_2025`](papers/unified_approach_for_hedging_il_df_2025), [impermanent-loss hedging](docs/app_impermanent_loss_hedging.md) |
 | Sepp, A. and Rakhmonov, P. (2025), *Stochastic Volatility for Factor Heath-Jarrow-Morton Framework*, [Review of Derivatives Research 28(3), article 12](https://link.springer.com/article/10.1007/s11147-025-09217-4) (preprint [SSRN 4646925](https://ssrn.com/abstract=4646925)) | Factor HJM stochastic-volatility pricing (experimental research surface) | [`papers/sv_for_factor_hjm_rdr_2025`](papers/sv_for_factor_hjm_rdr_2025), [factor HJM](docs/factor_hjm_stochastic_volatility.md) |
 | Liu, F., Packham, N. and Sepp, A. (2027), *Jump risk premia in the presence of clustered jumps*, forthcoming in *SIAM Journal on Financial Mathematics* ([2025 preprint](https://arxiv.org/abs/2510.21297)) | Bivariate Hawkes option valuation and related estimation and calibration | [Author manuscript](papers/jump_risk_premia_clustered_jumps_sifin_2027/paper/hawkes.pdf), [replication scope](papers/jump_risk_premia_clustered_jumps_sifin_2027/README.md), [Hawkes model](docs/hawkes_jump_diffusion.md) |
@@ -474,7 +470,7 @@ for OHLC variance estimation and walk-forward volatility forecasting.
 | Analytic versus Monte Carlo validation | `model_mc_price_chain`, `compute_mc_chain_implied_vols` | [analytic vs Monte Carlo](docs/analytic_vs_monte_carlo.md) · [`analytic_vs_monte_carlo.py`](examples/docs/analytic_vs_monte_carlo.py) |
 | Martingale conditions and skews | `ConstraintsType` | [martingale conditions and skews](docs/martingale_conditions_and_skews.md) · [`martingale_conditions_and_skews.py`](examples/docs/martingale_conditions_and_skews.py) |
 | Calibration to a chain | `calibrate_model_params_to_chain` | [calibration](docs/calibration.md) · [`calibration.py`](examples/docs/calibration.py) |
-| Inverse options (Quantitative Finance paper) | inverse-option payoff branches | [inverse options](docs/inverse_options.md) · [`inverse_options.py`](examples/docs/inverse_options.py) |
+| Inverse options | inverse-option payoff branches | [inverse options](docs/inverse_options.md) · [`inverse_options.py`](examples/docs/inverse_options.py) |
 | Quadratic variance options | `examples/pricers` QVAR runners | [quadratic variance options](docs/quadratic_variance_options.md) · [`quadratic_variance_options.py`](examples/docs/quadratic_variance_options.py) |
 | Reproducing the papers | `papers/` | [reproducing the papers](docs/reproducing_the_papers.md) |
 
@@ -548,19 +544,6 @@ year={2023},
 pages={2450003},
 doi={10.1142/S0219024924500031},
 url={https://www.worldscientific.com/doi/10.1142/S0219024924500031}
-}
-
-@article{lucicsepp2024,
-title={Valuation and hedging of cryptocurrency inverse options},
-author={Lucic, Vladimir and Sepp, Artur},
-journal={Quantitative Finance},
-volume={24},
-number={7},
-pages={851--869},
-year={2024},
-note={Preprint: https://ssrn.com/abstract=4606748},
-doi={10.1080/14697688.2024.2364804},
-url={https://www.tandfonline.com/doi/full/10.1080/14697688.2024.2364804}
 }
 
 @article{sepprakhmonov2025,

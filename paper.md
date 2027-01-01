@@ -97,10 +97,8 @@ calibrate their models to option quotes, as the last column of \autoref{tab:fiel
 
 To our knowledge, none of these packages implements the log-normal stochastic volatility model
 with quadratic drift. Its calibration requires constraints that keep the price process a
-martingale, and its application to cryptocurrency options requires the valuation under the
-inverse measure [@lucic2024inverse]. The contribution of `stochvolmodels` is this model under one
-option-chain contract, with transform, Monte Carlo and provisional finite-difference prices
-computed for the same quotes and compared.
+martingale. Under a single option-chain contract, `stochvolmodels` computes and compares
+transform, Monte Carlo and provisional finite-difference prices for the same quotes.
 
 We built a separate package instead of contributing the model to one of these libraries. An
 implementation in QuantLib would be a C++ process with its engines, apart from the Python
@@ -162,8 +160,8 @@ discretisation [@li2026swequant].
 
 The quadratic-drift paper identifies this repository as its pricing and calibration
 implementation [@sepp2023logsv]. Published applications include factor Heath-Jarrow-Morton
-dynamics [@sepp2025factorhjm], cryptocurrency inverse options [@lucic2024inverse],
-impermanent loss hedging [@lipton2025il] and barrier options [@lipton2022barrier].
+dynamics [@sepp2025factorhjm], impermanent loss hedging [@lipton2025il] and
+barrier options [@lipton2022barrier].
 The Hawkes pricer values options in @liu2025jumps, accepted by the
 *SIAM Journal on Financial Mathematics*. The package supports
 a study of robust volatility models [@sepp2023robust] submitted to the *Frontiers of Mathematical Finance* and a manuscript on the rough log-normal model

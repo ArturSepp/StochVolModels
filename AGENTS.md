@@ -396,10 +396,9 @@ command passes; its out-of-scope list is binding.
 ## Replication contract
 
 `papers/` reproduces the results of the published papers, including the log-normal
-stochastic volatility model with quadratic drift (IJTAF 2023, 26(8) 2450003), stochastic
-volatility for the factor HJM framework (Review of Derivatives Research 2025, 28:12), and
-cryptocurrency inverse options. Changes to pricers, transforms, or simulation must be
-verified against these before being proposed.
+stochastic volatility model with quadratic drift (IJTAF 2023, 26(8) 2450003) and stochastic
+volatility for the factor HJM framework (Review of Derivatives Research 2025, 28:12).
+Verify changes to pricers, transforms, or simulation against these papers before proposing them.
 
 ## Release checklist
 

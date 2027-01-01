@@ -234,7 +234,7 @@ def produce_fourier_vs_bsm(name: str, spec: dict, output_dir: Path) -> dict:
 
 
 def produce_inverse_net_delta(name: str, spec: dict, output_dir: Path) -> dict:
-    """Black delta and net delta of one-week inverse calls and puts, as compare_net_delta.py."""
+    """Compare Black and net deltas across forwards for one-week inverse calls and puts."""
     script = load_script(spec["script"])
     parameters = spec["parameters"]
     forward, vol, ttm = parameters["forward"], parameters["vol"], parameters["ttm"]

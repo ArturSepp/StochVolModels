@@ -171,9 +171,8 @@ below.
 
 [![Black delta and net delta of one-week at-the-money calls and puts against the Bitcoin price.](images/inverse_net_delta.png)](images/inverse_net_delta.png)
 
-*Synthetic teaching exhibit, the computation of `papers/inverse_options/compare_net_delta.py`: Black
-delta and net delta $\Delta - C / F$ of one-week at-the-money options at 60% volatility with the
-strike at 50,000 dollars, against the price of the coin.*
+*Synthetic teaching exhibit. Black delta and net delta $\Delta - C / F$ for one-week calls and
+puts as the Bitcoin price varies. The strike is fixed at 50,000 dollars and volatility at 60%.*
 
 Far in the money the two deltas part: the coin value of a call tends to $1 - K / F$, so its net
 delta turns back down towards $K / F$, 0.77 at 65,000 dollars; the net delta of a put tends to
@@ -201,9 +200,9 @@ checkout with `python examples/docs/inverse_options.py`.
   under $\tilde{\mathbb{Q}}$, and inverse-measure values are inconsistent with the forward.
 - **Numerical agreement.** The two measures use different expansions; their values agree to about
   $10^{-4}$ in implied volatility here, the accuracy of the expansion rather than an identity.
-- **The net delta is a sensitivity, not a strategy.** It gives the coin exposure to a small relative
-  move; discrete rebalancing, funding and margin in coins are outside this page, and Lucic and Sepp
-  (2024) study them with backtests.
+- **Net delta measures local exposure.** It gives the coin exposure to a small relative price move.
+  For discrete hedging and strategy backtests, see the
+  [VolTradingStrats replication of Lucic and Sepp (2024)](https://github.com/ArturSepp/VolTradingStrats/blob/main/papers/crypto_options_qf_2024/README.md).
 
 ## See also
 

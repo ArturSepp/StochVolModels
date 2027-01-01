@@ -453,9 +453,7 @@
       "year": "2024",
       "venue": "Quantitative Finance 24(7), 851-869",
       "doi": "10.1080/14697688.2024.2364804",
-      "status": "published; title, author order (Lucic, Sepp), volume, issue and pages verified against Crossref on 2026-09-27",
-      "entry_point": "papers/inverse_options_qf_2023/compare_net_delta.py",
-      "replication": "Generated hedging comparison using qis. A numbered figure for this script is unconfirmed."
+      "status": "published; title, author order (Lucic, Sepp), volume, issue and pages verified against Crossref on 2026-09-27"
     },
     "ssrn_4887298": {
       "title": "Unified approach for hedging impermanent loss of liquidity provision",

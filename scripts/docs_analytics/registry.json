@@ -472,13 +472,13 @@
         "forward": 50000.0,
         "vol": 0.6,
         "ttm": 0.019178082191780823,
-        "source": "the DELTA_COMP case of papers/inverse_options/compare_net_delta.py"
+        "source": "black_net_deltas in examples/docs/inverse_options.py"
       },
       "seed": null,
       "conventions": {
         "measure": "Black model",
         "data": "Synthetic teaching exhibit; no market data",
-        "reimplementation": "compare_net_delta.py draws through qis, which is not a dependency; the producer computes the same deltas with compute_bsm_forward_grid_prices and compute_bsm_vanilla_grid_deltas"
+        "calculation": "Black delta minus price divided by forward, using compute_bsm_vanilla_grid_deltas and compute_bsm_forward_grid_prices"
       }
     },
     "logsv_drift_and_paths.png": {

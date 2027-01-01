@@ -597,7 +597,7 @@
       "conventions": {
         "data": "Synthetic teaching exhibit; no market data",
         "measure": "Black model",
-        "reimplementation": "compare_net_delta.py draws through qis, which is not a dependency; the producer computes the same deltas with compute_bsm_forward_grid_prices and compute_bsm_vanilla_grid_deltas"
+        "calculation": "Black delta minus price divided by forward, using compute_bsm_vanilla_grid_deltas and compute_bsm_forward_grid_prices"
       },
       "function": "produce_inverse_net_delta",
       "pages": [
@@ -606,7 +606,7 @@
       ],
       "parameters": {
         "forward": 50000.0,
-        "source": "the DELTA_COMP case of papers/inverse_options/compare_net_delta.py",
+        "source": "black_net_deltas in examples/docs/inverse_options.py",
         "ttm": 0.019178082191780823,
         "vol": 0.6
       },

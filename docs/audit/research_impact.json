@@ -24,16 +24,6 @@
       "joss_role": "secondary research-impact evidence; not a stable-core claim"
     },
     {
-      "title": "Valuation and hedging of cryptocurrency inverse options",
-      "status": "published/supporting illustration",
-      "identifier": "https://doi.org/10.1080/14697688.2024.2364804",
-      "repository_directory": "papers/inverse_options_qf_2023",
-      "software_surface": "supporting option-pricing utilities",
-      "reproduction_class": "supporting illustration",
-      "input_status": "read the directory workflow for data provenance",
-      "joss_role": "supporting range evidence only"
-    },
-    {
       "title": "Jump risk premia in the presence of clustered jumps",
       "status": "accepted for publication in SIAM Journal on Financial Mathematics",
       "status_as_of": "2026-11-23",
