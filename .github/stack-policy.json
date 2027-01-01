@@ -16,7 +16,8 @@
     "goal_based_allocation",
     "optimalportfolios",
     "privateassets",
-    "trendfollowing"
+    "trendfollowing",
+    "vol_trading_strats"
   ],
   "optional_adapters": [
     {
